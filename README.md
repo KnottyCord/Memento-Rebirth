@@ -20,9 +20,9 @@ Done on a 25" frame (model M25A012, firmware v6.02):
 - [x] Full, verified eMMC backup ([doc 4](docs/04-backup.md))
 - [x] ADB over Wi-Fi with full root, surviving reboots, no serial cable needed ([doc 5](docs/05-adb-wifi-root.md))
 - [x] Stock behavior documented: light sensor and backlight, sleep in the dark, no buttons ([doc 8](docs/08-stock-behavior.md))
-- [ ] Memento Rebirth app ([doc 7](docs/07-app.md)): version 1 written (slideshow, IP on screen,
-      read-only web page), waiting for its first test on the frame; uploads and settings next
-      ([doc 6](docs/06-roadmap.md))
+- [ ] Memento Rebirth app ([doc 7](docs/07-app.md)): written (slideshow, IP on screen,
+      read-only web app with its own brand, [doc 9](docs/09-web-app.md)), waiting for its first
+      test on the frame; uploads and settings next ([doc 6](docs/06-roadmap.md))
 - [ ] Remote updates through an outbound tunnel
 - [ ] Boot animation and logo
 
@@ -52,8 +52,11 @@ project is for.
 ```
 docs/                        step-by-step notes, in the order we did things
 app/                         the Memento Rebirth Android app (Gradle, see doc 7)
+app/src/main/assets/web/     its web app: one HTML file, fonts, icons (doc 9)
 tools/su.c                   su with a root daemon (KitKat adbd strips capabilities)
 tools/test_su.sh             host self-check for su.c
+tools/webui_dev.py           serves the web app from a PC photo folder, no frame needed
+tools/test_webui.js          browser check of every web app screen (Playwright)
 tools/boot.sh                boot hook, called from /system/etc/install-recovery.sh
 tools/make_frame_adbkey.py   converts an ADB key to the frame's 1036-byte format
 tools/esp32s3_uart_bridge/   ESP32-S3 sketch used as a 3.3 V serial adapter

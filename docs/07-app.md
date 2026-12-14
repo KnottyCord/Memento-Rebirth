@@ -9,12 +9,13 @@ A replacement home screen for the frame. Version 1 does three things:
    and the photo count. It shows only while the frame starts: it waits for Wi-Fi to get an IP
    (at most 60 seconds), stays 10 more seconds, then leaves the photos alone. Pressing a button
    on the frame shows it again for 10 seconds. Nothing else covers the photos.
-3. A web page on port **8080**: open `http://<frame-ip>:8080` from any phone or PC on the same
-   Wi-Fi to see the frame's IP and the list of photos (click a name to view it).
-   Uploading photos comes in version 2.
+3. A web app on port **8080**: open `http://<frame-ip>:8080` from any phone or PC on the same
+   Wi-Fi to see the photo on the frame right now, browse every photo in a full-screen viewer,
+   and see the frame's address, slideshow timing and storage. It only reads. Brand, pages and
+   API: [doc 9](09-web-app.md). Uploading photos comes later.
 
-The source is in `app/`: three Java files and no libraries except
-[NanoHTTPD](https://github.com/NanoHttpd/nanohttpd) for the web server.
+The source is in `app/`: three Java files, the web app in `src/main/assets/web/`, and no
+libraries except [NanoHTTPD](https://github.com/NanoHttpd/nanohttpd) for the web server.
 
 ## How big photos fit in 2 GB
 
@@ -55,7 +56,7 @@ What to check:
 | Slideshow | photos change every 15 s, upright, no stretching |
 | IP box | shows at start until Wi-Fi is up, plus 10 s; a frame button brings it back for 10 s |
 | Which buttons send keys | `adb logcat -s MementoRebirth` then press each button (`key <code>`) |
-| Web page | open `http://192.168.1.51:8080` in a browser on the same network |
+| Web app | open `http://192.168.1.51:8080` in a browser on the same network (checks in doc 9) |
 | Memory | `adb shell dumpsys meminfo org.mementorebirth.frame` (look at TOTAL) |
 | Screenshot | `adb shell screencap -p /data/local/tmp/shot.png` then `adb pull /data/local/tmp/shot.png` |
 
@@ -83,5 +84,5 @@ That is all: the app lives only in `/data`, the photos are untouched.
 - The screen stays on all the time (no sleep schedule yet).
 - Debug signing key: a later version installs as a system app with a fixed release key so it
   can update itself.
-- The web page has no password. It only reads, and it only listens on your home network; it
-  will need one before uploads exist.
+- The web app has no password. It only reads, and it only listens on your home network; it
+  will need one before uploads exist. (It writes only small thumbnails, to the app's own cache.)

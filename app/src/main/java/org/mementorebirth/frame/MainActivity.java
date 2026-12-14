@@ -37,8 +37,12 @@ public class MainActivity extends Activity {
     static final String TAG = "MementoRebirth";
     static final int PORT = 8080;
     // ponytail: fixed timings; they become settings with the web UI in version 2
-    private static final long SLIDE_MS = 15000, FADE_MS = 1000, OVERLAY_MS = 10000;
+    static final long SLIDE_MS = 15000, FADE_MS = 1000;
+    private static final long OVERLAY_MS = 10000;
     private static final long BOOT_MAX_MS = 60000;  // give up waiting for Wi-Fi after this
+
+    /** Name of the photo on screen now, for the web app. */
+    static volatile String showing;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private HandlerThread decoderThread;
@@ -94,7 +98,7 @@ public class MainActivity extends Activity {
         decoderThread.start();
         decoder = new Handler(decoderThread.getLooper());
 
-        web = new WebServer(PORT);
+        web = new WebServer(this, PORT);
         try {
             web.start(5000, true);
         } catch (IOException e) {
@@ -180,13 +184,14 @@ public class MainActivity extends Activity {
                 decoder.postDelayed(this, SLIDE_MS);  // no photos yet: look again later
                 return;
             }
-            File f = queue.remove(queue.size() - 1);
+            final File f = queue.remove(queue.size() - 1);
             try {
                 final Bitmap b = Photos.decode(f, screenW, screenH);
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
                         show(b);
+                        showing = f.getName();
                     }
                 });
                 decoder.postDelayed(this, SLIDE_MS);

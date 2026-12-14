@@ -440,6 +440,8 @@ The page has a menu at the top: **Photos**, **Add**, **Save**, **Settings**.
 
 - **Photos:** a gallery of every photo, a viewer you swipe through, **Show on frame**, and
   **The frame follows my swipes** to pick photos on the frame from the phone.
+  The viewer shows a phone-sized copy (1600 pixels, made once and kept in the app's cache),
+  so photos open quickly; **Download** always gives the original.
 - **Skip in slideshow:** the photo stays on the frame but is not shown.
 - **Delete** any photo, the frame's original photos included, after a confirmation.
 - **Rotate** any JPEG photo: it writes the photo's orientation tag.
@@ -484,8 +486,20 @@ screen shows its password and a QR code that joins it (or, with **Password on th
 hotspot** turned off in **Settings**, **Wi-Fi**, an open hotspot and a QR code without password):
 
 1. Scan the QR code (or join `Memento-Rebirth` with the password shown).
-2. Open **http://192.168.43.1** (the address shown on the frame).
-3. In **Settings**, **Wi-Fi**, choose your home network.
+2. The phone opens the frame's Wi-Fi setup page by itself (a "Sign in to network" page). If it
+   does not, open **http://192.168.43.1** (the address shown on the frame).
+3. Choose your home network and type its password. The frame joins it, the phone goes back to
+   its usual Wi-Fi, and the page then opens the frame's full page at
+   http://memento-rebirth.local. The frame also shows its new QR code for a minute.
+
+A wrong password brings the hotspot back within about 3 minutes, and the page says so.
+**Use the frame without home Wi-Fi** at the bottom of the setup page opens the full page over
+the hotspot instead.
+
+How the page opens by itself: on the hotspot, `CaptiveDns` answers every name with the frame's
+address, and the web server sends any other site to the setup page, which is what phones look
+for when they check for internet. `boot.sh` redirects the hotspot's ports 53 and 80 to the
+app's ports 8053 and 8080.
 
 While no phone is connected to the hotspot, the frame tries the home Wi-Fi again every
 10 minutes.

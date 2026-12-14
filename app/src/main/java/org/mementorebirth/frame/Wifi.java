@@ -38,6 +38,7 @@ final class Wifi implements Runnable {
     private final Config cfg;
     private volatile long lastConnected = SystemClock.elapsedRealtime(), apSince;
     private volatile boolean apOn, joining;
+    private volatile List<ScanResult> lastScan = new ArrayList<>();  // the hotspot can't search: show what was around before
     volatile String joinResult = "";  // ok / failed:<ssid>, shown on the page
 
     Wifi(Context c, Config cfg) {
@@ -75,6 +76,8 @@ final class Wifi implements Runnable {
     /** Networks in range, strongest first, one entry per name. */
     List<ScanResult> networks() {
         List<ScanResult> all = wm.getScanResults();
+        if (all != null && !all.isEmpty()) lastScan = all;
+        else all = lastScan;
         Map<String, ScanResult> best = new HashMap<>();
         if (all != null) for (ScanResult r : all) {
             if (r.SSID == null || r.SSID.isEmpty() || r.SSID.equals(AP_SSID)) continue;
@@ -120,6 +123,7 @@ final class Wifi implements Runnable {
                     if (ok) {
                         wm.saveConfiguration();
                         joinResult = "ok";
+                        if (c instanceof MainActivity) ((MainActivity) c).showInfo(60000);  // the new code to scan, for a minute
                         lastConnected = SystemClock.elapsedRealtime();
                     } else {
                         wm.removeNetwork(id);
@@ -201,6 +205,7 @@ final class Wifi implements Runnable {
     synchronized void setHotspot(boolean on) {
         try {
             if (on) {
+                networks();  // remember what is around: the setup page lists it
                 wm.setWifiEnabled(false);
                 waitFor(15000, new Check() { public boolean ok() { return wm.getWifiState() == WifiManager.WIFI_STATE_DISABLED; } });
                 WifiConfiguration ap = new WifiConfiguration();

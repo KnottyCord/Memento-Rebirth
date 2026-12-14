@@ -57,13 +57,16 @@ final class WebServer extends NanoHTTPD {
         Map<String, String> files = new HashMap<>();
         if (s.getMethod() == Method.POST) s.parseBody(files);
         Map<String, String> q = s.getParms();
+        // On the frame's own hotspot (only there is it 192.168.43.1, and only there does CaptiveDns
+        // send other names here): a phone checking for internet is sent to the Wi-Fi setup page.
         String host = s.getHeaders().get("host");
-        if (app.wifi.hotspotOn() && host != null && !host.startsWith(Wifi.AP_IP)) {
-            // A phone on the hotspot checking for internet (CaptiveDns): send it to the Wi-Fi settings.
-            Response r = newFixedLengthResponse(Response.Status.REDIRECT, MIME_PLAINTEXT, "");
-            r.addHeader("Location", "http://" + Wifi.AP_IP + "/#wifi");
+        boolean onHotspot = host != null && host.startsWith(Wifi.AP_IP);
+        if (host != null && !onHotspot && !host.startsWith(MainActivity.HOST) && !host.matches("[0-9.:]+|localhost.*")) {
+            Response r = newFixedLengthResponse(Response.Status.FOUND, MIME_PLAINTEXT, "");
+            r.addHeader("Location", "http://" + Wifi.AP_IP + "/");
             return r;
         }
+        if (onHotspot && uri.equals("/") && !q.containsKey("full")) return setup();
         if (uri.equals("/logo.png")) return asset(app.getResources().openRawResource(R.drawable.logo), "image/png");
 
         // The access code is optional (Settings); off, the home Wi-Fi password is the protection.
@@ -75,7 +78,7 @@ final class WebServer extends NanoHTTPD {
             if (app.config.requireCode()) r.addHeader("Set-Cookie", "k=" + code + "; Max-Age=315360000; Path=/");
             return r;
         }
-        if (app.config.requireCode()) {
+        if (app.config.requireCode() && !(onHotspot && uri.startsWith("/api/wifi"))) {  // the hotspot has its own password
             String given = q.containsKey("k") ? q.get("k") : s.getCookies().read("k");
             if (given != null) {  // while locked, even the right code is refused
                 if (locked()) return text(Response.Status.FORBIDDEN, app.str(R.string.err_locked));
@@ -175,6 +178,15 @@ final class WebServer extends NanoHTTPD {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         copy(app.getAssets().open("login.html"), b);
         String html = b.toString("UTF-8").replace("__LANG__", app.config.lang());
+        return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html);
+    }
+
+    /** Only the Wi-Fi choice; once the frame is on the home network, the phone is sent to the full page there. */
+    private Response setup() throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        copy(app.getAssets().open("setup.html"), b);
+        String html = b.toString("UTF-8").replace("__LANG__", app.config.lang())
+                .replace("__HOME__", "http://" + Mdns.NAME + MainActivity.port());
         return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html);
     }
 

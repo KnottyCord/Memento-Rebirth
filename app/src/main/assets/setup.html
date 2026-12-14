@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="__LANG__">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memento Rebirth</title>
+<link rel="icon" href="/logo.png">
+<style>
+  body { margin: 0; min-height: 100vh; background: #101420; color: #f3e3c3; font: 17px/1.4 system-ui, sans-serif; }
+  main { max-width: 26em; margin: 0 auto; padding: 1.5em 1.2em 3em; text-align: center; }
+  img { width: 80px; }
+  h1 { font: 400 1.6em Georgia, serif; margin: .3em 0 .2em; }
+  p { color: #8f96a8; margin: .4em 0 1.2em; }
+  .net { display: block; width: 100%; text-align: left; margin: .5em 0; padding: .9em 1em; border: 0; border-radius: 12px;
+         background: #1b2133; color: #fff; font: inherit; }
+  .net span { float: right; color: #d6aa5c; }
+  form { background: #1b2133; border-radius: 12px; padding: 1em; margin: .5em 0; text-align: left; }
+  label { display: block; color: #8f96a8; margin: .3em 0; }
+  input { box-sizing: border-box; width: 100%; font: inherit; padding: .7em; border-radius: 8px; border: 2px solid #d6aa5c;
+          background: #101420; color: #fff; margin-bottom: .6em; }
+  .go { width: 100%; font: inherit; font-weight: 600; padding: .8em; border: 0; border-radius: 10px; background: #d6aa5c; color: #101420; }
+  .link { background: none; border: 0; color: #d6aa5c; font: inherit; text-decoration: underline; margin-top: 1.5em; }
+  #wait { display: none; }
+  .err { color: #ff9b8a; }
+</style>
+<main>
+  <img src="/logo.png" alt="">
+  <h1 data-t="title"></h1>
+  <div id="pick">
+    <p data-t="intro"></p>
+    <p id="msg" class="err"></p>
+    <div id="list"></div>
+    <button class="net" id="other" data-t="other"></button>
+    <a class="link" href="/?full=1" data-t="full"></a>
+  </div>
+  <div id="wait">
+    <p id="waitText"></p>
+    <p data-t="waitHelp"></p>
+  </div>
+</main>
+<script>
+const T = {
+  en: { title: 'Connect the frame to Wi-Fi', intro: 'Choose your home Wi-Fi network.', other: 'Other network (hidden name)',
+        name: 'Network name', pass: 'Password', go: 'Connect', none: 'No network found nearby. Use "Other network".',
+        joining: 'The frame is connecting to {0}. Your phone goes back to its usual Wi-Fi by itself, and this page then opens the frame.',
+        waitHelp: 'Nothing after 2 minutes? Connect this phone to {0} and scan the code on the frame.',
+        failed: 'The frame could not connect to {0}. Check the password and try again.',
+        full: 'Use the frame without home Wi-Fi' },
+  fr: { title: 'Connecter le cadre au Wi-Fi', intro: 'Choisissez le réseau Wi-Fi de la maison.', other: 'Autre réseau (nom masqué)',
+        name: 'Nom du réseau', pass: 'Mot de passe', go: 'Connecter', none: 'Aucun réseau trouvé. Utilisez « Autre réseau ».',
+        joining: 'Le cadre se connecte à {0}. Votre téléphone revient seul sur son Wi-Fi habituel, puis cette page ouvre le cadre.',
+        waitHelp: 'Rien après 2 minutes? Connectez ce téléphone à {0} et scannez le code sur le cadre.',
+        failed: 'Le cadre n’a pas pu se connecter à {0}. Vérifiez le mot de passe et réessayez.',
+        full: 'Utiliser le cadre sans Wi-Fi de la maison' },
+};
+const L = T[document.documentElement.lang] || T.en, HOME = '__HOME__';
+const t = (k, a) => L[k].replace(/\{0\}/g, a || '');
+const $ = id => document.getElementById(id);
+document.querySelectorAll('[data-t]').forEach(e => e.textContent = L[e.dataset.t]);
+
+let form;
+function ask(ssid, secure) {
+  if (form) form.remove();
+  form = document.createElement('form');
+  form.innerHTML = (ssid === null ? '<label>' + t('name') + '</label><input name="ssid" required>' : '') +
+    (secure ? '<label>' + t('pass') + '</label><input name="password" type="password" autocomplete="off">' : '') +
+    '<button class="go">' + t('go') + '</button>';
+  form.onsubmit = e => {
+    e.preventDefault();
+    const f = new FormData(form), name = ssid === null ? f.get('ssid') : ssid;
+    join(name, f.get('password') || '');
+  };
+  (ssid === null ? $('other') : document.querySelector('[data-ssid="' + CSS.escape(ssid) + '"]')).after(form);
+  const first = form.querySelector('input'); if (first) first.focus();
+}
+$('other').onclick = () => ask(null, true);
+
+fetch('/api/wifi', { cache: 'no-store' }).then(r => r.json()).then(w => {
+  if (!w.networks.length) $('msg').textContent = t('none');
+  w.networks.forEach(n => {
+    const b = document.createElement('button'); b.className = 'net'; b.dataset.ssid = n.ssid;
+    b.textContent = n.ssid;
+    const s = document.createElement('span'); s.textContent = (n.secure ? '🔒 ' : '') + '▂▄▆█'.slice(0, Math.max(1, n.level));
+    b.appendChild(s); b.onclick = () => ask(n.ssid, n.secure); $('list').appendChild(b);
+  });
+});
+
+function join(ssid, password) {
+  fetch('/api/wifi/join', { method: 'POST', body: new URLSearchParams({ ssid, password }) });
+  $('pick').style.display = 'none'; $('wait').style.display = 'block';
+  $('waitText').textContent = t('joining', ssid);
+  document.querySelector('[data-t="waitHelp"]').textContent = t('waitHelp', ssid);
+  // Done when the frame answers on the home Wi-Fi (an image loads across networks without permission).
+  const poll = setInterval(() => {
+    const img = new Image();
+    img.onload = () => { clearInterval(poll); location.href = HOME + '/'; };
+    img.src = HOME + '/logo.png?' + Date.now();
+    // Wrong password: the frame comes back with its hotspot and says so.
+    fetch('/api/wifi', { cache: 'no-store' }).then(r => r.json()).then(w => {
+      if (w.hotspot && w.result.startsWith('failed:')) {
+        clearInterval(poll);
+        $('wait').style.display = 'none'; $('pick').style.display = 'block';
+        $('msg').textContent = t('failed', ssid); if (form) form.remove();
+      }
+    }).catch(() => {});
+  }, 3000);
+}
+</script>

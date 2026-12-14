@@ -277,11 +277,13 @@ public class MainActivity extends Activity {
     }
 
     /** Shows the splash (with the address and code) for 10 seconds. Any thread. */
-    void showInfo() {
+    void showInfo() { showInfo(INFO_MS); }
+
+    void showInfo(final long ms) {
         ui.post(new Runnable() {
             @Override
             public void run() {
-                splashUntil = SystemClock.uptimeMillis() + INFO_MS;
+                splashUntil = SystemClock.uptimeMillis() + ms;
                 ui.removeCallbacks(tick);
                 ui.post(tick);
             }

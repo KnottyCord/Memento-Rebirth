@@ -321,13 +321,11 @@ const enc = encodeURIComponent;
 
 // Menu: one page at a time, remembered in the address (#photos, #add, ...).
 function showPage(name) {
-  const wifi = name === 'wifi';  // where the frame's hotspot sends a phone
-  if (wifi) name = 'settings';
   if (!document.querySelector('nav [data-page="' + name + '"]')) name = 'photos';
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.page === name));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.dataset.page === name));
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
-  if (wifi) $('wifiBox').scrollIntoView(); else scrollTo(0, 0);
+  scrollTo(0, 0);
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => showPage(b.dataset.page));
 showPage(location.hash.slice(1));

@@ -62,7 +62,9 @@ current = [None]
 WIFI = {"ssid": "Home", "level": 3, "hotspot": False, "result": "", "networks": [
     {"ssid": "Home", "ip": "192.168.1.51", "level": 3, "secure": True},
     {"ssid": "Neighbour 5G", "ip": "", "level": 1, "secure": True},
-    {"ssid": "Cafe guest", "ip": "", "level": 2, "secure": False}]}
+    {"ssid": "Cafe guest", "ip": "", "level": 2, "secure": False},
+    {"ssid": "Upstairs", "ip": "", "level": 2, "secure": True}, {"ssid": "Printer", "ip": "", "level": 1, "secure": True},
+    {"ssid": "Garage", "ip": "", "level": 1, "secure": True}, {"ssid": "Street", "ip": "", "level": 0, "secure": False}]}
 
 
 def names():

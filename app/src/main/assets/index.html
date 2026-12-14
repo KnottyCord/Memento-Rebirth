@@ -622,14 +622,14 @@ footer a { color: var(--ink-2); }
 const T = {
   en: {
     navPhotos: 'Photos', navAdd: 'Add', navSave: 'Save', navSettings: 'Settings', navAlbums: 'Albums',
-    newAlbum: 'New album', albumName: 'Name of the new album (for example Autumn or Family)', renameAsk: 'New name for {0}', rename: 'Rename',
+    newAlbum: 'New album', albumName: 'Give it a name, like Autumn or Family.', renameAsk: 'New name for {0}', rename: 'Rename',
     albumsNote: 'An album is a label: a photo can be in several albums, and deleting an album never deletes its photos. An album with dates or hours takes over the frame while it is in season (several in season are mixed).',
     showsAll: 'The frame shows every photo. Turn on "Show on the frame" for some albums to show only those, mixed.', showsChosen: 'The frame shows the albums {0}, mixed.',
     showsSeason: 'In season now, the frame shows only {0}.', noAlbums: 'No albums yet. Create one to group photos, like Autumn or Family.',
     albumCount: '{0} photos', inSeason: 'In season now', albumShow: 'Show on the frame', albumDates: 'Every year, from', albumHours: 'Every day, from',
     seePhotos: 'See and choose photos', deleteAlbum: 'Delete', deleteAlbumAsk: 'The album is removed; its {0} photos stay on the frame.',
     allAlbums: 'All albums', select: 'Select', selected: '{0} selected', addToAlbum: 'Add to existing album', noAlbumYet: 'No album yet: name a new one for these photos.', removeFromAlbum: 'Remove from {0}',
-    albumsOf: 'Albums for {0} photo(s)', done: 'Done', putInAlbum: 'Put them in the album', noAlbum: 'none', addedTo: 'Added to {0}', removedFrom: 'Removed from {0}',
+    albumsOf: 'Albums for {0} photo(s)', create: 'Create', albumExample: 'Autumn', albumMade: 'Album {0} created', done: 'Done', putInAlbum: 'Put them in the album', noAlbum: 'none', addedTo: 'Added to {0}', removedFrom: 'Removed from {0}',
     tapToSelect: 'Tap photos to select them.', holdTip: 'Tip: press and hold a photo to select several, then put them in an album or delete them.',
     selectAll: 'All', delManyTitle: 'Delete {0} photos?', delManyNote: 'They are removed from the frame for good. Download them first if you want to keep copies.',
     deletingN: 'Deleting {0} of {1}...', deletedN: '{0} photos deleted', partly: '{0} of {1} in it',
@@ -685,14 +685,14 @@ const T = {
   },
   fr: {
     navPhotos: 'Photos', navAdd: 'Ajouter', navSave: 'Sauvegarder', navSettings: 'Réglages', navAlbums: 'Albums',
-    newAlbum: 'Nouvel album', albumName: 'Nom du nouvel album (par exemple Automne ou Famille)', renameAsk: 'Nouveau nom pour {0}', rename: 'Renommer',
+    newAlbum: 'Nouvel album', albumName: 'Donnez-lui un nom, comme Automne ou Famille.', renameAsk: 'Nouveau nom pour {0}', rename: 'Renommer',
     albumsNote: 'Un album est une étiquette : une photo peut être dans plusieurs albums, et supprimer un album ne supprime jamais ses photos. Un album avec des dates ou des heures prend le cadre pendant sa saison (plusieurs en saison sont mélangés).',
     showsAll: 'Le cadre affiche toutes les photos. Activez « Afficher sur le cadre » pour certains albums pour n’afficher que ceux-là, mélangés.', showsChosen: 'Le cadre affiche les albums {0}, mélangés.',
     showsSeason: 'En saison en ce moment, le cadre affiche seulement {0}.', noAlbums: 'Aucun album pour l’instant. Créez-en un pour regrouper des photos, comme Automne ou Famille.',
     albumCount: '{0} photos', inSeason: 'En saison', albumShow: 'Afficher sur le cadre', albumDates: 'Chaque année, du', albumHours: 'Chaque jour, de',
     seePhotos: 'Voir et choisir les photos', deleteAlbum: 'Supprimer', deleteAlbumAsk: 'L’album est retiré; ses {0} photos restent sur le cadre.',
     allAlbums: 'Tous les albums', select: 'Sélectionner', selected: '{0} sélectionnée(s)', addToAlbum: 'Ajouter à un album existant', noAlbumYet: 'Aucun album pour l’instant : nommez-en un nouveau pour ces photos.', removeFromAlbum: 'Retirer de {0}',
-    albumsOf: 'Albums pour {0} photo(s)', done: 'Terminé', putInAlbum: 'Les mettre dans l’album', noAlbum: 'aucun', addedTo: 'Ajoutée(s) à {0}', removedFrom: 'Retirée(s) de {0}',
+    albumsOf: 'Albums pour {0} photo(s)', create: 'Créer', albumExample: 'Automne', albumMade: 'Album {0} créé', done: 'Terminé', putInAlbum: 'Les mettre dans l’album', noAlbum: 'aucun', addedTo: 'Ajoutée(s) à {0}', removedFrom: 'Retirée(s) de {0}',
     tapToSelect: 'Touchez les photos pour les sélectionner.', holdTip: 'Astuce : gardez le doigt sur une photo pour en sélectionner plusieurs, puis mettez-les dans un album ou supprimez-les.',
     selectAll: 'Toutes', delManyTitle: 'Supprimer {0} photos?', delManyNote: 'Elles seront retirées du cadre pour de bon. Téléchargez-les d’abord si vous voulez en garder des copies.',
     deletingN: 'Suppression {0} sur {1}...', deletedN: '{0} photos supprimées', partly: '{0} sur {1} dedans',
@@ -1001,6 +1001,26 @@ function ask({ title, name, text, yes, word }) {
     answer = ok => { box.classList.remove('open'); answer = () => {}; if (back) back.focus(); res(ok); };
   });
 }
+// The same dialog asking for a short text (an album name). Resolves to the text, or null.
+function askText({ title, text, value, placeholder, yes }) {
+  const box = $('confirm'), w = $('confirmWord'), y = $('confirmYes'), back = document.activeElement;
+  $('confirmTitle').textContent = title; $('confirmName').hidden = true; $('confirmText').textContent = text;
+  y.textContent = yes; y.className = 'btn primary'; $('confirmNo').textContent = t('cancel');
+  w.hidden = false; w.value = value || ''; w.placeholder = placeholder || ''; w.maxLength = 40;
+  w.autocapitalize = 'sentences'; w.setAttribute('aria-label', text);
+  y.disabled = !w.value.trim();
+  w.oninput = () => y.disabled = !w.value.trim();
+  w.onkeydown = e => { if (e.key === 'Enter' && !y.disabled) { e.preventDefault(); answer(true); } };
+  box.classList.add('open'); w.focus(); w.select();
+  return new Promise(res => {
+    answer = ok => {
+      box.classList.remove('open'); answer = () => {};
+      y.className = 'btn danger solid'; w.placeholder = ''; w.removeAttribute('maxlength'); w.autocapitalize = 'characters'; w.onkeydown = null;
+      if (back) back.focus();
+      res(ok ? w.value.trim() : null);
+    };
+  });
+}
 $('confirmYes').onclick = () => answer(true);
 $('confirmNo').onclick = () => answer(false);
 $('confirm').onclick = e => { if (e.target === $('confirm')) answer(false); };
@@ -1041,10 +1061,9 @@ drop.addEventListener('drop', e => { e.preventDefault(); upload([...e.dataTransf
 let albums = [], albumFilter = '', selecting = false, picked = new Set(), pickIds = [], pickDirty = false;
 function albumPost(data, msg) { return post('/api/album', data).then(() => { if (msg) toast(msg); return refreshAlbums(); }); }
 function refreshAlbums() { return getState().then(s => { state.albums = s.albums; state.showAlbums = s.showAlbums; paintAlbums(); render(); }); }
-function newAlbum(ids) {
-  const name = prompt(t('albumName'));
-  if (!name || !name.trim()) return Promise.resolve(false);
-  return albumPost({ action: 'create', name: name.trim(), photos: (ids || []).join('\n') }, t('saved')).then(() => true);
+function newAlbum(ids, why) {
+  return askText({ title: t('newAlbum'), text: why || t('albumName'), placeholder: t('albumExample'), yes: t('create') }).then(name =>
+    name ? albumPost({ action: 'create', name, photos: (ids || []).join('\n') }, t('albumMade', name)).then(() => true) : false);
 }
 function names(list) { return list.map(a => a.name).join(', '); }
 function opts(sel, items, value) { sel.innerHTML = ''; items.forEach(([v, label]) => sel.add(new Option(label, v))); sel.value = value; }
@@ -1090,7 +1109,8 @@ function paintAlbums() {
     const see = el('button', 'btn small', t('seePhotos'));
     see.onclick = () => { albumFilter = a.id; showPage('photos'); paintAlbums(); render(); $('libH').scrollIntoView(); };
     const ren = el('button', 'btn quiet small', t('rename'));
-    ren.onclick = () => { const n = prompt(t('renameAsk', a.name), a.name); if (n && n.trim()) albumPost({ action: 'rename', id: a.id, name: n.trim() }, t('saved')); };
+    ren.onclick = () => askText({ title: t('rename'), text: t('renameAsk', a.name), value: a.name, yes: t('rename') })
+      .then(n => n && n !== a.name && albumPost({ action: 'rename', id: a.id, name: n }, t('saved')));
     const del = el('button', 'btn danger small', t('deleteAlbum'));
     del.onclick = () => ask({ title: t('deleteAlbum') + ' ' + a.name, text: t('deleteAlbumAsk', a.photos.length), yes: t('deleteAlbum') })
       .then(ok => ok && albumPost({ action: 'delete', id: a.id }, t('deleted')));
@@ -1151,8 +1171,7 @@ function removeFromAlbum() {
 // Add to existing album: with no album yet, it offers a new one made of these photos.
 function addToAlbum(ids) {
   if (albums.length) return openPicker(ids);
-  toast(t('noAlbumYet'));
-  newAlbum(ids).then(ok => ok && selecting && endSelect());
+  newAlbum(ids, t('noAlbumYet')).then(ok => ok && selecting && endSelect());
 }
 
 // Album choice for one photo (viewer) or the selected ones: each switch saves at once.

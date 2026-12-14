@@ -158,8 +158,10 @@ input[type=checkbox]:checked::after { transform: translateX(18px); }
 .card .set + .set, .card .set + .rule, .rule + .set { border-top: 1px solid var(--line); }
 .set > span:first-child { color: var(--ink); font-weight: 600; flex: 1 1 auto; min-width: 0; }
 .set .inline { display: inline-flex; align-items: center; gap: var(--s2); flex-wrap: wrap; justify-content: flex-end; }
-.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); align-items: start; }
-.settings-grid .wide { grid-column: 1 / -1; }
+/* Two independent columns, each card right under the one above (no holes when heights differ). */
+.settings-grid { column-count: 2; column-gap: var(--s5); }
+.settings-grid > * { break-inside: avoid; margin: 0 0 var(--s5); }
+.settings-wide { display: grid; gap: var(--s5); }
 
 .meter { height: 8px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; margin: var(--s2) 0 var(--s1); }
 .meter span { display: block; height: 100%; min-width: 4px; background: var(--accent); border-radius: inherit; transition: width var(--slow) var(--ease); }
@@ -315,7 +317,7 @@ footer a { color: var(--ink-2); }
 
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; gap: var(--s5); }
-  .settings-grid { grid-template-columns: 1fr; }
+  .settings-grid { column-count: 1; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
@@ -447,13 +449,13 @@ footer a { color: var(--ink-2); }
     <div class="page-head"><h1 class="display" data-t="navAlbums"></h1><p class="lede" id="albumsLede"></p>
       <div class="actions" style="margin-top:var(--s4)"><button class="btn primary" onclick="newAlbum()"><svg class="icon" aria-hidden="true"><use href="#i-album"/></svg><span data-t="newAlbum"></span></button></div></div>
     <div id="albumList" class="settings-grid"></div>
-    <p class="note" data-t="albumsNote" style="max-width:760px"></p>
+    <p class="note" data-t="albumsNote"></p>
   </div>
 
   <!-- Add -->
   <div class="page" data-page="add">
     <div class="page-head"><h1 class="display" data-t="addTitle"></h1></div>
-    <div style="max-width:760px">
+    <div>
       <label class="drop" id="drop">
         <span class="art"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg></span>
         <strong data-t="choose"></strong>
@@ -470,7 +472,7 @@ footer a { color: var(--ink-2); }
   <!-- Save -->
   <div class="page" data-page="save">
     <div class="page-head"><h1 class="display" data-t="saveTitle"></h1></div>
-    <section class="card" style="max-width:760px">
+    <section class="card">
       <p style="margin:0;color:var(--ink-2)" data-t="saveNote"></p>
       <div class="actions" style="margin-top:var(--s5)"><a class="btn primary" href="/photos.zip"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg><span data-t="zip"></span></a>
         <span class="note" id="zipSize" style="margin:0"></span></div>
@@ -569,6 +571,8 @@ footer a { color: var(--ink-2); }
         <p class="note" data-t="updatesNote"></p>
       </section>
 
+    </div>
+    <div class="settings-wide">
       <section class="card wide" aria-labelledby="hStatus">
         <h2 class="heading" id="hStatus"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><span data-t="statusTitle"></span></h2>
         <div class="stats" id="statusInfo"></div>
@@ -659,7 +663,7 @@ const T = {
     albumCount: '{0} photos', inSeason: 'In season now', albumShow: 'Show on the frame', albumDates: 'Every year, from', albumHours: 'Every day, from',
     seePhotos: 'See and choose photos', deleteAlbum: 'Delete', deleteAlbumAsk: 'The album is removed; its {0} photos stay on the frame.',
     allAlbums: 'All albums', select: 'Select', selected: '{0} selected', addToAlbum: 'Add to existing album', noAlbumYet: 'No album yet: name a new one for these photos.', removeFromAlbum: 'Remove from {0}',
-    albumsOf: 'Albums for {0} photo(s)', create: 'Create', albumExample: 'Autumn', albumMade: 'Album {0} created', done: 'Done', putInAlbum: 'Put them in the album', noAlbum: 'none', addedTo: 'Added to {0}', removedFrom: 'Removed from {0}',
+    albumsOf: 'Albums for {0} photo(s)', newAlbumDots: '+ New album...', create: 'Create', albumExample: 'Autumn', albumMade: 'Album {0} created', done: 'Done', putInAlbum: 'Put them in the album', noAlbum: 'none', addedTo: 'Added to {0}', removedFrom: 'Removed from {0}',
     widgetsTitle: 'Clock and weather', clock: 'Clock', off: 'Off', digital: 'Digital', analog: 'With hands', clockFont: 'Clock font',
     fThin: 'Thin', fLight: 'Light', fRegular: 'Regular', fBold: 'Bold', fCondensed: 'Condensed', fSerif: 'Serif', fMono: 'Typewriter', fAndroid: 'Tall (Android)', fClassic: 'Classic (Android)',
     clock24: '24-hour time', clockDate: 'Date under the clock', where: 'Corner', tl: 'Top left', tr: 'Top right', bl: 'Bottom left', br: 'Bottom right',
@@ -731,7 +735,7 @@ const T = {
     albumCount: '{0} photos', inSeason: 'En saison', albumShow: 'Afficher sur le cadre', albumDates: 'Chaque année, du', albumHours: 'Chaque jour, de',
     seePhotos: 'Voir et choisir les photos', deleteAlbum: 'Supprimer', deleteAlbumAsk: 'L’album est retiré; ses {0} photos restent sur le cadre.',
     allAlbums: 'Tous les albums', select: 'Sélectionner', selected: '{0} sélectionnée(s)', addToAlbum: 'Ajouter à un album existant', noAlbumYet: 'Aucun album pour l’instant : nommez-en un nouveau pour ces photos.', removeFromAlbum: 'Retirer de {0}',
-    albumsOf: 'Albums pour {0} photo(s)', create: 'Créer', albumExample: 'Automne', albumMade: 'Album {0} créé', done: 'Terminé', putInAlbum: 'Les mettre dans l’album', noAlbum: 'aucun', addedTo: 'Ajoutée(s) à {0}', removedFrom: 'Retirée(s) de {0}',
+    albumsOf: 'Albums pour {0} photo(s)', newAlbumDots: '+ Nouvel album...', create: 'Créer', albumExample: 'Automne', albumMade: 'Album {0} créé', done: 'Terminé', putInAlbum: 'Les mettre dans l’album', noAlbum: 'aucun', addedTo: 'Ajoutée(s) à {0}', removedFrom: 'Retirée(s) de {0}',
     widgetsTitle: 'Horloge et météo', clock: 'Horloge', off: 'Aucune', digital: 'Numérique', analog: 'À aiguilles', clockFont: 'Police de l’horloge',
     fThin: 'Fine', fLight: 'Légère', fRegular: 'Normale', fBold: 'Grasse', fCondensed: 'Étroite', fSerif: 'Avec empattements', fMono: 'Machine à écrire', fAndroid: 'Haute (Android)', fClassic: 'Classique (Android)',
     clock24: 'Format 24 heures', clockDate: 'Date sous l’horloge', where: 'Coin', tl: 'En haut à gauche', tr: 'En haut à droite', bl: 'En bas à gauche', br: 'En bas à droite',
@@ -1121,9 +1125,9 @@ function paintAlbums() {
   const season = albums.filter(a => a.on), chosen = albums.filter(a => state.showAlbums.includes(a.id) && a.photos.length);
   $('albumsLede').textContent = season.length ? t('showsSeason', names(season)) : chosen.length ? t('showsChosen', names(chosen)) : t('showsAll');
   if (albumFilter && !albums.some(a => a.id === albumFilter)) albumFilter = '';
-  const list = [['', t('allAlbums')]].concat(albums.map(a => [a.id, a.name + ' (' + a.photos.length + ')']));
+  // Always there, so the albums are easy to find; the last choice makes a new one.
+  const list = [['', t('allAlbums')]].concat(albums.map(a => [a.id, a.name + ' (' + a.photos.length + ')']), [['+', t('newAlbumDots')]]);
   opts($('albumFilter'), list, albumFilter);
-  $('albumFilter').style.display = albums.length ? '' : 'none';
   opts($('uploadAlbum'), [['', t('noAlbum')]].concat(albums.map(a => [a.id, a.name])), $('uploadAlbum').value || '');
   $('uploadAlbumRow').style.display = albums.length ? '' : 'none';
   const box = $('albumList'); box.innerHTML = '';
@@ -1167,7 +1171,10 @@ function paintAlbums() {
   });
   paintSel();
 }
-$('albumFilter').onchange = () => { albumFilter = $('albumFilter').value; render(); paintSel(); };
+$('albumFilter').onchange = () => {
+  if ($('albumFilter').value === '+') { $('albumFilter').value = albumFilter; return newAlbum(); }
+  albumFilter = $('albumFilter').value; render(); paintSel();
+};
 
 // Selecting several photos (press and hold one, or Select): albums, a new album, delete.
 function toggleSelect() { if (selecting) endSelect(); else { selecting = true; picked.clear(); toast(t('tapToSelect')); paintSel(); } }

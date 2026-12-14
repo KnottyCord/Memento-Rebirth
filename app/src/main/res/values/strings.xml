@@ -24,8 +24,8 @@
     <string name="err_no_usb">No USB key the frame can write on, or a copy is already running</string>
     <string name="upd_not_checked">Not checked yet</string>
     <string name="upd_checking">Checking...</string>
-    <string name="upd_up_to_date">Up to date</string>
-    <string name="upd_no_release">Up to date (no release on GitHub yet)</string>
+    <string name="upd_up_to_date">You have the latest version (%1$s)</string>
+    <string name="upd_no_release">You have the latest version (%1$s); none published on GitHub yet</string>
     <string name="upd_no_apk">Version %1$s has no APK with a SHA-256 yet</string>
     <string name="upd_ready">Version %1$s downloaded, waiting to be installed</string>
     <string name="upd_downloading">Downloading version %1$s...</string>

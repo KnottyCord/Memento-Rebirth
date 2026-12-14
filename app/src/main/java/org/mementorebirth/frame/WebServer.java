@@ -212,7 +212,7 @@ final class WebServer extends NanoHTTPD {
                 .put("current", app.current())
                 .put("info", app.infoSeconds())
                 .put("bytes", bytes)
-                .put("update", new JSONObject().put("latest", app.updater.latest).put("status", app.updater.status()))
+                .put("update", new JSONObject().put("latest", app.updater.latest).put("status", app.updater.status()).put("busy", app.updater.busy()))
                 .put("photos", photos)
                 .put("albums", Albums.toJson(Albums.load(c), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH), now.get(Calendar.HOUR_OF_DAY)))
                 .put("showAlbums", new JSONArray(c.showAlbums()))

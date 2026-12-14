@@ -16,7 +16,9 @@ Read `README.md` and `docs/01` to `docs/06` first: they record everything alread
     they are the only way in without opening the frame and using the serial console.
 - `/system` is read-only; remount with `su -c "/system/xbin/busybox mount -o remount,rw /system"`
   and back to `ro` when done.
-- Stock app: `com.adrenaline.cadre` (still installed and running; it is the HOME app for now).
+- Stock app: `com.adrenaline.cadre`, disabled with `pm disable` (2026-12-14), like the unused
+  `com.example.android.home`. Rebirth (`org.mementorebirth.frame`) is the only HOME app: never
+  enable a second HOME app without a default, the frame then stops at boot on a chooser (doc 7).
 - Grandma's photos: `/sdcard/Photos/` (= `/storage/emulated/0/Photos/`). **Never delete or
   modify them.** The new app must show this folder as-is.
 

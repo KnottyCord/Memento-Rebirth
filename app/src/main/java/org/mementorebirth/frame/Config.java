@@ -82,6 +82,9 @@ final class Config {
 
     SharedPreferences.Editor edit() { return p.edit(); }
 
+    /** The frame's last address on a network ("" if never on it): the setup page tries it after a move. */
+    String lastIp(String ssid) { return p.getString("ip:" + ssid, ""); }
+
     /** One-time copy of the stock app's slideshow and light settings, so nothing changes. */
     private static void importStock(SharedPreferences.Editor e) {
         try {

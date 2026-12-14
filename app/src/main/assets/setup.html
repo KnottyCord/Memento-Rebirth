@@ -52,13 +52,13 @@ const T = {
         failed: 'Le cadre n’a pas pu se connecter à {0}. Vérifiez le mot de passe et réessayez.',
         full: 'Utiliser le cadre sans Wi-Fi de la maison' },
 };
-const L = T[document.documentElement.lang] || T.en, HOME = '__HOME__';
+const L = T[document.documentElement.lang] || T.en, HOME = '__HOME__', PORT = '__PORT__';
 const t = (k, a) => L[k].replace(/\{0\}/g, a || '');
 const $ = id => document.getElementById(id);
 document.querySelectorAll('[data-t]').forEach(e => e.textContent = L[e.dataset.t]);
 
 let form;
-function ask(ssid, secure) {
+function ask(ssid, secure, ip) {
   if (form) form.remove();
   form = document.createElement('form');
   form.innerHTML = (ssid === null ? '<label>' + t('name') + '</label><input name="ssid" required>' : '') +
@@ -67,7 +67,7 @@ function ask(ssid, secure) {
   form.onsubmit = e => {
     e.preventDefault();
     const f = new FormData(form), name = ssid === null ? f.get('ssid') : ssid;
-    join(name, f.get('password') || '');
+    join(name, f.get('password') || '', ip);
   };
   (ssid === null ? $('other') : document.querySelector('[data-ssid="' + CSS.escape(ssid) + '"]')).after(form);
   const first = form.querySelector('input'); if (first) first.focus();
@@ -80,11 +80,11 @@ fetch('/api/wifi', { cache: 'no-store' }).then(r => r.json()).then(w => {
     const b = document.createElement('button'); b.className = 'net'; b.dataset.ssid = n.ssid;
     b.textContent = n.ssid;
     const s = document.createElement('span'); s.textContent = (n.secure ? '🔒 ' : '') + '▂▄▆█'.slice(0, Math.max(1, n.level));
-    b.appendChild(s); b.onclick = () => ask(n.ssid, n.secure); $('list').appendChild(b);
+    b.appendChild(s); b.onclick = () => ask(n.ssid, n.secure, n.ip); $('list').appendChild(b);
   });
 });
 
-function join(ssid, password) {
+function join(ssid, password, ip) {
   fetch('/api/wifi/join', { method: 'POST', body: new URLSearchParams({ ssid, password }) });
   $('pick').style.display = 'none'; $('wait').style.display = 'block';
   $('waitText').textContent = t('joining', ssid);
@@ -93,9 +93,12 @@ function join(ssid, password) {
   // from 20 s on, once the hotspot is surely gone (on it, the frame's name could answer too early).
   let poll;
   setTimeout(() => poll = setInterval(() => {
-    const img = new Image();
-    img.onload = () => { clearInterval(poll); location.href = HOME + '/'; };
-    img.src = HOME + '/logo.png?' + Date.now();
+    // By name (phones that know .local names) and at the frame's last address on that network.
+    [HOME].concat(ip ? ['http://' + ip + PORT] : []).forEach(home => {
+      const img = new Image();
+      img.onload = () => { clearInterval(poll); location.href = home + '/'; };
+      img.src = home + '/logo.png?' + Date.now();
+    });
     // Wrong password: the frame comes back with its hotspot and says so.
     fetch('/api/wifi', { cache: 'no-store' }).then(r => r.json()).then(w => {
       if (w.hotspot && w.result.startsWith('failed:')) {

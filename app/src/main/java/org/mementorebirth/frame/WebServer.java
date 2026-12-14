@@ -187,7 +187,7 @@ final class WebServer extends NanoHTTPD {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         copy(app.getAssets().open("setup.html"), b);
         String html = b.toString("UTF-8").replace("__LANG__", app.config.lang())
-                .replace("__HOME__", "http://" + Mdns.NAME + MainActivity.port());
+                .replace("__HOME__", "http://" + Mdns.NAME + MainActivity.port()).replace("__PORT__", MainActivity.port());
         return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html);
     }
 
@@ -223,7 +223,7 @@ final class WebServer extends NanoHTTPD {
     private JSONObject wifi() throws JSONException {
         JSONArray nets = new JSONArray();
         for (android.net.wifi.ScanResult r : app.wifi.networks()) {
-            nets.put(new JSONObject().put("ssid", r.SSID)
+            nets.put(new JSONObject().put("ssid", r.SSID).put("ip", app.config.lastIp(r.SSID))
                     .put("level", android.net.wifi.WifiManager.calculateSignalLevel(r.level, 5)).put("secure", Wifi.secure(r)));
         }
         String ssid = app.wifi.ssid();

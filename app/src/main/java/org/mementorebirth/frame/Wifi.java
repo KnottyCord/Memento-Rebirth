@@ -158,7 +158,12 @@ final class Wifi implements Runnable {
             try {
                 Thread.sleep(10000);
                 long now = SystemClock.elapsedRealtime();
-                if (ssid() != null) lastConnected = now;
+                String on = ssid();
+                if (on != null) {
+                    lastConnected = now;
+                    String ip = MainActivity.ipAddress();  // routers usually give the frame the same one again
+                    if (ip != null && !ip.equals(cfg.lastIp(on))) cfg.edit().putString("ip:" + on, ip).apply();
+                }
                 if (joining) continue;
                 // Turning the hotspot on switches Wi-Fi off, and Android remembers that across restarts.
                 if (!apOn && !wm.isWifiEnabled() && apState() != AP_ENABLED) wm.setWifiEnabled(true);

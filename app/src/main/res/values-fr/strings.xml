@@ -3,6 +3,8 @@
     <string name="by_author">par Shawn Mercier</string>
     <string name="version">version %1$s</string>
     <string name="connecting">Connexion au Wi-Fi...</string>
+    <string name="updating">Mise à jour vers la version %1$s. Le cadre redémarre tout seul dans un instant; vos photos et réglages restent.</string>
+    <string name="updated">Mis à jour : version %1$s.</string>
     <string name="joined">Connecté à %1$s! Scannez ce code avec votre téléphone pour ouvrir le cadre.</string>
     <string name="open_on_phone">Scannez ce code avec un téléphone branché au même Wi-Fi, ou ouvrez</string>
     <string name="access_code">Code d’accès %1$s</string>

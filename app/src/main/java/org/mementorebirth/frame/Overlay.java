@@ -35,7 +35,10 @@ final class Overlay extends View {
 
     // Rain or snow: one entry per drop or flake.
     private static final int MAX = 220;
-    private final float[] px = new float[MAX], py = new float[MAX], speed = new float[MAX], size = new float[MAX];
+    private final float[] px = new float[MAX], py = new float[MAX], speed = new float[MAX], size = new float[MAX], phase = new float[MAX];
+    private Bitmap flake;
+    private final Paint sprite = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final RectF box = new RectF();
     private int kind = Weather.NONE, count;
     private long lastFrame;
     private volatile boolean live;  // a live photo is moving: the LIVE badge shows
@@ -90,8 +93,7 @@ final class Overlay extends View {
         Config cfg = app.config;
         int w = getWidth(), h = getHeight();
         long now = System.currentTimeMillis();
-        float unit = h * ("s".equals(cfg.widgetSize()) ? 0.045f : "l".equals(cfg.widgetSize()) ? 0.08f : 0.06f);
-        text.setShadowLayer(unit * 0.18f, 0, unit * 0.03f, 0xAA000000);
+        float unit = unit("m", h), clockUnit = unit(cfg.clockSize(), h), weatherUnit = unit(cfg.weatherSize(), h);
         boolean asleep = app.screenDark();
 
         Weather.Now wx = app.weather.now;
@@ -101,7 +103,7 @@ final class Overlay extends View {
         int k = SystemClock.uptimeMillis() < testUntil ? testKind
                 : cfg.effects() && wx != null ? Weather.effect(wx.code) : Weather.NONE;
         int n = k == Weather.NONE || asleep ? 0
-                : (k == Weather.SNOW ? new int[]{50, 100, 160} : new int[]{60, 120, 200})[(wx == null || testKind == k && SystemClock.uptimeMillis() < testUntil ? 2 : Weather.intensity(wx.code)) - 1];
+                : (k == Weather.SNOW ? new int[]{70, 130, 200} : new int[]{60, 120, 200})[(wx == null || testKind == k && SystemClock.uptimeMillis() < testUntil ? 2 : Weather.intensity(wx.code)) - 1];
         if (k != kind || n != count) start(k, n, w, h);
         if (count > 0) fall(c, w, h);
 
@@ -111,9 +113,12 @@ final class Overlay extends View {
         c.translate((minute * 7) % 13 - 6, (minute * 5) % 13 - 6);
         used[0] = used[1] = used[2] = used[3] = 0;
         Locale loc = "fr".equals(cfg.lang()) ? Locale.FRENCH : Locale.ENGLISH;
-        if ("digital".equals(cfg.clock())) digital(c, cfg, unit, loc, now, w, h);
-        else if ("analog".equals(cfg.clock())) analog(c, cfg, unit, loc, now, w, h);
-        if (cfg.weatherOn() && wx != null) weather(c, cfg, wx, unit, loc, w, h);
+        shadow(clockUnit);
+        if ("digital".equals(cfg.clock())) digital(c, cfg, clockUnit, loc, now, w, h);
+        else if ("analog".equals(cfg.clock())) analog(c, cfg, clockUnit, loc, now, w, h);
+        shadow(weatherUnit);
+        if (cfg.weatherOn() && wx != null) weather(c, cfg, wx, weatherUnit, loc, w, h);
+        shadow(unit);
         if (live) liveBadge(c, unit, w, h);
         c.restore();
 
@@ -121,10 +126,22 @@ final class Overlay extends View {
         else postInvalidateDelayed(1000 - now % 1000);      // next second
     }
 
-    /** Where a block of this size goes in its corner, below (or above) what is already there. */
+    /** Text size unit for a widget size: s, m or l. */
+    private static float unit(String size, int h) {
+        return h * ("s".equals(size) ? 0.045f : "l".equals(size) ? 0.08f : 0.06f);
+    }
+
+    private void shadow(float unit) { text.setShadowLayer(unit * 0.18f, 0, unit * 0.03f, 0xAA000000); }
+
+    /**
+     * Where a block of this size goes in its corner, below (or above) what is already there.
+     * Only the middle 3:2 of the 16:9 panel shows through the frame's mat (the photos' 3240 x 2160
+     * of 3840 x 2160): corners are taken inside that, or widgets end up behind the mat.
+     */
     private float[] place(String pos, float bw, float bh, float unit, int w, int h) {
         int i = "tl".equals(pos) ? 0 : "tr".equals(pos) ? 1 : "bl".equals(pos) ? 2 : 3;
-        float m = unit * 0.8f, x = i % 2 == 0 ? m : w - m - bw;
+        float vw = Math.min(w, h * 1.5f), x0 = (w - vw) / 2, m = h * 0.045f;
+        float x = i % 2 == 0 ? x0 + m : x0 + vw - m - bw;
         float y = i < 2 ? m + used[i] : h - m - used[i] - bh;
         used[i] += bh + unit * 0.5f;
         return new float[]{x, y};
@@ -279,11 +296,32 @@ final class Overlay extends View {
         for (int i = 0; i < count; i++) {
             px[i] = rnd.nextFloat() * w;
             py[i] = rnd.nextFloat() * h;
-            float depth = 0.5f + rnd.nextFloat() * 0.5f;  // far ones are smaller, slower and fainter
-            speed[i] = depth * (k == Weather.SNOW ? h * 0.10f : h * 1.3f);
-            size[i] = depth;
+            phase[i] = rnd.nextFloat() * 6.283f;
+            if (k == Weather.SNOW) {
+                // Depth 0 (far: tiny, slow, faint) to 1 (near: big, soft, faster); mostly far ones.
+                float depth = (float) Math.pow(rnd.nextFloat(), 1.6);
+                size[i] = depth;
+                speed[i] = h * (0.035f + 0.085f * depth);
+            } else {
+                float depth = 0.5f + rnd.nextFloat() * 0.5f;
+                size[i] = depth;
+                speed[i] = depth * h * 1.3f;
+            }
         }
         lastFrame = SystemClock.uptimeMillis();
+    }
+
+    /** A soft round flake: white in the middle, fading out, drawn at any size. */
+    private Bitmap flake() {
+        if (flake == null) {
+            int s = 64;
+            flake = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setShader(new android.graphics.RadialGradient(s / 2f, s / 2f, s / 2f,
+                    new int[]{0xFFFFFFFF, 0xCCFFFFFF, 0x00FFFFFF}, new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+            new Canvas(flake).drawCircle(s / 2f, s / 2f, s / 2f, p);
+        }
+        return flake;
     }
 
     private void fall(Canvas c, int w, int h) {
@@ -291,9 +329,12 @@ final class Overlay extends View {
         float dt = Math.min(0.1f, (t - lastFrame) / 1000f);
         lastFrame = t;
         boolean snow = kind == Weather.SNOW;
+        float wind = (float) Math.sin(t / 7000.0) * h * 0.02f;  // a slow gust, now left, now right
         for (int i = 0; i < count; i++) {
             py[i] += speed[i] * dt;
-            px[i] += snow ? (float) Math.sin(t / 900.0 + i) * h * 0.012f * dt : -speed[i] * 0.18f * dt;
+            px[i] += snow ? ((float) Math.sin(t / 1000.0 * (0.6 + size[i] * 0.5) + phase[i]) * h * (0.012f + 0.02f * size[i]) + wind * (0.3f + size[i])) * dt
+                    : -speed[i] * 0.18f * dt;
+            if (px[i] > w + 50) px[i] -= w + 100;
             if (py[i] > h + 40) {
                 py[i] = -40;
                 px[i] = rnd.nextFloat() * (w + 100);
@@ -301,9 +342,10 @@ final class Overlay extends View {
             if (px[i] < -50) px[i] += w + 100;
             float d = size[i];
             if (snow) {
-                line.setStyle(Paint.Style.FILL);
-                line.setColor(((int) (110 + 120 * d) << 24) | 0xFFFFFF);
-                c.drawCircle(px[i], py[i], h * 0.0045f * d, line);
+                float r = h * (0.0025f + 0.010f * d * d);
+                sprite.setAlpha((int) (90 + 150 * d));
+                box.set(px[i] - r, py[i] - r, px[i] + r, py[i] + r);
+                c.drawBitmap(flake(), null, box, sprite);
             } else {
                 line.setStyle(Paint.Style.STROKE);
                 line.setStrokeWidth(Math.max(1, h * 0.0016f * d));

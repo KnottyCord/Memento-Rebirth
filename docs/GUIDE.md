@@ -522,10 +522,15 @@ Small widgets over the photos, all off until turned on in **Settings**, **Clock 
   hands**, with the date under it if wanted, in the corner of your choice.
 - **Weather**: choose the **Place** (type a town, pick it in the list), then the temperature and
   an icon for now, and if wanted the **Next 3 days**, in their own corner (two widgets in the same
-  corner stack). **Temperature in** °C or °F.
+  corner stack). Each place found has a **Choose** button. **Temperature in** °C or °F.
 - **Rain and snow on the screen when it rains or snows outside**: light drops or flakes fall over
   the photos, more when it pours. **Try rain** and **Try snow** show it for 20 seconds.
-- **Size**: small, medium or large.
+- **Clock size** and **Weather size**: small, medium or large, each on its own.
+
+The corners are those of the picture you see: the panel is 16:9 (3840 x 2160) but the frame's
+mat only shows its middle 3:2 (3240 x 2160, the size of the photos), so widgets are placed
+inside that, never behind the mat. Snow falls at several depths: far flakes small and faint,
+near ones bigger, softer and faster, all swaying in a slow wind.
 
 White with a soft shadow, dimmed with the photos at night, and the whole layer shifts a few
 pixels every minute so nothing stays in one place on the panel. Rain and snow stop while the
@@ -1052,6 +1057,10 @@ folder and checks the SHA-256 that GitHub publishes for it (or a `.apk.sha256` a
   `pm install -r` and restarts the app if it was running. Android refuses an APK that is not
   signed with the same key as the installed app: every build uses the shared key below.
 - If GitHub changes its certificates and the check fails, `adb install` still works.
+
+**While an update installs**, the frame's screen says "Updating to version 2.9" (it restarts by
+itself within a minute, photos and settings kept), then "Updated to version 2.9" after the
+restart; an open web page shows the same notice and reloads itself into the new version.
 
 #### Releases and the shared signing key
 

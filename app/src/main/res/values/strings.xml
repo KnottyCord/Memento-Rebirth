@@ -4,6 +4,8 @@
     <string name="by_author">by Shawn Mercier</string>
     <string name="version">version %1$s</string>
     <string name="connecting">Connecting to Wi-Fi...</string>
+    <string name="updating">Updating to version %1$s. The frame restarts by itself in a moment; your photos and settings stay.</string>
+    <string name="updated">Updated to version %1$s.</string>
     <string name="joined">Connected to %1$s! Scan this code with your phone to open the frame.</string>
     <string name="open_on_phone">Scan this code with a phone on the same Wi-Fi, or open</string>
     <string name="access_code">Access code %1$s</string>

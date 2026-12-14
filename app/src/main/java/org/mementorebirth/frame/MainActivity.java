@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
     Weather weather;
     Overlay overlay;
     LivePlayer live;
+    private String updatedTo;  // set for the first start after an update
     private Runnable playLive;
     private Mdns mdns;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -118,6 +119,10 @@ public class MainActivity extends Activity {
 
         // Splash: stays up until Wi-Fi has an IP (at most BOOT_MAX_MS), plus INFO_MS, then photos.
         splashUntil = SystemClock.uptimeMillis() + BOOT_MAX_MS;
+        // After an update: say so on the splash (the frame restarted on its own a moment ago).
+        String last = config.lastVersion();
+        if (!last.isEmpty() && !last.equals(versionName())) updatedTo = versionName();
+        config.edit().putString("lastVersion", versionName()).apply();
 
         decoderThread = new HandlerThread("decoder");
         decoderThread.start();
@@ -318,6 +323,7 @@ public class MainActivity extends Activity {
     /** Seconds the splash stays up, 0 when hidden. While the frame runs its hotspot it stays up. */
     int infoSeconds() {
         if (wifi != null && wifi.hotspotOn()) return 3600;
+        if (updater != null && updater.installing() != null) return 3600;  // says why it is about to restart
         return (int) Math.max(0, (splashUntil - SystemClock.uptimeMillis() + 999) / 1000);
     }
 
@@ -377,7 +383,14 @@ public class MainActivity extends Activity {
                 byline.setText(str(R.string.by_author));
                 version.setText(str(R.string.version, versionName()));
                 String link;
-                if (wifi.hotspotOn()) {  // no Wi-Fi: join the frame's own hotspot (the QR code joins it)
+                String installing = updater.installing();
+                if (installing != null) {  // the frame restarts in a moment: say so
+                    connect.setText(str(R.string.updating, installing));
+                    link = null;
+                } else if (updatedTo != null) {  // just restarted into a new version
+                    connect.setText(str(R.string.updated, updatedTo));
+                    link = null;
+                } else if (wifi.hotspotOn()) {  // no Wi-Fi: join the frame's own hotspot (the QR code joins it)
                     String pw = config.hotspotPassword();
                     boolean open = config.hotspotOpen();
                     connect.setText((open ? str(R.string.hotspot_open, Wifi.AP_SSID) : str(R.string.hotspot, Wifi.AP_SSID, pw))
@@ -405,7 +418,7 @@ public class MainActivity extends Activity {
                     qr.setVisibility(View.VISIBLE);
                 }
                 long left = (splashUntil - SystemClock.uptimeMillis() + 999) / 1000;
-                countdown.setText(waitingForIp || wifi.hotspotOn() ? "" : localized().getQuantityString(R.plurals.photos_in, (int) left, (int) left));
+                countdown.setText(waitingForIp || wifi.hotspotOn() || installing != null ? "" : localized().getQuantityString(R.plurals.photos_in, (int) left, (int) left));
             }
             splash.setVisibility(visible ? View.VISIBLE : View.GONE);
             ui.postDelayed(this, 1000);

@@ -234,7 +234,8 @@ final class WebServer extends NanoHTTPD {
                 .put("current", app.current())
                 .put("info", app.infoSeconds())
                 .put("bytes", bytes)
-                .put("update", new JSONObject().put("latest", app.updater.latest).put("status", app.updater.status()).put("busy", app.updater.busy()))
+                .put("update", new JSONObject().put("latest", app.updater.latest).put("status", app.updater.status()).put("busy", app.updater.busy())
+                        .put("installing", app.updater.installing() != null))
                 .put("photos", photos)
                 .put("albums", Albums.toJson(Albums.load(c), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH), now.get(Calendar.HOUR_OF_DAY)))
                 .put("showAlbums", new JSONArray(c.showAlbums()))
@@ -248,7 +249,7 @@ final class WebServer extends NanoHTTPD {
                         .put("clock", c.clock()).put("clockFont", c.clockFont()).put("clock24", c.clock24())
                         .put("clockDate", c.clockDate()).put("clockPos", c.clockPos()).put("weatherOn", c.weatherOn())
                         .put("weatherPos", c.weatherPos()).put("forecast", c.forecast()).put("effects", c.effects())
-                        .put("units", c.fahrenheit() ? "f" : "c").put("widgetSize", c.widgetSize()).put("livePhotos", c.livePhotos()))
+                        .put("units", c.fahrenheit() ? "f" : "c").put("clockSize", c.clockSize()).put("weatherSize", c.weatherSize()).put("livePhotos", c.livePhotos()))
                 .put("weather", weatherNow(c))
                 .put("storage", storage())
                 .put("status", status());
@@ -344,7 +345,8 @@ final class WebServer extends NanoHTTPD {
         pick(e, q, "clockPos", "tl", "tr", "bl", "br");
         pick(e, q, "weatherPos", "tl", "tr", "bl", "br");
         pick(e, q, "units", "c", "f");
-        pick(e, q, "widgetSize", "s", "m", "l");
+        pick(e, q, "clockSize", "s", "m", "l");
+        pick(e, q, "weatherSize", "s", "m", "l");
         for (String b : new String[]{"clock24", "clockDate", "weatherOn", "forecast", "effects", "livePhotos"}) {
             if (q.containsKey(b)) e.putBoolean(b, "1".equals(q.get(b)));
         }

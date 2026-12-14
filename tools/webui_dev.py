@@ -38,7 +38,7 @@ S = {  # what the frame keeps in Config
     "sleepFrom": 23, "sleepTo": 7, "requireCode": False, "code": "1234", "saveTo": "frame",
     "hotspotOpen": True, "usbWhenFull": False,
     "clock": "off", "clockFont": "thin", "clock24": False, "clockDate": True, "clockPos": "br", "weatherOn": False,
-    "weatherPos": "bl", "forecast": False, "effects": False, "units": "c", "widgetSize": "m",
+    "weatherPos": "bl", "forecast": False, "effects": False, "units": "c", "clockSize": "m", "weatherSize": "m",
 }
 PLACE = {"place": "", "lat": "", "lon": ""}
 hidden, own = set(), set()
@@ -93,7 +93,7 @@ def state():
     return {
         "version": "dev", "current": current[0], "info": 0,
         "bytes": sum(os.path.getsize(os.path.join(PHOTOS, n)) for n in ns),
-        "update": {"latest": "", "status": "You have the latest version (dev)", "busy": False},
+        "update": {"latest": "", "status": "You have the latest version (dev)", "busy": False, "installing": False},
         "photos": [dict({"n": n, "own": n in own, "hidden": n in hidden, "t": int(os.path.getmtime(os.path.join(PHOTOS, n)))},
                          **({"live": True} if companion(n) else {})) for n in ns],
         "albums": [dict(a, on=in_season(a)) for a in ALBUMS], "showAlbums": sorted(SHOW),

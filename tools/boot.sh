@@ -11,10 +11,12 @@ setprop net.hostname memento-rebirth
 # http://memento-rebirth with no port: the app listens on 8080, and only root can use port 80.
 iptables -t nat -I PREROUTING -i wlan0 -p tcp --dport 80 -j REDIRECT --to-ports 8080 && setprop rebirth.port80 1
 
-# The frame's own hotspot (192.168.43.1): its web page and the app's DNS (CaptiveDns), so a
-# phone that joins opens the Wi-Fi setup page by itself (GUIDE.md, The frame's own hotspot).
-iptables -t nat -I PREROUTING -d 192.168.43.1 -p tcp --dport 80 -j REDIRECT --to-ports 8080
-iptables -t nat -I PREROUTING -d 192.168.43.1 -p udp --dport 53 -j REDIRECT --to-ports 8053
+# Phones on the frame's own hotspot (192.168.43.x): every name and every web address lead to the
+# app (CaptiveDns), so a phone that joins opens the Wi-Fi setup page by itself; HTTPS gets a
+# quick refusal (nothing on 8443) instead of a long wait (GUIDE.md, The frame's own hotspot).
+iptables -t nat -I PREROUTING -s 192.168.43.0/24 -p udp --dport 53 -j REDIRECT --to-ports 8053
+iptables -t nat -I PREROUTING -s 192.168.43.0/24 -p tcp --dport 80 -j REDIRECT --to-ports 8080
+iptables -t nat -I PREROUTING -s 192.168.43.0/24 -p tcp --dport 443 -j REDIRECT --to-ports 8443
 
 # Self-update: install the APK the Rebirth app downloaded from GitHub and checked (GUIDE.md, Self-update from GitHub).
 # Only the app itself (or root) can write in its private folder, and Android refuses an

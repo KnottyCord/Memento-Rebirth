@@ -89,8 +89,10 @@ function join(ssid, password) {
   $('pick').style.display = 'none'; $('wait').style.display = 'block';
   $('waitText').textContent = t('joining', ssid);
   document.querySelector('[data-t="waitHelp"]').textContent = t('waitHelp', ssid);
-  // Done when the frame answers on the home Wi-Fi (an image loads across networks without permission).
-  const poll = setInterval(() => {
+  // Done when the frame answers on the home Wi-Fi (an image loads across networks without permission);
+  // from 20 s on, once the hotspot is surely gone (on it, the frame's name could answer too early).
+  let poll;
+  setTimeout(() => poll = setInterval(() => {
     const img = new Image();
     img.onload = () => { clearInterval(poll); location.href = HOME + '/'; };
     img.src = HOME + '/logo.png?' + Date.now();
@@ -102,6 +104,6 @@ function join(ssid, password) {
         $('msg').textContent = t('failed', ssid); if (form) form.remove();
       }
     }).catch(() => {});
-  }, 3000);
+  }, 3000), 20000);
 }
 </script>

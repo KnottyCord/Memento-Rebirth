@@ -11,10 +11,15 @@ import java.net.InetAddress;
  * On the frame's own hotspot, every name points to the frame. A phone that joins checks for
  * internet (connectivitycheck.gstatic.com, captive.apple.com...), lands on our web server, which
  * sends it to the Wi-Fi settings, and the phone opens that page by itself ("Sign in to network").
- * boot.sh redirects DNS (port 53) sent to the hotspot address here; this port needs no root.
+ * boot.sh sends the hotspot's DNS (port 53) here, and its web traffic (port 80) to the web server,
+ * whatever address it goes to; these ports need no root.
  */
 final class CaptiveDns extends Thread {
     static final int PORT = 8053;
+    // Android takes a private answer (like 192.168.43.1) as "no internet" and never shows the page,
+    // so names point to an address reserved for examples (TEST-NET-1); the phone sends it to the
+    // frame, its gateway, and boot.sh hands the connection to our web server.
+    static final String ANSWER = "192.0.2.1";
 
     CaptiveDns() {
         super("captive-dns");
@@ -25,7 +30,7 @@ final class CaptiveDns extends Thread {
     public void run() {
         try {
             DatagramSocket socket = new DatagramSocket(PORT);
-            byte[] ip = InetAddress.getByName(Wifi.AP_IP).getAddress(), buf = new byte[512];
+            byte[] ip = InetAddress.getByName(ANSWER).getAddress(), buf = new byte[512];
             while (true) {
                 DatagramPacket p = new DatagramPacket(buf, buf.length);
                 socket.receive(p);

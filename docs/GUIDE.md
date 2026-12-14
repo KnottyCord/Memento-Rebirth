@@ -497,10 +497,11 @@ A wrong password brings the hotspot back within about 3 minutes, and the page sa
 **Use the frame without home Wi-Fi** at the bottom of the setup page opens the full page over
 the hotspot instead.
 
-How the page opens by itself: on the hotspot, `CaptiveDns` answers every name with the frame's
-address, and the web server sends any other site to the setup page, which is what phones look
-for when they check for internet. `boot.sh` redirects the hotspot's ports 53 and 80 to the
-app's ports 8053 and 8080.
+How the page opens by itself: on the hotspot, `CaptiveDns` answers every name with 192.0.2.1
+(an address reserved for examples: Android ignores a private answer such as 192.168.43.1 and just
+says "no internet"), `boot.sh` sends the hotspot's DNS and web traffic to the app (ports 8053 and
+8080) whatever address it goes to, and the web server sends any other site to the setup page,
+which is what phones look for when they check for internet.
 
 While no phone is connected to the hotspot, the frame tries the home Wi-Fi again every
 10 minutes.

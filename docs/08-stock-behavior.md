@@ -16,7 +16,12 @@ so it can do the same. Sources: the live frame over ADB, and the IL of `CadreAnd
   light. It never puts Android to sleep.
 - The 25" frame has **no buttons** and no touch screen, and the stock app reads no keys.
 - **When the stock screen is paused, it stops the sensor and sets the backlight to maximum.**
-  So as soon as another app is in front, brightness no longer follows the room.
+  So as soon as another app is in front, brightness no longer follows the room. Seen live:
+  with Android Settings in front the backlight went from 4 to 160. Worse, it stays at 160
+  after the stock screen comes back (the app thinks it already set the right level); only
+  restarting the stock app fixes it:
+  `adb shell am force-stop com.adrenaline.cadre` then
+  `adb shell am start -n com.adrenaline.cadre/md5f0adac881557875258f9852f9a74ca85.SplashActivity`.
 
 ## Light sensor chain
 
@@ -27,7 +32,8 @@ TSL2591 (I2C 0x29, /dev/i2c-2)
      ImagePlayerService::Sensor_StartCapture / Sensor_GetLux / Sensor_StopCapture
   -> binder service "image.player" (android.ui.IImagePlayerService)
   -> stock app: com.adrenaline.imagedisplay.ImagePlayer (Java, in Cadre.apk classes.dex),
-     transactions TRANSACTION_SENSOR_START / _GETLUX / _STOP
+     interface token android.ui.IImagePlayerService, transactions
+     21 = sensor start, 22 = sensor stop, 23 = get lux (reply: one int)
   -> stock app computes a brightness
   -> bound service com.android.settings/.BrightnessService
      (action com.android.settings.BrightnessService.BIND, in /system/priv-app/Settings.apk, uid system)
@@ -35,8 +41,18 @@ TSL2591 (I2C 0x29, /dev/i2c-2)
   -> /sys/class/backlight/aml-bl/brightness (0 to 160, owned by system:system)
 ```
 
-The native service has no permission check. Seen live: the backlight went from 4 to 53 out
-of 160 within a few minutes as the room light changed.
+Neither service checks who calls it: `BrightnessService` is `exported="true"` with no
+permission and no caller check (it clamps to 0 to 160 and writes the sysfs file), and the
+native service has no permission check. So a normal app installed with `adb install` can do
+the same as the stock app. Try it, no root needed:
+
+```powershell
+adb shell service call image.player 23           # Result: Parcel(0000001a ...) = 26 lux
+adb shell cat /sys/class/backlight/aml-bl/brightness
+```
+
+Seen live: the backlight went from 4 to 53 out of 160 within a few minutes as the room light
+changed.
 
 ## Brightness algorithm (25" frame)
 
@@ -76,13 +92,15 @@ From `MainActivity` and `SetupData` (IL lines 17461 to 17733, 24097 to 24440):
 ## Buttons
 
 - Inputs: `aml_keypad` (IR remote receiver), `adc_keypad` (ENTER, LEFT, RIGHT on the TV
-  board's key connector), `cec_input` (HDMI-CEC). None of them is wired to anything on this frame:
-  `getevent -lt` recorded nothing for 3 minutes while we looked for buttons.
-- The 25" frame has no buttons and no touch screen; it was controlled from the phone app.
+  board's key connector), `cec_input` (HDMI-CEC). `getevent -lt` recorded nothing for
+  3 minutes, but nobody pressed anything: still to confirm with a press on any button that
+  turns out to exist.
+- As far as we know the 25" frame has no buttons, no touch screen and no remote; it was
+  controlled from the phone app.
 - The stock app has no key handling at all. Its only input is a touch, which toggles a debug
   overlay (`MainActivity.OnTouchEvent`).
-- So "press a button to show the IP" only works with a USB keyboard or an IR remote plugged in
-  or pointed at the frame; the Rebirth web page is the practical way to bring the info back.
+- So "press a button to show the IP" only works with a USB keyboard or an IR remote. Without
+  one, power-cycling the frame shows the info box again at startup.
 
 ## Other things the stock app does while running
 
@@ -91,6 +109,12 @@ From `MainActivity` and `SetupData` (IL lines 17461 to 17733, 24097 to 24440):
 - Contrast, exposure, saturation and temperature offsets (`SetCEST`) only when changed, not tied to lux.
 - Wi-Fi watchdog that reboots the frame; 20 s beacon to the (dead) servers.
 - USB key commands at boot (doc 2).
+
+## How the stock app gets on screen
+
+The only HOME app is `com.example.android.home` (an AOSP sample launcher). The stock app is
+not a home screen: its `BOOT_COMPLETED` receiver starts `SplashActivity`, which opens
+`MainActivity` on top of that launcher.
 
 ## What this means for the Rebirth app
 

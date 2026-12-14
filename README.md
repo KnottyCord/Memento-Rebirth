@@ -25,7 +25,7 @@ Done on a 25" frame (model M25A012, firmware v6.02):
       to browse, add, hide, download (one or all) and show photos, settings, GitHub update check
 - [x] Root hook for the network name `memento-rebirth`, port 80 and installing updates (`tools/boot.sh`, installed and checked after a reboot)
 - [x] English and French, for the web page and the frame's screen
-- [ ] Rebirth as the home screen at boot, then the stock app disabled ([doc 6](docs/06-roadmap.md))
+- [x] Rebirth is the home screen at boot; the stock app is disabled (reversible, [doc 7](docs/07-app.md))
 - [ ] Remote updates through an outbound tunnel
 - [ ] Boot animation and logo
 

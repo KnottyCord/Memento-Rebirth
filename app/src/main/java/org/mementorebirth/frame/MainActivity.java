@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
     private TextView connect, countdown, byline, version;
     private String usbNote = "";
     private String qrText;
-    private long splashUntil;
+    private volatile long splashUntil;  // read by the light thread too
     private boolean waitingForIp = true;
     private int screenW, screenH;
     private volatile boolean resumed;

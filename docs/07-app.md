@@ -1,6 +1,7 @@
 # 7. The Memento Rebirth app (version 1.0)
 
-Replaces the stock app's job on the frame, without touching it or `/system`.
+Replaces the stock app on the frame: it is the home screen, and the stock app is disabled
+(reversible, see "Home screen" below). Installed with plain `adb install`.
 
 1. **Splash** at start: logo, name, version, the address to open on a phone, a 4-digit access
    code and a QR code that opens the page already signed in. It stays until Wi-Fi has an
@@ -87,20 +88,33 @@ adb shell am start -n org.mementorebirth.frame/.MainActivity
 | Memory | `adb shell dumpsys meminfo org.mementorebirth.frame` (TOTAL about 28 MB) |
 | Screenshot | `adb shell screencap -p /data/local/tmp/shot.png` then `adb pull /data/local/tmp/shot.png` |
 
-## Not a home screen yet (on purpose)
+## Home screen (the stock app is disabled)
 
-Version 1.0 does not register as a home screen. We tried: with two home apps and no default,
-Android shows "Select a home app" at boot, waits for a tap nobody can make, never finishes
-booting, and the stock app never starts. So for now the stock app still comes up at boot
-(its own boot receiver, doc 8) and Rebirth is started by hand or after an update.
-
-While Rebirth is in front, the stock app is paused. When it comes back it leaves the backlight
-at maximum until it is restarted (doc 8):
+Rebirth is the frame's home screen: Android starts it at boot and starts it again if it ever
+stops. Only one home app may be enabled. With two and no default, Android stops at boot on
+"Select a home app", waits for a tap nobody can make, and never finishes booting (we hit this
+once). So the stock app and the unused "Home Sample" launcher are disabled, which is reversible
+and touches no photos:
 
 ```powershell
-adb shell am force-stop com.adrenaline.cadre
-adb shell am start -n com.adrenaline.cadre/md5f0adac881557875258f9852f9a74ca85.SplashActivity
+adb shell su -c "pm disable com.example.android.home"
+adb shell su -c "pm disable com.adrenaline.cadre"
 ```
+
+To go back to the stock app (undo):
+
+```powershell
+adb shell su -c "pm enable com.example.android.home"
+adb shell su -c "pm enable com.adrenaline.cadre"
+adb uninstall org.mementorebirth.frame
+adb reboot
+```
+
+What the stock app did and Rebirth now does instead: the light sensor and backlight, the
+slideshow and its settings, `WifiSetup.txt` on a USB key (doc 8). What is gone with it: the
+other USB key commands of doc 2 (backups, factory reset, firmware update) and everything that
+needed Memento's servers. While the connection info is on screen, the backlight stays on at a
+readable level even in a dark room.
 
 ## Self-update from GitHub
 
@@ -125,15 +139,11 @@ resolves that name) and redirects port 80 to 8080 with `iptables`, then sets
 
 ## Remove it
 
-```powershell
-adb uninstall org.mementorebirth.frame
-```
-
-The app lives only in `/data`. Photos added through the page stay in `/sdcard/Photos`.
+Follow the undo steps under "Home screen" (enable the two apps first, or the frame has no home
+screen). The app lives only in `/data`. Photos added through the page stay in `/sdcard/Photos`.
 
 ## Not yet
 
-- Home screen at boot, then disabling the stock app (reversible with `pm enable`).
 - Photo luminance correction (the stock app dims bright photos slightly), per-band brightness offsets.
 - Wi-Fi settings from the page; `WifiSetup.txt` on a USB key (doc 2) still works through the stock app.
 - ZIP downloads over 4 GB (no Zip64 on Android 4.4).

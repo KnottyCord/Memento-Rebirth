@@ -21,6 +21,7 @@ final class Light implements Runnable {
     static final int[] STEP = {10, 10, 10, 10, 10, 10, 8, 6, 5, 4, 3};    // change needed to start a ramp
     static final int[] OFF_LUX = {0, 1, 3, 5, 10, 25, 35, 50, 75, 100, 100};  // "off threshold" setting
     static final int OFF = -255, MIN_BACKLIGHT = 4, MAX = 180;
+    static final int INFO_LEVEL = 40;  // the connection info must be readable, even in a dark room
     private static final int INVALID_LUX = 20480000, TICK_MS = 33, WINDOW = 120;
     private static final float DT = TICK_MS / 1000f, DARK_SECONDS = 120f;
 
@@ -137,6 +138,7 @@ final class Light implements Runnable {
         }
 
         int target = belowThreshold || app.sleeping() ? OFF : target(avg, cfg.curve(), cfg.brightnessOffset());
+        if (app.infoSeconds() > 0) target = Math.max(target, INFO_LEVEL);
         float diff = target - current;
         if (!ramping && Math.abs(diff) >= Math.round(interp(avg, STEP))) ramping = true;
         if (ramping) {

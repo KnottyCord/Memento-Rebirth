@@ -27,8 +27,11 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <!-- No HOME category yet: with two home apps and no default, Android shows a
-                     "Select a home app" dialog at boot that nobody can tap (doc 7). -->
+                <!-- Home screen. Only one home app may be enabled: with two and no default,
+                     Android stops at boot on "Select a home app", which nobody can tap (doc 7).
+                     The stock app and the "Home Sample" launcher are disabled with pm disable. -->
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
     </application>

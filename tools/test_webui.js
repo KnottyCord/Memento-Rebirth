@@ -31,7 +31,7 @@ function serve(dir, port) {
     check(JSON.parse((await get("api/frame")).body).photos.length === 4, "api lists only the 4 photos");
     check((await get("thumbs/board-overview.jpg")).type.startsWith("image/"), "thumbnail served");
     check((await get("photos/..%2FLICENSE.jpg")).status === 404, "photo route cannot leave the folder");
-    check((await get("assets/fonts/inter.woff2")).status === 200, "fonts served");
+    check((await get("assets/fonts/manrope.woff2")).status === 200, "fonts served");
     check((await get("assets/icon-180.png")).status === 200, "touch icon served");
 
     // Desktop
@@ -109,7 +109,7 @@ function serve(dir, port) {
     const d = await browser.newPage({ colorScheme: "dark", reducedMotion: "reduce" });
     await d.goto(base);
     await d.waitForSelector(".tile");
-    check(await d.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(18, 17, 16)"), "dark mode palette");
+    check(await d.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(12, 14, 17)"), "dark mode palette");
     await d.close();
   } finally {
     await browser.close();

@@ -19,30 +19,34 @@ the mark recognizable from a 180 px app icon down to a 16 px browser tab.
 
 | Asset | Where |
 |---|---|
-| Mark (inline, follows the text color, ember sun) | `<symbol id="mark">` in `index.html` |
-| App icon, dark tile | `app/src/main/assets/web/icon.svg`, `icon-180.png` (touch icon) |
-| Wordmark | "Memento *Rebirth*": Newsreader, roman plus ember italic |
+| Mark (inline, corners follow the text color, sun always amber) | `<symbol id="mark">` in `index.html` |
+| App icon: white corners and amber sun on lagoon teal | `app/src/main/assets/web/icon.svg`, `icon-180.png` (touch icon) |
+| Wordmark | lowercase **memento** (ExtraBold) rebirth (Regular, secondary gray), Manrope |
 
-**Color.** Warm paper, charcoal ink and one accent, ember, taken from the sun. Photos carry
-the color; the interface stays neutral around them. Every text color passes WCAG AA (4.5:1)
-in light and dark mode.
+**Color.** Cool gallery neutrals, so the photos carry the color. Lagoon teal marks everything
+you can act on (buttons, the active tab, links, focus). Warm amber belongs to the sun: the logo
+and the "on your frame" marker, never text. Every text color passes WCAG AA (4.5:1) in light
+and dark mode.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | `#F5F2EC` | `#121110` | page (paper) |
-| `--surface` | `#FFFFFF` | `#1A1917` | cards |
-| `--surface-2` | `#EDE8E0` | `#23211E` | wells, skeletons, the wall behind the frame |
-| `--ink` / `-2` / `-3` | `#1D1B18` `#5B544B` `#736B60` | `#F3EFE9` `#B5ADA2` `#958D82` | text, secondary, metadata |
-| `--accent` | `#B04E27` | `#E5784A` | ember: brand, active tab, focus ring |
-| `--ok` / `--err` | `#24693F` / `#B3261E` | `#5BBF87` / `#F2847B` | online, offline |
+| `--bg` | `#F3F4F6` | `#0C0E11` | page |
+| `--surface` | `#FFFFFF` | `#14171B` | cards, active tab |
+| `--surface-2` | `#E8EBEE` | `#1C2025` | wells, tab track, skeletons, the wall behind the frame |
+| `--ink` / `-2` / `-3` | `#0F1419` `#4A535C` `#626B75` | `#ECEFF2` `#A9B1BA` `#8A939D` | text, secondary, metadata |
+| `--accent` | `#0B7A75` | `#3CC2B6` | lagoon: actions, active tab, focus ring |
+| `--sun` | `#F2A33A` | `#F2A33A` | logo sun, "on frame" marker |
+| `--ok` / `--err` | `#1F6B45` / `#B42318` | `#5BC98C` / `#F2847B` | online, offline |
 
-**Type.** Newsreader (serif) for page titles and photo names, Inter for everything else. Both
-are bundled in the APK (`assets/web/fonts`, SIL Open Font License), so the page looks the same
-with no internet access and sends nothing to font servers.
+**Type.** One family, [Manrope](https://manropefont.com), a geometric sans: ExtraBold with
+tight tracking for page titles, Bold for headings, Medium for text, small Bold capitals for
+section labels. Bundled in the APK (`assets/web/fonts`, SIL Open Font License, 24 KB), so the
+page looks the same with no internet access and sends nothing to font servers.
 
-**Shape and motion.** 4 px spacing grid; radii 6 (controls), 10 and 16 (cards), pills for
-buttons and status. Shadows only where something floats (the frame, toasts). Motion is short
-and eases out; `prefers-reduced-motion` turns it off.
+**Shape and motion.** 4 px spacing grid. Controls are squared off (10 px radius), cards are
+softly rounded (14 px), only status badges are pills. Navigation is a segmented control on
+desktop and a bottom tab bar on phones. Shadows only where something floats (the frame, the
+active tab, toasts). Motion is short and eases out; `prefers-reduced-motion` turns it off.
 
 All tokens live at the top of the `<style>` block in `index.html`; components only use tokens.
 

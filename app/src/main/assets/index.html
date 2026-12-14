@@ -161,7 +161,8 @@ input[type=checkbox]:checked::after { transform: translateX(18px); }
 /* Two independent columns, each card right under the one above (no holes when heights differ). */
 .settings-grid { column-count: 2; column-gap: var(--s5); }
 .settings-grid > * { break-inside: avoid; margin: 0 0 var(--s5); }
-.settings-wide { display: grid; gap: var(--s5); }
+.settings-grid > :last-child { margin-bottom: 0; }
+.settings-wide { display: grid; gap: var(--s5); margin-top: var(--s5); }  /* a column's last margin can't be relied on */
 
 .meter { height: 8px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; margin: var(--s2) 0 var(--s1); }
 .meter span { display: block; height: 100%; min-width: 4px; background: var(--accent); border-radius: inherit; transition: width var(--slow) var(--ease); }

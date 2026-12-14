@@ -59,9 +59,15 @@ What to check:
 | Memory | `adb shell dumpsys meminfo org.mementorebirth.frame` (look at TOTAL) |
 | Screenshot | `adb shell screencap -p /data/local/tmp/shot.png` then `adb pull /data/local/tmp/shot.png` |
 
-The stock app `com.adrenaline.cadre` is still installed and is also a home screen, so pressing
-Home asks which one to use. Choose **Just once** for now. Version 1 does not disable the stock
-app; that step comes later and is reversible with `pm enable`.
+The stock app `com.adrenaline.cadre` stays installed and still starts at boot (doc 8). The
+frame's only other home screen is an AOSP sample launcher, so with this app installed Android
+has two and may ask which one to use. Version 1 does not disable the stock app; that step
+comes later and is reversible with `pm enable`.
+
+While another app is in front, the stock app sets the backlight to maximum and keeps it there
+even after it comes back (doc 8). After a test, restart it:
+`adb shell am force-stop com.adrenaline.cadre` then
+`adb shell am start -n com.adrenaline.cadre/md5f0adac881557875258f9852f9a74ca85.SplashActivity`.
 
 ## Remove it
 

@@ -11,9 +11,11 @@ changes or deletes a photo.
 
 ## Brand
 
-**The mark: a sun rising out of a picture frame.** The frame stands for the Memento hardware;
-the sun breaking through its top edge is the rebirth, memories coming back to the screen. It
-is two shapes, so it stays readable from a 180 px app icon down to a 16 px browser tab.
+**The mark: photo-album corners holding a sunrise.** Four corner mounts, the little paper
+triangles that held prints in family albums, frame a sun on the water. The corners stand for
+keeping memories safe; the sun half above the horizon, with its reflection, is the rebirth.
+The corners are landscape, like the frame. The diamond of empty space between them keeps
+the mark recognizable from a 180 px app icon down to a 16 px browser tab.
 
 | Asset | Where |
 |---|---|

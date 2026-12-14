@@ -14,8 +14,8 @@
 <style>
 /* ==========================================================================
    Memento Rebirth design system
-   Brand: "Dawn frame". Warm paper, charcoal ink and one ember accent, taken
-   from the logo (a sun rising out of a picture frame). Photos carry the color;
+   Brand: "Album corners". Warm paper, charcoal ink and one ember accent, taken
+   from the logo (photo-album corner mounts holding a sun on the water). Photos carry the color;
    the interface stays quiet around them.
    ========================================================================== */
 
@@ -149,7 +149,7 @@ main { flex: 1; padding-bottom: var(--s8); }
 .bar .wrap { height: 68px; display: flex; align-items: center; gap: var(--s5); }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; margin-right: auto; padding: 4px 6px 4px 0; }
 .brand:hover { color: var(--ink); }
-.brand .mark { width: 30px; height: 30px; }
+.brand .mark { width: 36px; height: 36px; }
 .wordmark { font: 500 1.3125rem/1 var(--font-display); letter-spacing: -.01em; white-space: nowrap; }
 .wordmark i { font-style: italic; color: var(--accent); font-weight: 400; }
 .nav { display: flex; gap: var(--s1); }
@@ -251,7 +251,7 @@ main { flex: 1; padding-bottom: var(--s8); }
 .screen img.in { opacity: 1; }
 .screen-idle { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(245, 242, 236, .55); }
 .screen-idle .mark { width: 18%; height: auto; }
-.screen-idle .mark .sun { fill: #E5784A; }
+.screen-idle { --accent: #E5784A; }
 .now { display: flex; flex-direction: column; align-items: flex-start; }
 .now .label { display: inline-flex; align-items: center; gap: var(--s2); }
 .now .label .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse 2.4s var(--ease) infinite; color: var(--accent); }
@@ -305,7 +305,7 @@ main { flex: 1; padding-bottom: var(--s8); }
 /* ---------- Empty and error states ---------- */
 .state { text-align: center; padding: var(--s8) var(--s5); display: flex; flex-direction: column; align-items: center; }
 .state .art { width: 112px; height: 112px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--ink-2); margin-bottom: var(--s5); }
-.state .art .mark { width: 56px; height: 56px; }
+.state .art .mark { width: 64px; height: 64px; }
 .state .art .icon { width: 40px; height: 40px; stroke-width: 1.4; }
 .state .art.err { background: var(--err-soft); color: var(--err); }
 .state .heading { font: 400 var(--text-title)/1.2 var(--font-display); }
@@ -372,7 +372,7 @@ main { flex: 1; padding-bottom: var(--s8); }
 }
 @media (max-width: 640px) {
   .bar .wrap { height: 60px; gap: var(--s2); }
-  .brand .mark { width: 28px; height: 28px; }
+  .brand .mark { width: 32px; height: 32px; }
   .wordmark { font-size: 1.1875rem; }
   .bar .wrap > .pill { display: inline-flex; margin-left: auto; }
   .brand { margin-right: 0; }
@@ -408,12 +408,10 @@ main { flex: 1; padding-bottom: var(--s8); }
 
 <!-- Icon set: 24 px grid, 1.6 stroke, round joins. The logo mark uses currentColor plus an ember sun. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <mask id="mark-gap"><rect width="48" height="48" fill="#fff"/><circle cx="24" cy="14.5" r="10" fill="#000"/></mask>
-  </defs>
-  <symbol id="mark" viewBox="0 0 48 48">
-    <rect x="5.5" y="14.5" width="37" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="3.2" mask="url(#mark-gap)"/>
-    <circle class="sun" cx="24" cy="14.5" r="6.6" fill="var(--accent)"/>
+  <!-- Logo mark: four photo-album corner mounts (how prints were kept) holding a sun on the water (rebirth). -->
+  <symbol id="mark" viewBox="0 0 64 64">
+    <g fill="currentColor"><path d="M5 17a5 5 0 0 1 5-5h11L5 27z"/><path d="M59 17a5 5 0 0 0-5-5H43l16 15z"/><path d="M5 47a5 5 0 0 0 5 5h11L5 37z"/><path d="M59 47a5 5 0 0 1-5 5H43l16-15z"/></g>
+    <g fill="var(--accent)"><path d="M21.5 34a10.5 10.5 0 0 1 21 0z"/><rect x="24.5" y="36.9" width="15" height="2.2" rx="1.1"/><rect x="28.5" y="40.9" width="7" height="2.2" rx="1.1"/></g>
   </symbol>
   <symbol id="i-photos" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5l-4.6-4.6a1 1 0 0 0-1.4 0L6.5 19"/></symbol>
   <symbol id="i-frame" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="13" rx="1.5"/><path d="M9 21h6M12 17.5V21"/></symbol>

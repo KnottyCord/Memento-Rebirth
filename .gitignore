@@ -1,0 +1,15 @@
+# Private ADB keys: never commit these. Public keys (*.pub, adb_keys_frame) are fine.
+adbkey
+*.pem
+
+# Backups and Memento firmware (yours to keep, not ours to redistribute)
+memento_backup/
+*.img
+*.img.gz.part_*
+Memento_25.zip
+Memento_35.zip
+firmware/*.zip
+
+# Build output
+tools/su
+*.o

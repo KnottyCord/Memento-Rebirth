@@ -1019,12 +1019,10 @@ runs the update install loop described in [Self-update from GitHub](#self-update
 
 Still to do:
 
-- **Privileged system app.** Install Rebirth in `/system/priv-app` (on KitKat that grants
-  `INSTALL_PACKAGES` without Memento's signing key, for silent self-updates); it may also be
-  what lets the app write to USB keys.
-- **Remote updates from anywhere, outbound only.** Never port-forward 5555: ADB is unencrypted
-  and gives a shell. An SSH reverse tunnel from the frame to your own server, started from
-  `boot.sh`, for remote ADB/shell. Tailscale and the WireGuard app don't support Android 4.4.
+- **Privileged system app.** Installing Rebirth in `/system/priv-app` may be what lets the app
+  write to USB keys (untested: no key tried yet). Updates don't need it: `boot.sh` installs them.
+- **No remote access.** Frames update themselves from GitHub releases; there is no tunnel, and
+  port 5555 must never be forwarded (ADB is unencrypted and gives a shell).
 - **TLS gotcha** for anything new over HTTPS: Android 4.4 doesn't trust Let's Encrypt's current
   root, and TLS 1.2 is off by default for apps on API 19. Bundle the server's CA in the app and
   enable TLS 1.2 explicitly.

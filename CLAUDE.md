@@ -34,7 +34,8 @@ Read `README.md` and `docs/GUIDE.md` first ("How it works" and "Roadmap" at leas
   One exception, decided 2026-12-14: the app's shared signing key `app/memento-rebirth.keystore`
   is public on purpose, so anyone's build updates any frame (`docs/GUIDE.md`, "Releases and the
   shared signing key"). Never replace it: frames would stop updating.
-- Never expose ADB (5555) to the internet; remote access goes through an outbound tunnel.
+- Never expose ADB (5555) to the internet. No remote access or tunnel is planned (decided
+  2026-12-14): frames update themselves from GitHub releases.
 
 ## Building for this device
 
@@ -52,10 +53,9 @@ Read `README.md` and `docs/GUIDE.md` first ("How it works" and "Roadmap" at leas
 2. Show the frame's IP address on screen (on a settings overlay and briefly at boot).
 3. Embedded web server (e.g. NanoHTTPD, API 19 compatible) serving a web UI on the LAN:
    upload/delete photos, slideshow timing and order, sleep schedule, Wi-Fi settings.
-4. Install as a privileged system app (`/system/priv-app`) so it can update itself silently;
-   then `pm disable com.adrenaline.cadre`.
-5. Later: outbound SSH tunnel to the maintainer's server from `boot.sh`, update manifest polling,
-   boot animation and logo.
+4. Done differently: updates are installed by `boot.sh` (no priv-app needed), the stock app is
+   disabled, releases come from `.github/workflows/release.yml`.
+5. Later: boot animation and logo. No tunnel (decided 2026-12-14).
 
 ## Conventions
 

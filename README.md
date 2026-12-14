@@ -27,9 +27,10 @@ Done on a 25" frame (model M25A012, firmware v6.02):
 - [x] Root hook for the network name `memento-rebirth`, port 80 and installing updates (`tools/boot.sh`, installed and checked after a reboot, [guide](docs/GUIDE.md#the-boot-hook))
 - [x] English and French, for the web page and the frame's screen
 - [x] Memento Rebirth app 2.0: `http://memento-rebirth.local`, Wi-Fi settings and its own hotspot, USB key storage, frame status ([guide](docs/GUIDE.md#using-the-frame))
+- [x] Wi-Fi setup from a phone: with no Wi-Fi the frame opens a setup hotspot, the phone shows its sign-in page by itself, and the frame then shows a code that opens its page ([guide](docs/GUIDE.md#the-frames-own-hotspot))
+- [x] Home screen shortcut to the frame's page, and a faster photo viewer ([guide](docs/GUIDE.md#photos-add-and-save))
 - [x] Rebirth is the home screen at boot; the stock app is disabled (reversible, [guide](docs/GUIDE.md#make-rebirth-the-home-screen))
-- [x] Releases built and published by GitHub from a tag, signed with a shared public key, installed by the frames themselves ([guide](docs/GUIDE.md#releases-and-the-shared-signing-key))
-- [ ] Remote updates through an outbound tunnel ([roadmap](docs/GUIDE.md#roadmap))
+- [x] Updates: GitHub builds each release from a tag, signed with a shared public key, and frames install it by themselves ([guide](docs/GUIDE.md#releases-and-the-shared-signing-key))
 - [ ] Boot animation and logo
 
 ## Start here
@@ -38,7 +39,7 @@ Everything is in one guide: **[docs/GUIDE.md](docs/GUIDE.md)**.
 
 1. **Frame lost its Wi-Fi, stock app is fine:** [Quick fix](docs/GUIDE.md#quick-fix-for-a-stock-frame), no tools.
 2. **Frame without Memento's dead servers:** [What you need](docs/GUIDE.md#what-you-need), then [Automatic setup](docs/GUIDE.md#automatic-setup) (or [Manual setup](docs/GUIDE.md#manual-setup)).
-3. **Already set up:** [Using the frame](docs/GUIDE.md#using-the-frame), [Troubleshooting and undo](docs/GUIDE.md#troubleshooting-and-undo).
+3. **Already set up:** [Using the frame](docs/GUIDE.md#using-the-frame), [Troubleshooting and undo](docs/GUIDE.md#troubleshooting-and-undo). Updates arrive by themselves from the [releases](https://github.com/KnottyCord/Memento-Rebirth/releases).
 4. **Only curious:** [How it works](docs/GUIDE.md#how-it-works).
 
 ## Repository
@@ -47,6 +48,8 @@ Everything is in one guide: **[docs/GUIDE.md](docs/GUIDE.md)**.
 docs/GUIDE.md                the complete guide: setup, use, troubleshooting, how it works
 docs/img/                    board photos and screenshots used by the guide
 app/                         the Memento Rebirth Android app (Gradle, see docs/GUIDE.md, "Build the app")
+app/memento-rebirth.keystore the shared signing key, public on purpose (any build updates any frame)
+.github/workflows/release.yml  builds and publishes a release when a tag v<version> is pushed
 tools/setup.ps1              automatic setup from a Windows PC
 tools/webui_dev.py           serves the web pages from a PC photo folder, no frame needed
 tools/test_webui.js          browser check of every web page (Playwright)
@@ -63,7 +66,10 @@ firmware/                    where to find the stock firmware (not redistributed
 
 - Never commit or share your **private** ADB key (`adbkey`). Anyone holding it gets root on any
   frame that trusts it. Public keys are safe to share.
-- Don't expose port 5555 to the internet; use an outbound tunnel ([roadmap](docs/GUIDE.md#roadmap)).
+- Don't expose port 5555 to the internet. Frames need no remote access: updates come from this
+  repo's GitHub releases, checked against their SHA-256.
+- The app's signing key in the repo is public on purpose; what protects frames is who can
+  publish releases here ([guide](docs/GUIDE.md#releases-and-the-shared-signing-key)).
 
 ## Credits
 

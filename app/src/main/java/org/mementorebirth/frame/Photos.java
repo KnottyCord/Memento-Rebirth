@@ -43,6 +43,27 @@ final class Photos {
         return f.isFile() ? f : null;
     }
 
+    /** The stock app's thumbnail of a photo: "dsc_2394.jpg" has "dsc_2394.thumb.png". */
+    static String stockThumbName(String name) {
+        int dot = name.lastIndexOf('.');
+        return (dot > 0 ? name.substring(0, dot) : name) + ".thumb.png";
+    }
+
+    /** A safe file name for an upload (letters, digits, dot, dash, underscore), or null if not a photo. */
+    static String safeName(String original) {
+        String n = original.replace('\\', '/');
+        n = n.substring(n.lastIndexOf('/') + 1);
+        n = n.replaceAll("[^A-Za-z0-9._-]", "_").replaceAll("^[._]+", "");
+        if (n.length() > 80) n = n.substring(n.length() - 80);
+        return isPhoto(n) ? n : null;
+    }
+
+    /** "a.jpg", 2 gives "a-2.jpg". */
+    static String withSuffix(String name, int i) {
+        int dot = name.lastIndexOf('.');
+        return name.substring(0, dot) + "-" + i + name.substring(dot);
+    }
+
     /**
      * Largest power of two that still decodes at least as many pixels as the photo will use
      * once fitted inside reqW x reqH. A 6000x4000 photo on a 1920x1080 screen gives 2.

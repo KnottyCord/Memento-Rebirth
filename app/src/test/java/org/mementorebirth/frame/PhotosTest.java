@@ -37,4 +37,16 @@ public class PhotosTest {
         assertNull(Photos.find("sub/dir.jpg"));
         assertNull(Photos.find("SetupData.json"));
     }
+
+    @Test
+    public void uploadNamesAreSafe() {
+        assertEquals("IMG_1234.jpg", Photos.safeName("IMG_1234.jpg"));
+        assertEquals("evil.jpg", Photos.safeName("../../evil.jpg"));
+        assertEquals("evil.jpg", Photos.safeName("C:\\x\\evil.jpg"));
+        assertEquals("No_l_.jpg", Photos.safeName("No\u00ebl .jpg"));
+        assertNull(Photos.safeName("notes.txt"));
+        assertNull(Photos.safeName(".jpg"));
+        assertEquals("a-2.jpg", Photos.withSuffix("a.jpg", 2));
+        assertEquals("dsc_2394.thumb.png", Photos.stockThumbName("dsc_2394.jpg"));
+    }
 }

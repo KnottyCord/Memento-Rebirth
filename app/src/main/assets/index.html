@@ -1,0 +1,258 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Memento Rebirth</title>
+<link rel="icon" href="/logo.png">
+<link rel="apple-touch-icon" href="/logo.png">
+<style>
+  :root { --bg: #101420; --card: #1b2133; --gold: #d6aa5c; --text: #f3e3c3; --dim: #8f96a8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: .7em; padding: .8em 1em; position: sticky; top: 0;
+           background: rgba(16,20,32,.95); z-index: 2; border-bottom: 1px solid #262d42; }
+  header img { width: 40px; }
+  header h1 { font: 400 1.3em Georgia, serif; margin: 0; flex: 1; }
+  header small { color: var(--dim); font: .7em system-ui; display: block; }
+  main { max-width: 60em; margin: auto; padding: 1em; }
+  section { background: var(--card); border-radius: 14px; padding: 1em; margin-bottom: 1em; }
+  h2 { font-size: 1.05em; margin: 0 0 .7em; color: var(--gold); font-weight: 600; }
+  button, .button { font: inherit; border: 0; border-radius: 10px; padding: .6em 1em; cursor: pointer;
+           background: #2c3550; color: var(--text); }
+  .gold { background: var(--gold); color: var(--bg); font-weight: 600; }
+  .danger { background: #7a2b2b; }
+  .row { display: flex; gap: .6em; flex-wrap: wrap; align-items: center; }
+  #now { display: flex; gap: 1em; align-items: center; }
+  #now img { width: 120px; height: 80px; object-fit: cover; border-radius: 8px; background: #000; }
+  #progress { height: 6px; background: #2c3550; border-radius: 3px; overflow: hidden; margin-top: .7em; display: none; }
+  #progress div { height: 100%; width: 0; background: var(--gold); transition: width .2s; }
+  .tabs button { background: none; color: var(--dim); padding: .4em .7em; }
+  .tabs button.on { color: var(--text); background: #2c3550; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 4px; margin-top: .7em; }
+  #grid img { width: 100%; aspect-ratio: 3/2; object-fit: cover; display: block; border-radius: 4px; background: #222; cursor: pointer; }
+  #grid .hid { opacity: .3; }
+  #grid .cur { outline: 3px solid var(--gold); }
+  label.set { display: flex; justify-content: space-between; align-items: center; gap: 1em; padding: .5em 0;
+              border-top: 1px solid #262d42; }
+  select, input[type=number] { font: inherit; background: #2c3550; color: var(--text); border: 0; border-radius: 8px; padding: .4em; }
+  input[type=range] { width: 50%; accent-color: var(--gold); }
+  #viewer { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 5; }
+  #viewer.open { display: flex; }
+  #viewer .pic { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: pan-y; }
+  #viewer .pic img { max-width: 100%; max-height: 100%; transition: transform .2s; user-select: none; }
+  #viewer .bar { padding: .7em; padding-bottom: max(.7em, env(safe-area-inset-bottom)); background: #101420; }
+  #viewer .name { color: var(--dim); font-size: .8em; text-align: center; margin-bottom: .5em; }
+  .switch { display: flex; align-items: center; gap: .4em; color: var(--dim); }
+  #toast { position: fixed; left: 50%; bottom: 1.5em; transform: translateX(-50%); background: var(--gold); color: var(--bg);
+           padding: .6em 1.2em; border-radius: 20px; font-weight: 600; opacity: 0; transition: opacity .3s; z-index: 9; pointer-events: none; }
+  .note { color: var(--dim); font-size: .85em; margin: .5em 0 0; }
+</style>
+
+<header>
+  <img src="/logo.png" alt="">
+  <h1>Memento Rebirth<small id="version"></small></h1>
+  <button onclick="post('/api/info').then(() => toast('Info shown on the frame for 10 s'))">Show info on frame</button>
+</header>
+
+<main>
+  <section>
+    <h2>Now on the frame</h2>
+    <div id="now"><img id="nowImg" alt=""><div><div id="nowName"></div>
+      <button onclick="openViewer(photos.findIndex(p => p.n === state.current))">Open</button></div></div>
+  </section>
+
+  <section>
+    <h2>Add photos</h2>
+    <div class="row">
+      <label class="button gold">Choose photos<input id="files" type="file" accept="image/*" multiple hidden></label>
+      <label class="switch"><input type="checkbox" id="showFirst" checked> Show the first one now</label>
+    </div>
+    <div id="progress"><div></div></div>
+    <p class="note" id="uploadNote">Photos you add here can be deleted again. The frame's original photos can only be hidden.</p>
+  </section>
+
+  <section>
+    <div class="row tabs">
+      <h2 style="margin:0;flex:1" id="count">Photos</h2>
+      <button data-f="all" class="on">All</button><button data-f="own">Added here</button><button data-f="hidden">Hidden</button>
+    </div>
+    <div id="grid"></div>
+  </section>
+
+  <section>
+    <h2>Save the photos</h2>
+    <p class="note" style="margin-top:0">Open any photo and tap Download for the original, full quality file.
+      Or get every photo on the frame at once:</p>
+    <div class="row" style="margin-top:.7em"><a class="button gold" href="/photos.zip">Download all photos (ZIP)</a>
+      <span class="note" id="zipSize" style="margin:0"></span></div>
+    <p class="note">It can take a while over Wi-Fi; keep this page open until it is done.</p>
+  </section>
+
+  <section>
+    <h2>Settings</h2>
+    <label class="set">Each photo stays
+      <select id="slide">
+        <option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option>
+        <option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option>
+        <option value="3600">1 hour</option><option value="86400">1 day</option>
+      </select></label>
+    <label class="set">Order
+      <select id="shuffle"><option value="1">Random</option><option value="0">By file name</option></select></label>
+    <label class="set">Brightness <input type="range" id="brightnessOffset" min="-60" max="60" step="5"></label>
+    <label class="set">Turn the screen off when the room is
+      <select id="offThreshold">
+        <option value="0">completely dark (2 min)</option><option value="3">very dark</option>
+        <option value="5">dim</option><option value="7">quite dim</option>
+      </select></label>
+    <label class="set">Sleep at night <input type="checkbox" id="sleepOn"></label>
+    <label class="set">Screen off from <span><select id="sleepFrom"></select> to <select id="sleepTo"></select></span></label>
+    <p class="note">The frame uses this phone's time zone. Settings are saved as soon as you change them.</p>
+  </section>
+</main>
+
+<div id="viewer">
+  <div class="pic" id="pic"><img id="big" alt=""></div>
+  <div class="bar">
+    <div class="name" id="bigName"></div>
+    <div class="row" style="justify-content:center">
+      <button onclick="move(-1)">&#8592;</button>
+      <button class="gold" onclick="showOnFrame()">Show on frame</button>
+      <button onclick="move(1)">&#8594;</button>
+      <a class="button" id="dlBtn" download>Download</a>
+      <button id="hideBtn" onclick="toggleHide()">Hide</button>
+      <button id="delBtn" class="danger" onclick="del()">Delete</button>
+      <button onclick="closeViewer()">Close</button>
+    </div>
+    <label class="switch" style="justify-content:center;margin-top:.6em">
+      <input type="checkbox" id="follow"> The frame follows my swipes</label>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+let state = {}, photos = [], filter = 'all', view = [], at = -1;
+const $ = id => document.getElementById(id);
+const enc = encodeURIComponent;
+
+function toast(msg) {
+  $('toast').textContent = msg; $('toast').style.opacity = 1;
+  clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').style.opacity = 0, 2200);
+}
+function post(url, data) {
+  return fetch(url, { method: 'POST', body: new URLSearchParams(data || {}) }).then(r => {
+    if (!r.ok) return r.text().then(t => { toast(t); throw new Error(t); });
+    return r;
+  });
+}
+
+async function load() {
+  state = await (await fetch('/api/state', { cache: 'no-store' })).json();
+  if (!state.photos) { location.reload(); return; }
+  photos = state.photos;
+  $('version').textContent = 'version ' + state.version;
+  $('zipSize').textContent = 'about ' + (state.bytes / 1e9).toFixed(1) + ' GB';
+  $('nowName').textContent = state.current || 'Starting...';
+  if (state.current) $('nowImg').src = '/thumb/' + enc(state.current);
+  for (const [k, v] of Object.entries(state.settings)) {
+    const el = $(k);
+    if (!el) continue;
+    if (el.type === 'checkbox') el.checked = v; else el.value = typeof v === 'boolean' ? (v ? 1 : 0) : v;
+  }
+  if (![...$('slide').options].some(o => o.value == state.settings.slide))
+    $('slide').add(new Option(state.settings.slide + ' seconds', state.settings.slide), 0), $('slide').value = state.settings.slide;
+  if (![...$('offThreshold').options].some(o => o.value == state.settings.offThreshold))
+    $('offThreshold').add(new Option('as set on the old app (' + state.settings.offThreshold + ')', state.settings.offThreshold)),
+    $('offThreshold').value = state.settings.offThreshold;
+  render();
+}
+
+function render() {
+  view = photos.filter(p => filter === 'all' || (filter === 'own' ? p.own : p.hidden));
+  const own = photos.filter(p => p.own).length, hid = photos.filter(p => p.hidden).length;
+  $('count').textContent = photos.length + ' photos' + (own ? ', ' + own + ' added here' : '') + (hid ? ', ' + hid + ' hidden' : '');
+  const g = $('grid'); g.innerHTML = '';
+  view.forEach((p, i) => {
+    const img = new Image();
+    img.loading = 'lazy'; img.alt = p.n; img.src = '/thumb/' + enc(p.n);
+    if (p.hidden) img.className = 'hid';
+    if (p.n === state.current) img.classList.add('cur');
+    img.onclick = () => openViewer(photos.indexOf(p));
+    g.appendChild(img);
+  });
+}
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  filter = b.dataset.f; render();
+});
+
+// Viewer: swipe left and right; with "follows", every swipe changes the frame too.
+function openViewer(i) { if (i < 0) return; at = i; $('viewer').classList.add('open'); paint(); }
+function closeViewer() { $('viewer').classList.remove('open'); load(); }
+function paint() {
+  const p = photos[at];
+  $('big').src = '/photo/' + enc(p.n); $('bigName').textContent = p.n + (p.hidden ? ' (hidden)' : '');
+  $('dlBtn').href = '/photo/' + enc(p.n) + '?dl=1';
+  $('hideBtn').textContent = p.hidden ? 'Unhide' : 'Hide';
+  $('delBtn').style.display = p.own ? '' : 'none';
+  new Image().src = '/photo/' + enc(photos[(at + 1) % photos.length].n);  // preload the next one
+}
+function move(d) {
+  at = (at + d + photos.length) % photos.length; paint();
+  if ($('follow').checked) showOnFrame(true);
+}
+function showOnFrame(quiet) {
+  post('/api/show', { n: photos[at].n }).then(() => { state.current = photos[at].n; if (!quiet) toast('Showing on the frame'); });
+}
+function toggleHide() {
+  const p = photos[at];
+  post('/api/hide', { n: p.n, on: p.hidden ? 0 : 1 }).then(() => { p.hidden = !p.hidden; paint(); toast(p.hidden ? 'Hidden from the slideshow' : 'Back in the slideshow'); });
+}
+function del() {
+  const p = photos[at];
+  if (!confirm('Delete ' + p.n + ' from the frame?')) return;
+  post('/api/delete', { n: p.n }).then(() => { photos.splice(at, 1); toast('Deleted'); if (!photos.length) return closeViewer(); at %= photos.length; paint(); });
+}
+let x0 = null;
+$('pic').addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
+$('pic').addEventListener('touchmove', e => { if (x0 !== null) $('big').style.transform = 'translateX(' + (e.touches[0].clientX - x0) + 'px)'; }, { passive: true });
+$('pic').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - x0; x0 = null; $('big').style.transform = '';
+  if (Math.abs(dx) > 50) move(dx < 0 ? 1 : -1);
+});
+document.addEventListener('keydown', e => {
+  if (!$('viewer').classList.contains('open')) return;
+  if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); else if (e.key === 'Escape') closeViewer();
+});
+
+// Uploads: one request per photo, so each one shows its progress.
+$('files').onchange = async () => {
+  const files = [...$('files').files]; if (!files.length) return;
+  const bar = $('progress'); bar.style.display = 'block';
+  for (let i = 0; i < files.length; i++) {
+    $('uploadNote').textContent = 'Sending ' + (i + 1) + ' of ' + files.length + '...';
+    await new Promise((ok, fail) => {
+      const fd = new FormData(); fd.append('photo', files[i], files[i].name);
+      const x = new XMLHttpRequest();
+      x.open('POST', '/api/upload?show=' + (i === 0 && $('showFirst').checked ? 1 : 0));
+      x.upload.onprogress = e => bar.firstChild.style.width = ((i + e.loaded / e.total) / files.length * 100) + '%';
+      x.onload = () => x.status === 200 ? ok() : (toast(x.responseText), ok());
+      x.onerror = fail; x.send(fd);
+    }).catch(() => toast('Upload failed: ' + files[i].name));
+  }
+  bar.style.display = 'none'; bar.firstChild.style.width = 0; $('files').value = '';
+  $('uploadNote').textContent = files.length + ' photo' + (files.length > 1 ? 's' : '') + ' added.';
+  load();
+};
+
+// Settings: saved on every change.
+for (let h = 0; h < 24; h++) for (const s of ['sleepFrom', 'sleepTo']) $(s).add(new Option(h + ':00', h));
+for (const id of ['slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo'])
+  $(id).onchange = () => post('/api/settings', { [id]: $(id).type === 'checkbox' ? ($(id).checked ? 1 : 0) : $(id).value }).then(() => toast('Saved'));
+
+post('/api/timezone', { id: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => {});
+load();
+setInterval(() => { if (!$('viewer').classList.contains('open')) fetch('/api/state', { cache: 'no-store' }).then(r => r.json()).then(s => {
+  if (s.current !== state.current) { state.current = s.current; $('nowName').textContent = s.current; $('nowImg').src = '/thumb/' + enc(s.current);
+    document.querySelectorAll('#grid img').forEach(i => i.classList.toggle('cur', i.alt === s.current)); }
+}); }, 15000);
+</script>

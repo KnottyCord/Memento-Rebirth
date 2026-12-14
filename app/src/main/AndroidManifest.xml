@@ -3,9 +3,14 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <!-- uploads from the web page go into /sdcard/Photos -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <!-- the web page sends the phone's time zone (the stock one is Asia/Shanghai) -->
+    <uses-permission android:name="android.permission.SET_TIME_ZONE" />
 
     <application
         android:label="Memento Rebirth"
+        android:icon="@drawable/logo"
         android:largeHeap="true"
         android:allowBackup="false">
 

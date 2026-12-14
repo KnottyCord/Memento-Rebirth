@@ -10,8 +10,8 @@ android {
         applicationId 'org.mementorebirth.frame'
         minSdk 19          // the frame runs Android 4.4.2
         targetSdk 22       // no runtime permission prompts; nobody can tap "allow" on a frame
-        versionCode 1
-        versionName '0.1'
+        versionCode 2
+        versionName '1.0'
     }
 
     compileOptions {
@@ -26,5 +26,6 @@ android {
 
 dependencies {
     implementation 'org.nanohttpd:nanohttpd:2.3.1'  // plain Java 6, fine on API 19
+    implementation 'com.google.zxing:core:3.3.3'    // QR code on the splash; Java 7, no Android deps
     testImplementation 'junit:junit:4.13.2'
 }

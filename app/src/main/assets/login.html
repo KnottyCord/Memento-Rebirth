@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memento Rebirth</title>
+<link rel="icon" href="/logo.png">
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #101420; color: #f3e3c3; font: 17px/1.4 system-ui, sans-serif; }
+  form { text-align: center; padding: 2em; }
+  img { width: 96px; }
+  h1 { font: 400 1.8em Georgia, serif; margin: .3em 0 1em; }
+  input { font-size: 2em; width: 5em; text-align: center; letter-spacing: .2em; padding: .2em;
+          border-radius: 10px; border: 2px solid #d6aa5c; background: #1b2133; color: #fff; }
+  button { display: block; margin: 1em auto 0; font-size: 1.1em; padding: .6em 2em; border: 0;
+           border-radius: 10px; background: #d6aa5c; color: #101420; font-weight: 600; }
+  p { color: #8f96a8; max-width: 22em; }
+</style>
+<form method="get" action="/">
+  <img src="/logo.png" alt="">
+  <h1>Memento Rebirth</h1>
+  <label for="k">Access code shown on the frame</label><br><br>
+  <input id="k" name="k" inputmode="numeric" pattern="[0-9]*" maxlength="4" autofocus required>
+  <button>Open</button>
+  <p>Don't see it? Turn the frame off and on: the code shows for a few seconds at startup.
+     Scanning the QR code there signs you in directly.</p>
+</form>

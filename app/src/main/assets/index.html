@@ -295,7 +295,9 @@ footer a { color: var(--ink-2); }
 .album-card .meta { color: var(--ink-3); font-size: .875rem; margin: calc(-1 * var(--s2)) 0 var(--s2); }
 .season { display: inline-flex; align-items: center; gap: 6px; margin-left: var(--s2); padding: 2px 9px; border-radius: var(--r-pill);
   background: var(--accent-soft); color: var(--accent); font-size: .75rem; font-weight: 700; vertical-align: middle; }
+.tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .tile.sel { box-shadow: 0 0 0 3px var(--accent); }
+.selecting .tile { cursor: pointer; }
 .tile.sel::before { content: "\2713"; position: absolute; z-index: 1; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%;
   display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 14px; }
 #selBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--s5); z-index: 35; display: none; align-items: center; gap: var(--s2);
@@ -434,6 +436,7 @@ footer a { color: var(--ink-2); }
           <button class="btn small" id="selBtn" onclick="toggleSelect()"><span data-t="select"></span></button>
         </div>
       </div>
+      <p class="note" data-t="holdTip" style="margin:0 0 var(--s3)"></p>
       <div id="grid"></div>
     </section>
   </div>
@@ -519,6 +522,7 @@ footer a { color: var(--ink-2); }
           <button class="btn small" onclick="storageJob('copy')"><span data-t="copyUsb"></span></button>
           <button class="btn small" onclick="storageJob('move')"><span data-t="moveUsb"></span></button>
         </div>
+        <div class="meter" id="jobBar" style="display:none;margin-top:var(--s3)" role="progressbar" aria-valuemin="0"><span></span></div>
         <p class="note" id="storageMsg" role="status"></p>
       </section>
 
@@ -571,7 +575,7 @@ footer a { color: var(--ink-2); }
       <button class="icon-btn v-arrow" onclick="move(1)" data-t-aria="next"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
     </div>
     <div class="actions">
-      <button class="btn small" onclick="openPicker([photos[at].n])"><svg class="icon" aria-hidden="true"><use href="#i-album"/></svg><span data-t="navAlbums"></span></button>
+      <button class="btn small" onclick="addToAlbum([photos[at].n])"><svg class="icon" aria-hidden="true"><use href="#i-album"/></svg><span data-t="navAlbums"></span></button>
       <button class="btn small" id="rotBtn" onclick="rotate()"><svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg><span data-t="rotate"></span></button>
       <button class="btn small" id="hideBtn" onclick="toggleHide()"><svg class="icon" aria-hidden="true"><use href="#i-skip"/></svg><span></span></button>
       <button class="btn small danger" id="delBtn" onclick="askDelete()"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span data-t="delete"></span></button>
@@ -604,9 +608,12 @@ footer a { color: var(--ink-2); }
 </div>
 <div id="selBar" role="toolbar" data-t-aria="select">
   <span id="selCount"></span>
-  <button class="btn primary small" onclick="openPicker([...picked])"><svg class="icon" aria-hidden="true"><use href="#i-album"/></svg><span data-t="addToAlbum"></span></button>
+  <button class="btn primary small" onclick="addToAlbum([...picked])"><svg class="icon" aria-hidden="true"><use href="#i-album"/></svg><span data-t="addToAlbum"></span></button>
+  <button class="btn primary small" onclick="newAlbum([...picked]).then(ok => ok && endSelect())"><span data-t="newAlbum"></span></button>
   <button class="btn small" id="selRemove" onclick="removeFromAlbum()"><span data-t="removeFromAlbum"></span></button>
-  <button class="btn quiet small" onclick="toggleSelect()"><span data-t="cancel"></span></button>
+  <button class="btn danger small" id="selDelete" onclick="deletePicked()"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span data-t="delete"></span></button>
+  <button class="btn quiet small" onclick="selectAll()"><span data-t="selectAll"></span></button>
+  <button class="btn quiet small" onclick="endSelect()"><span data-t="cancel"></span></button>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -621,9 +628,11 @@ const T = {
     showsSeason: 'In season now, the frame shows only {0}.', noAlbums: 'No albums yet. Create one to group photos, like Autumn or Family.',
     albumCount: '{0} photos', inSeason: 'In season now', albumShow: 'Show on the frame', albumDates: 'Every year, from', albumHours: 'Every day, from',
     seePhotos: 'See and choose photos', deleteAlbum: 'Delete', deleteAlbumAsk: 'The album is removed; its {0} photos stay on the frame.',
-    allAlbums: 'All albums', select: 'Select', selected: '{0} selected', addToAlbum: 'Album', removeFromAlbum: 'Remove from {0}',
+    allAlbums: 'All albums', select: 'Select', selected: '{0} selected', addToAlbum: 'Add to existing album', noAlbumYet: 'No album yet: name a new one for these photos.', removeFromAlbum: 'Remove from {0}',
     albumsOf: 'Albums for {0} photo(s)', done: 'Done', putInAlbum: 'Put them in the album', noAlbum: 'none', addedTo: 'Added to {0}', removedFrom: 'Removed from {0}',
-    tapToSelect: 'Tap photos to select them.', partly: '{0} of {1} in it',
+    tapToSelect: 'Tap photos to select them.', holdTip: 'Tip: press and hold a photo to select several, then put them in an album or delete them.',
+    selectAll: 'All', delManyTitle: 'Delete {0} photos?', delManyNote: 'They are removed from the frame for good. Download them first if you want to keep copies.',
+    deletingN: 'Deleting {0} of {1}...', deletedN: '{0} photos deleted', partly: '{0} of {1} in it',
     now: 'Now on the frame', open: 'Open', starting: 'Starting...',
     installTitle: 'Put the frame on your home screen', installAdd: 'Add', installHide: 'Hide',
     installAndroid: 'Open the browser menu (⋮, at the top or bottom right in Chrome), tap "Add to Home screen", and choose "Create shortcut" if it asks. Next time, one tap opens the frame.',
@@ -682,9 +691,11 @@ const T = {
     showsSeason: 'En saison en ce moment, le cadre affiche seulement {0}.', noAlbums: 'Aucun album pour l’instant. Créez-en un pour regrouper des photos, comme Automne ou Famille.',
     albumCount: '{0} photos', inSeason: 'En saison', albumShow: 'Afficher sur le cadre', albumDates: 'Chaque année, du', albumHours: 'Chaque jour, de',
     seePhotos: 'Voir et choisir les photos', deleteAlbum: 'Supprimer', deleteAlbumAsk: 'L’album est retiré; ses {0} photos restent sur le cadre.',
-    allAlbums: 'Tous les albums', select: 'Sélectionner', selected: '{0} sélectionnée(s)', addToAlbum: 'Album', removeFromAlbum: 'Retirer de {0}',
+    allAlbums: 'Tous les albums', select: 'Sélectionner', selected: '{0} sélectionnée(s)', addToAlbum: 'Ajouter à un album existant', noAlbumYet: 'Aucun album pour l’instant : nommez-en un nouveau pour ces photos.', removeFromAlbum: 'Retirer de {0}',
     albumsOf: 'Albums pour {0} photo(s)', done: 'Terminé', putInAlbum: 'Les mettre dans l’album', noAlbum: 'aucun', addedTo: 'Ajoutée(s) à {0}', removedFrom: 'Retirée(s) de {0}',
-    tapToSelect: 'Touchez les photos pour les sélectionner.', partly: '{0} sur {1} dedans',
+    tapToSelect: 'Touchez les photos pour les sélectionner.', holdTip: 'Astuce : gardez le doigt sur une photo pour en sélectionner plusieurs, puis mettez-les dans un album ou supprimez-les.',
+    selectAll: 'Toutes', delManyTitle: 'Supprimer {0} photos?', delManyNote: 'Elles seront retirées du cadre pour de bon. Téléchargez-les d’abord si vous voulez en garder des copies.',
+    deletingN: 'Suppression {0} sur {1}...', deletedN: '{0} photos supprimées', partly: '{0} sur {1} dedans',
     now: 'Sur le cadre en ce moment', open: 'Ouvrir', starting: 'Démarrage...',
     installTitle: 'Mettre le cadre sur l’écran d’accueil', installAdd: 'Ajouter', installHide: 'Masquer',
     installAndroid: 'Ouvrez le menu du navigateur (⋮, en haut ou en bas à droite dans Chrome), touchez « Ajouter à l’écran d’accueil », puis « Créer un raccourci » s’il le demande. La prochaine fois, une touche ouvre le cadre.',
@@ -900,7 +911,8 @@ function render() {
     b.insertAdjacentHTML('beforeend', '<span class="badge on-frame"><span class="dot"></span></span><span class="badge skip">' + svg('i-skip') + '</span>');
     b.querySelector('.on-frame').append(t('onFrame1'));
     b.querySelector('.skip').append(t('skippedOne'));
-    b.onclick = () => selecting ? pick(b, p.n) : openViewer(photos.indexOf(p));
+    holdToSelect(b, p.n);
+    b.onclick = () => { if (held) { held = false; return; } selecting ? pick(b, p.n) : openViewer(photos.indexOf(p)); };
     if (selecting) b.setAttribute('aria-pressed', picked.has(p.n));
     g.appendChild(b);
   });
@@ -1031,8 +1043,8 @@ function albumPost(data, msg) { return post('/api/album', data).then(() => { if 
 function refreshAlbums() { return getState().then(s => { state.albums = s.albums; state.showAlbums = s.showAlbums; paintAlbums(); render(); }); }
 function newAlbum(ids) {
   const name = prompt(t('albumName'));
-  if (!name || !name.trim()) return Promise.resolve();
-  return albumPost({ action: 'create', name: name.trim(), photos: (ids || []).join('\n') }, t('saved'));
+  if (!name || !name.trim()) return Promise.resolve(false);
+  return albumPost({ action: 'create', name: name.trim(), photos: (ids || []).join('\n') }, t('saved')).then(() => true);
 }
 function names(list) { return list.map(a => a.name).join(', '); }
 function opts(sel, items, value) { sel.innerHTML = ''; items.forEach(([v, label]) => sel.add(new Option(label, v))); sel.value = value; }
@@ -1088,8 +1100,38 @@ function paintAlbums() {
 }
 $('albumFilter').onchange = () => { albumFilter = $('albumFilter').value; render(); paintSel(); };
 
-// Selecting several photos, to put them in an album (or take them out of the one shown).
-function toggleSelect() { selecting = !selecting; picked.clear(); if (selecting) toast(t('tapToSelect')); render(); paintSel(); }
+// Selecting several photos (press and hold one, or Select): albums, a new album, delete.
+function toggleSelect() { if (selecting) endSelect(); else { selecting = true; picked.clear(); toast(t('tapToSelect')); paintSel(); } }
+function endSelect() { selecting = false; picked.clear(); render(); paintSel(); }
+let held = false, holdT = null, hold0 = null;
+function holdToSelect(b, n) {
+  b.addEventListener('pointerdown', e => {
+    held = false; hold0 = [e.clientX, e.clientY]; clearTimeout(holdT);
+    holdT = setTimeout(() => {
+      held = true;
+      if (navigator.vibrate) navigator.vibrate(25);
+      if (!selecting) { selecting = true; picked.clear(); paintSel(); }
+      if (!picked.has(n)) pick(b, n);
+    }, 450);
+  });
+  b.addEventListener('pointermove', e => { if (hold0 && Math.hypot(e.clientX - hold0[0], e.clientY - hold0[1]) > 8) clearTimeout(holdT); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => clearTimeout(holdT)));
+  b.addEventListener('contextmenu', e => e.preventDefault());  // no "save image" menu on a long press
+}
+function selectAll() {
+  view.forEach(p => picked.add(p.n));
+  document.querySelectorAll('#grid .tile').forEach(b => { b.classList.add('sel'); b.setAttribute('aria-pressed', true); });
+  paintSel();
+}
+async function deletePicked() {
+  const ids = [...picked];
+  if (!ids.length || !await ask({ title: t('delManyTitle', ids.length), text: t('delManyNote'), yes: t('delete') })) return;
+  for (let i = 0; i < ids.length; i++) {
+    if (ids.length > 5) toast(t('deletingN', i + 1, ids.length));
+    await post('/api/delete', { n: ids[i] }).catch(() => {});
+  }
+  toast(t('deletedN', ids.length)); selecting = false; picked.clear(); paintSel(); load();
+}
 function pick(b, n) { if (picked.has(n)) picked.delete(n); else picked.add(n); b.classList.toggle('sel', picked.has(n)); b.setAttribute('aria-pressed', picked.has(n)); paintSel(); }
 function paintSel() {
   $('selBar').classList.toggle('open', selecting);
@@ -1098,11 +1140,19 @@ function paintSel() {
   const a = albums.find(x => x.id === albumFilter);
   $('selRemove').style.display = a && picked.size ? '' : 'none';
   if (a) $('selRemove').lastChild.textContent = t('removeFromAlbum', a.name);
-  $('selBar').querySelectorAll('.btn.primary').forEach(b => b.disabled = !picked.size);
+  $('selBar').querySelectorAll('.btn.primary, .btn.danger').forEach(b => b.disabled = !picked.size);
+  $('grid').classList.toggle('selecting', selecting);
 }
 function removeFromAlbum() {
   const a = albums.find(x => x.id === albumFilter);
-  albumPost({ action: 'remove', id: a.id, photos: [...picked].join('\n') }, t('removedFrom', a.name)).then(() => { picked.clear(); paintSel(); });
+  albumPost({ action: 'remove', id: a.id, photos: [...picked].join('\n') }, t('removedFrom', a.name)).then(endSelect);
+}
+
+// Add to existing album: with no album yet, it offers a new one made of these photos.
+function addToAlbum(ids) {
+  if (albums.length) return openPicker(ids);
+  toast(t('noAlbumYet'));
+  newAlbum(ids).then(ok => ok && selecting && endSelect());
 }
 
 // Album choice for one photo (viewer) or the selected ones: each switch saves at once.
@@ -1125,7 +1175,8 @@ function openPicker(ids) {
 }
 function closePicker(quiet) {
   $('picker').classList.remove('open');
-  if (pickDirty || quiet) refreshAlbums().then(() => { if (selecting) { picked.clear(); paintSel(); render(); } });
+  if (pickDirty && selecting) { selecting = false; picked.clear(); paintSel(); }  // done with this selection
+  if (pickDirty || quiet) refreshAlbums();
 }
 $('picker').onclick = e => { if (e.target === $('picker')) closePicker(); };
 
@@ -1189,7 +1240,11 @@ function paintSystem() {
   if (!st.usb.length) box.append(el('p', 'note', t('noUsb')));
   const canWrite = st.usb.some(k => k.writable);
   $('saveToRow').style.display = $('usbActions').style.display = canWrite ? '' : 'none';
-  $('storageMsg').textContent = st.job ? t('jobRunning', t(st.job === 'move' ? 'jobMove' : 'jobCopy'), st.done, st.jobTotal)
+  const bar = $('jobBar'), pct = st.jobTotal ? Math.round(100 * st.done / st.jobTotal) : 0;
+  bar.style.display = st.job ? '' : 'none';
+  bar.firstChild.style.width = pct + '%';
+  bar.setAttribute('aria-valuemax', st.jobTotal); bar.setAttribute('aria-valuenow', st.done);
+  $('storageMsg').textContent = st.job ? t('jobRunning', t(st.job === 'move' ? 'jobMove' : 'jobCopy'), st.done, st.jobTotal) + ' (' + pct + ' %)'
     : st.error === 'space' ? t('jobSpace') : st.failed ? t('jobFailed', st.failed) : '';
   const s = state.status, stats = $('statusInfo'); stats.innerHTML = '';
   [[t('statCpu'), s.cpu < 0 ? '…' : s.cpu + ' %', ''], [t('statMem'), t('mb', s.freeMb), t('appMb', s.appMb)],
@@ -1209,7 +1264,7 @@ function deleteAll() {
 // "Password on the hotspot" is the opposite of the stored hotspotOpen setting.
 $('hotspotPw').onchange = () => post('/api/settings', { hotspotOpen: $('hotspotPw').checked ? 0 : 1 }).then(() => toast(t('saved')));
 function storageJob(action) {
-  const go = () => post('/api/storage', { action }).then(() => toast(t(action === 'move' ? 'jobMove' : 'jobCopy')));
+  const go = () => post('/api/storage', { action }).then(() => { toast(t(action === 'move' ? 'jobMove' : 'jobCopy')); state.storage.job = action; });
   if (action !== 'move') return go();
   ask({ title: t('moveUsb'), text: t('moveConfirm'), yes: t('moveOk') }).then(ok => ok && go());
 }
@@ -1229,10 +1284,11 @@ for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold'
 
 applyLang();
 loadWifi().catch(() => {});
-setInterval(() => {  // Settings page: refresh storage, copy progress and frame status only
-  if (location.hash !== '#settings') return;
+let ticks = 0;
+setInterval(() => {  // Settings page: refresh storage, copy progress (every 2 s while copying) and frame status
+  if (location.hash !== '#settings' || !(state.storage && state.storage.job) && ++ticks % 5) return;
   getState().then(st => { state.storage = st.storage; state.status = st.status; paintSystem(); }).catch(() => {});
-}, 10000);
+}, 2000);
 post('/api/timezone', { id: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => {});
 load().catch(() => {});
 setInterval(() => { if (!$('viewer').classList.contains('open')) getState().then(s => {

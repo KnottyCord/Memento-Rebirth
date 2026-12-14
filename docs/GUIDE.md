@@ -472,8 +472,11 @@ from a phone that are not 3:2 get the same look when shown (the file itself is n
 An album is a label: a photo can be in several albums (Autumn and Family at once), files never
 move, and deleting an album never deletes its photos. On the **Albums** page:
 
-- **New album**, then fill it: on **Photos**, **Select**, tap photos, **Album**, switch the albums
-  on. One photo: **Albums** in the photo viewer. New photos: **Put them in the album** on **Add**.
+- **New album**, then fill it: on **Photos**, press and hold a photo (or **Select**), tap more
+  photos (**All** takes every photo shown), then **Add to existing album** to switch albums on
+  (with no album yet, it asks for a new one's name), or **New album** for one made of these
+  photos. **Delete** deletes the selected photos (asked to confirm). One
+  photo: **Albums** in the photo viewer. New photos: **Put them in the album** on **Add**.
 - The album list above the photo grid shows one album's photos; with **Select**, **Remove from**
   takes the selected ones out of it.
 - **Show on the frame** for some albums: the frame then shows only those, mixed. None turned on:
@@ -556,8 +559,10 @@ at start or when the key is plugged in, like the stock app
 - **Use the USB key when the frame is full** (on by default): new photos go to the key when the
   frame has less than 300 MB left.
 - **Copy all photos to the USB key**, or **Move all photos to the USB key**: each photo is
-  copied and checked before it is removed from the frame. Moved photos only show while the key
-  stays plugged in.
+  copied and checked before it is removed from the frame, with a progress bar. Moved photos only
+  show while the key stays plugged in. A copy on the key (same name and size as a photo on the
+  frame) is listed and shown once. Tested on the frame with a 32 GB key: all 1589 photos (1.1 GB)
+  copied and checked in about 4 minutes.
 
 - **Delete all photos on the frame**, before giving the frame away: type DELETE (SUPPRIMER in
   French) to confirm. Photos on a USB key stay. Download them first (**Save** in the menu) if you

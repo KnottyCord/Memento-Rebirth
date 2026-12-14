@@ -70,4 +70,21 @@ public class PhotosTest {
         assertEquals(6, Photos.turn(0, true));   // no tag
         assertEquals(6, Photos.turn(2, true));   // mirrored: from upright
     }
+
+    @Test
+    public void usbCopiesAreListedOnce() throws Exception {
+        java.io.File dir = java.nio.file.Files.createTempDirectory("photos").toFile();
+        java.io.File frame = new java.io.File(dir, "a.jpg"), copy = new java.io.File(dir, "usb-a.jpg"), other = new java.io.File(dir, "b.jpg");
+        java.nio.file.Files.write(frame.toPath(), new byte[10]);
+        java.nio.file.Files.write(copy.toPath(), new byte[10]);
+        java.nio.file.Files.write(other.toPath(), new byte[12]);
+        java.io.File usbDir = new java.io.File(dir, "usb");
+        usbDir.mkdir();
+        java.io.File sameNameSameSize = new java.io.File(usbDir, "a.jpg"), sameNameOtherSize = new java.io.File(usbDir, "b.jpg");
+        java.nio.file.Files.write(sameNameSameSize.toPath(), new byte[10]);
+        java.nio.file.Files.write(sameNameOtherSize.toPath(), new byte[5]);
+        java.util.List<java.io.File> out = Photos.withoutCopies(java.util.Arrays.asList(frame, other),
+                java.util.Arrays.asList(sameNameSameSize, sameNameOtherSize));
+        org.junit.Assert.assertEquals(java.util.Collections.singletonList(sameNameOtherSize), out);
+    }
 }

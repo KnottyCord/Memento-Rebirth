@@ -15,21 +15,51 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/** The photo folder. Read-only: nothing in this app writes to or deletes from it. */
+/**
+ * The photos: the frame's folder plus the Photos folder of any USB key. A photo's id is its
+ * name inside the frame's folder, or "usb/<key>/<name>" on a USB key.
+ */
 final class Photos {
     static final File DIR = new File("/sdcard/Photos");
+    static final String USB_PREFIX = "usb/";
     private static final String[] EXT = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp"};
 
     private Photos() {}
 
-    /** Photo files in DIR, sorted by name. Empty if the folder is missing. */
+    /** Every photo: the frame's folder, then each USB key's Photos folder, each sorted by name. */
     static List<File> list() {
+        List<File> out = listDir(DIR);
+        for (File key : usbKeys()) out.addAll(listDir(new File(key, "Photos")));
+        return out;
+    }
+
+    static List<File> listDir(File dir) {
         List<File> out = new ArrayList<>();
-        File[] files = DIR.listFiles();
+        File[] files = dir.listFiles();
         if (files != null) for (File f : files) if (f.isFile() && isPhoto(f.getName())) out.add(f);
         Collections.sort(out);
         return out;
     }
+
+    /** Mounted USB keys (folders like /storage/external_storage/sda1 that can be listed). */
+    static List<File> usbKeys() {
+        List<File> out = new ArrayList<>();
+        File[] keys = Wifi.USB.listFiles();
+        if (keys != null) for (File k : keys) {
+            if (k.isDirectory() && k.getName().matches("sd[a-z][0-9]*") && k.list() != null) out.add(k);
+        }
+        Collections.sort(out);
+        return out;
+    }
+
+    /** The id of a photo file (see the class comment). */
+    static String id(File f) {
+        File dir = f.getParentFile();
+        if (dir.equals(DIR)) return f.getName();
+        return USB_PREFIX + dir.getParentFile().getName() + "/" + f.getName();
+    }
+
+    static boolean onUsb(String id) { return id.startsWith(USB_PREFIX); }
 
     static boolean isPhoto(String name) {
         String n = name.toLowerCase(Locale.US);
@@ -39,10 +69,18 @@ final class Photos {
         return false;
     }
 
-    /** The photo called {@code name} directly inside DIR, or null. Rejects paths like "../x". */
-    static File find(String name) {
-        if (name.indexOf('/') >= 0 || !isPhoto(name)) return null;
-        File f = new File(DIR, name);
+    /** The photo with this id, or null. Rejects anything that could leave the photo folders ("../x"). */
+    static File find(String id) {
+        File dir = DIR;
+        String name = id;
+        if (onUsb(id)) {
+            String[] p = id.substring(USB_PREFIX.length()).split("/", -1);
+            if (p.length != 2 || !p[0].matches("sd[a-z][0-9]*")) return null;
+            dir = new File(new File(Wifi.USB, p[0]), "Photos");
+            name = p[1];
+        }
+        if (name.indexOf('/') >= 0 || name.indexOf('\\') >= 0 || !isPhoto(name)) return null;
+        File f = new File(dir, name);
         return f.isFile() ? f : null;
     }
 

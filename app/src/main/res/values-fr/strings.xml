@@ -3,10 +3,10 @@
     <string name="by_author">par Shawn Mercier</string>
     <string name="version">version %1$s</string>
     <string name="connecting">Connexion au Wi-Fi...</string>
-    <string name="open_on_phone">Sur un téléphone ou un ordinateur branché au même Wi-Fi, ouvrez</string>
-    <string name="or_address">ou %1$s</string>
+    <string name="open_on_phone">Scannez ce code avec un téléphone branché au même Wi-Fi, ou ouvrez</string>
     <string name="access_code">Code d’accès %1$s</string>
-    <string name="or_scan">ou scannez ce code avec un téléphone</string>
+    <string name="hotspot">Pas de Wi-Fi. Scannez ce code pour rejoindre le Wi-Fi du cadre %1$s (mot de passe %2$s),</string>
+    <string name="then_open">puis ouvrez %1$s pour choisir un réseau.</string>
     <plurals name="photos_in">
         <item quantity="one">Photos dans %d seconde</item>
         <item quantity="other">Photos dans %d secondes</item>
@@ -20,6 +20,7 @@
     <string name="err_no_photo">Aucune photo</string>
     <string name="err_not_photo">Ce n’est pas une photo : %1$s</string>
     <string name="err_not_found">Introuvable</string>
+    <string name="err_no_usb">Aucune clé USB où le cadre peut écrire, ou une copie est déjà en cours</string>
     <string name="upd_not_checked">Pas encore vérifié</string>
     <string name="upd_checking">Vérification...</string>
     <string name="upd_up_to_date">À jour</string>

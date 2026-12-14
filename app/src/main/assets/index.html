@@ -140,6 +140,36 @@
       <button class="small" onclick="post('/api/update').then(() => { toast(t('checking')); setTimeout(load, 8000); })" data-t="checkNow"></button></div>
     <p class="note" data-t="updatesNote"></p>
   </section>
+  <section class="page" data-page="settings" id="wifiBox">
+    <h2 data-t="wifiTitle"></h2>
+    <div class="row"><span id="wifiNow" style="flex:1"></span>
+      <button class="small" onclick="scanWifi()" data-t="wifiSearch"></button></div>
+    <div id="wifiList"></div>
+    <p class="note" id="wifiMsg"></p>
+  </section>
+
+  <section class="page" data-page="settings">
+    <h2 data-t="storageTitle"></h2>
+    <div id="storageInfo"></div>
+    <label class="set" id="saveToRow"><span data-t="saveTo"></span>
+      <select id="saveTo"><option value="frame" data-t="onFrame"></option><option value="usb" data-t="onUsb"></option></select></label>
+    <div class="row" id="usbActions" style="margin-top:.6em">
+      <button class="small" onclick="storageJob('copy')" data-t="copyUsb"></button>
+      <button class="small" onclick="storageJob('move')" data-t="moveUsb"></button>
+    </div>
+    <p class="note" id="storageMsg"></p>
+  </section>
+
+  <section class="page" data-page="settings">
+    <h2 data-t="statusTitle"></h2>
+    <div id="statusInfo" class="note" style="margin:0"></div>
+  </section>
+
+  <section class="page" data-page="settings">
+    <h2 data-t="accessTitle"></h2>
+    <label class="set"><span data-t="requireCode"></span> <input type="checkbox" id="requireCode"></label>
+    <p class="note" id="codeNote"></p>
+  </section>
 </main>
 
 <div id="viewer">
@@ -201,6 +231,21 @@ const T = {
     download: 'Download', skip: 'Skip in slideshow', unskip: 'Back in slideshow', delete: 'Delete',
     skippedName: '{0} (skipped in the slideshow)', skippedToast: 'Skipped in the slideshow (still on the frame)', backToast: 'Back in the slideshow',
     follow: 'The frame follows my swipes', showing: 'Showing on the frame', deleted: 'Deleted',
+    wifiTitle: 'Wi-Fi', wifiSearch: 'Search', wifiOn: 'Connected to {0}', wifiNone: 'Not connected',
+    wifiHotspot: 'The frame is running its own hotspot (no Wi-Fi found).', wifiPass: 'Password for {0}', wifiJoin: 'Connect',
+    wifiJoining: 'The frame is moving to {0}. If it works, connect this phone to {0} and open http://memento-rebirth.local. If the password is wrong, the frame comes back to this network within a minute.',
+    wifiFailed: 'Could not connect to {0}: check the password. The frame stayed on its network.', wifiOk: 'Connected.',
+    storageTitle: 'Storage', frameSpace: 'Frame: {0} GB free of {1} GB', usbSpace: 'USB key {0}: {1} GB free of {2} GB, {3} photos',
+    usbReadOnly: ' (read only: the frame can show these photos but not write here)', noUsb: 'No USB key plugged in. Photos in a "Photos" folder on a USB key join the slideshow.',
+    saveTo: 'Save new photos on', onFrame: 'the frame', onUsb: 'the USB key',
+    copyUsb: 'Copy all photos to the USB key', moveUsb: 'Move all photos to the USB key',
+    moveConfirm: 'Move every photo from the frame to the USB key? Each photo is copied and checked, then removed from the frame. The USB key must stay plugged in for these photos to show.',
+    jobRunning: '{0}: {1} of {2} photos', jobCopy: 'Copying', jobMove: 'Moving', jobFailed: '{0} could not be copied',
+    jobSpace: 'Not enough space on the USB key.', jobDone: 'Done.',
+    statusTitle: 'Frame status', statusLine: 'Processor {0}% busy \u00b7 Memory: app {1} MB, {2} MB free \u00b7 {3} \u00b0C \u00b7 on for {4} h',
+    accessTitle: 'Access', requireCode: 'Require an access code',
+    codeOn: 'Code {0}. It shows on the frame with the connection info; the QR code signs in directly.',
+    codeOff: 'Anyone on this Wi-Fi can open this page. Turn this on if guests use your Wi-Fi.',
     delTitle: 'Delete this picture?', delNote: 'It is removed from the frame for good. Download it first if you want to keep a copy.', cancel: 'Cancel',
   },
   fr: {
@@ -226,6 +271,21 @@ const T = {
     download: 'T\u00e9l\u00e9charger', skip: 'Retirer du diaporama', unskip: 'Remettre dans le diaporama', delete: 'Supprimer',
     skippedName: '{0} (retir\u00e9e du diaporama)', skippedToast: 'Retir\u00e9e du diaporama (toujours sur le cadre)', backToast: 'De retour dans le diaporama',
     follow: 'Le cadre suit mes glissements', showing: 'Affich\u00e9e sur le cadre', deleted: 'Supprim\u00e9e',
+    wifiTitle: 'Wi-Fi', wifiSearch: 'Rechercher', wifiOn: 'Connect\u00e9 \u00e0 {0}', wifiNone: 'Pas connect\u00e9',
+    wifiHotspot: 'Le cadre diffuse son propre Wi-Fi (aucun r\u00e9seau trouv\u00e9).', wifiPass: 'Mot de passe pour {0}', wifiJoin: 'Connecter',
+    wifiJoining: 'Le cadre passe \u00e0 {0}. Si \u00e7a fonctionne, connectez ce t\u00e9l\u00e9phone \u00e0 {0} et ouvrez http://memento-rebirth.local. Si le mot de passe est erron\u00e9, le cadre revient sur ce r\u00e9seau en moins d\u2019une minute.',
+    wifiFailed: 'Connexion \u00e0 {0} impossible : v\u00e9rifiez le mot de passe. Le cadre est rest\u00e9 sur son r\u00e9seau.', wifiOk: 'Connect\u00e9.',
+    storageTitle: 'Stockage', frameSpace: 'Cadre : {0} Go libres sur {1} Go', usbSpace: 'Cl\u00e9 USB {0} : {1} Go libres sur {2} Go, {3} photos',
+    usbReadOnly: ' (lecture seule : le cadre affiche ces photos mais ne peut pas \u00e9crire ici)', noUsb: 'Aucune cl\u00e9 USB branch\u00e9e. Les photos d\u2019un dossier \u00ab Photos \u00bb sur une cl\u00e9 USB s\u2019ajoutent au diaporama.',
+    saveTo: 'Enregistrer les nouvelles photos sur', onFrame: 'le cadre', onUsb: 'la cl\u00e9 USB',
+    copyUsb: 'Copier toutes les photos sur la cl\u00e9 USB', moveUsb: 'D\u00e9placer toutes les photos sur la cl\u00e9 USB',
+    moveConfirm: 'D\u00e9placer toutes les photos du cadre vers la cl\u00e9 USB? Chaque photo est copi\u00e9e et v\u00e9rifi\u00e9e, puis retir\u00e9e du cadre. La cl\u00e9 doit rester branch\u00e9e pour que ces photos s\u2019affichent.',
+    jobRunning: '{0} : {1} sur {2} photos', jobCopy: 'Copie', jobMove: 'D\u00e9placement', jobFailed: '{0} n\u2019ont pas pu \u00eatre copi\u00e9es',
+    jobSpace: 'Pas assez d\u2019espace sur la cl\u00e9 USB.', jobDone: 'Termin\u00e9.',
+    statusTitle: '\u00c9tat du cadre', statusLine: 'Processeur occup\u00e9 \u00e0 {0} % \u00b7 M\u00e9moire : appli {1} Mo, {2} Mo libres \u00b7 {3} \u00b0C \u00b7 allum\u00e9 depuis {4} h',
+    accessTitle: 'Acc\u00e8s', requireCode: 'Exiger un code d\u2019acc\u00e8s',
+    codeOn: 'Code {0}. Il s\u2019affiche sur le cadre avec l\u2019info de connexion; le code QR connecte directement.',
+    codeOff: 'Toute personne sur ce Wi-Fi peut ouvrir cette page. Activez ceci si des invit\u00e9s utilisent votre Wi-Fi.',
     delTitle: 'Supprimer cette photo?', delNote: 'Elle sera retir\u00e9e du cadre pour de bon. T\u00e9l\u00e9chargez-la d\u2019abord si vous voulez en garder une copie.', cancel: 'Annuler',
   },
 };
@@ -301,6 +361,7 @@ async function load() {
     if (el.type === 'checkbox') el.checked = v; else el.value = typeof v === 'boolean' ? (v ? 1 : 0) : v;
   }
   paintSleep();
+  paintSystem();
   if (![...$('slide').options].some(o => o.value == state.settings.slide))
     $('slide').add(new Option(t('seconds', state.settings.slide), state.settings.slide), 0), $('slide').value = state.settings.slide;
   if (![...$('offThreshold').options].some(o => o.value == state.settings.offThreshold))
@@ -391,19 +452,78 @@ $('files').onchange = async () => {
   load();
 };
 
+// Wi-Fi: current network, search, move the frame to another network.
+const bars = l => '\u2582\u2584\u2586\u2588'.slice(0, Math.max(1, l));
+let wifiState = {}, joiningSsid = '';
+async function loadWifi() {
+  wifiState = await (await fetch('/api/wifi', { cache: 'no-store' })).json();
+  $('wifiNow').textContent = wifiState.hotspot ? t('wifiHotspot') : wifiState.ssid ? t('wifiOn', wifiState.ssid) + ' ' + bars(wifiState.level) : t('wifiNone');
+  if (joiningSsid && wifiState.result) { $('wifiMsg').textContent = wifiState.result === 'ok' ? t('wifiOk') : t('wifiFailed', joiningSsid); joiningSsid = ''; }
+  const list = $('wifiList'); list.innerHTML = '';
+  wifiState.networks.forEach(n => {
+    const row = document.createElement('div'); row.className = 'set';
+    const b = document.createElement('button'); b.className = 'small';
+    b.textContent = n.ssid + ' ' + bars(n.level) + (n.secure ? ' \ud83d\udd12' : '');
+    b.onclick = () => askPassword(row, n);
+    row.appendChild(b); list.appendChild(row);
+  });
+}
+function askPassword(row, n) {
+  if (row.querySelector('input')) return;
+  const box = document.createElement('div'); box.className = 'row'; box.style.marginTop = '.5em';
+  const pw = document.createElement('input'); pw.type = 'password'; pw.autocomplete = 'off';
+  pw.setAttribute('aria-label', t('wifiPass', n.ssid)); pw.placeholder = t('wifiPass', n.ssid);
+  pw.style.cssText = 'font:inherit;padding:.5em;border-radius:8px;border:0;background:#2c3550;color:var(--text);flex:1';
+  if (!n.secure) pw.style.display = 'none';
+  const go = document.createElement('button'); go.className = 'gold small'; go.textContent = t('wifiJoin');
+  go.onclick = () => post('/api/wifi/join', { ssid: n.ssid, password: pw.value }).then(() => {
+    joiningSsid = n.ssid; $('wifiMsg').textContent = t('wifiJoining', n.ssid); box.remove();
+    const poll = setInterval(() => loadWifi().then(() => { if (!joiningSsid) clearInterval(poll); }).catch(() => clearInterval(poll)), 5000);
+  });
+  box.append(pw, go); row.appendChild(box); pw.focus();
+}
+function scanWifi() { post('/api/wifi/scan').then(() => setTimeout(loadWifi, 4000)); }
+
+// Storage, frame status and access code: refreshed with the rest of the state.
+const gb = b => (b / 1e9).toFixed(1);
+function paintSystem() {
+  const st = state.storage, box = $('storageInfo'); box.innerHTML = '';
+  const line = txt => { const p = document.createElement('p'); p.className = 'note'; p.style.margin = '0 0 .4em'; p.textContent = txt; box.appendChild(p); };
+  line(t('frameSpace', gb(st.free), gb(st.total)));
+  st.usb.forEach(k => line(t('usbSpace', k.name, gb(k.free), gb(k.total), k.photos) + (k.writable ? '' : t('usbReadOnly'))));
+  if (!st.usb.length) line(t('noUsb'));
+  const canWrite = st.usb.some(k => k.writable);
+  $('saveToRow').style.display = $('usbActions').style.display = canWrite ? '' : 'none';
+  $('storageMsg').textContent = st.job ? t('jobRunning', t(st.job === 'move' ? 'jobMove' : 'jobCopy'), st.done, st.jobTotal)
+    : st.error === 'space' ? t('jobSpace') : st.failed ? t('jobFailed', st.failed) : '';
+  const s = state.status;
+  $('statusInfo').textContent = t('statusLine', s.cpu < 0 ? '\u2026' : s.cpu, s.appMb, s.freeMb, s.tempC, s.uptimeH);
+  $('codeNote').textContent = state.settings.requireCode ? t('codeOn', state.settings.code) : t('codeOff');
+}
+function storageJob(action) {
+  if (action === 'move' && !confirm(t('moveConfirm'))) return;
+  post('/api/storage', { action }).then(() => toast(t(action === 'move' ? 'jobMove' : 'jobCopy')));
+}
+
 // Sleep hours only show while "Sleep at night" is on.
 function paintSleep() { $('sleepHours').style.display = $('sleepOn').checked ? '' : 'none'; }
 $('sleepOn').addEventListener('change', paintSleep);
 
 // Settings: saved on every change. The language changes the page and the frame's screen.
 for (let h = 0; h < 24; h++) for (const s of ['sleepFrom', 'sleepTo']) $(s).add(new Option(h + ':00', h));
-for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo'])
+for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo', 'requireCode', 'saveTo'])
   $(id).onchange = () => post('/api/settings', { [id]: $(id).type === 'checkbox' ? ($(id).checked ? 1 : 0) : $(id).value }).then(() => {
     if (id === 'lang') { lang = $(id).value; applyLang(); load(); }
+    if (id === 'requireCode') load();
     toast(t('saved'));
   });
 
 applyLang();
+loadWifi().catch(() => {});
+setInterval(() => {  // Settings page: refresh storage, copy progress and frame status only
+  if (location.hash !== '#settings') return;
+  fetch('/api/state', { cache: 'no-store' }).then(r => r.json()).then(st => { state.storage = st.storage; state.status = st.status; paintSystem(); }).catch(() => {});
+}, 10000);
 post('/api/timezone', { id: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => {});
 load();
 setInterval(() => { if (!$('viewer').classList.contains('open')) fetch('/api/state', { cache: 'no-store' }).then(r => r.json()).then(s => {

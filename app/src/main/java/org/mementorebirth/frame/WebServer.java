@@ -59,21 +59,25 @@ final class WebServer extends NanoHTTPD {
         Map<String, String> q = s.getParms();
         if (uri.equals("/logo.png")) return asset(app.getResources().openRawResource(R.drawable.logo), "image/png");
 
+        // The access code is optional (Settings); off, the home Wi-Fi password is the protection.
         String code = app.config.code();
-        String given = q.containsKey("k") ? q.get("k") : s.getCookies().read("k");
-        if (given != null) {  // while locked, even the right code is refused
-            if (locked()) return text(Response.Status.FORBIDDEN, app.str(R.string.err_locked));
-            if (!code.equals(given)) wrongCode();
-        }
-        if (uri.equals("/") && code.equals(q.get("k"))) {  // from the QR code: remember it and clean the URL
+        if (uri.equals("/") && q.containsKey("k") && (!app.config.requireCode() || code.equals(q.get("k")))) {
+            // from the QR code: remember the code and clean the URL
             Response r = newFixedLengthResponse(Response.Status.REDIRECT_SEE_OTHER, MIME_PLAINTEXT, "");
             r.addHeader("Location", "/");
-            r.addHeader("Set-Cookie", "k=" + code + "; Max-Age=315360000; Path=/");
+            if (app.config.requireCode()) r.addHeader("Set-Cookie", "k=" + code + "; Max-Age=315360000; Path=/");
             return r;
         }
-        if (!code.equals(s.getCookies().read("k"))) {
-            if (uri.equals("/")) return login();
-            return text(Response.Status.UNAUTHORIZED, app.str(R.string.err_code_needed));
+        if (app.config.requireCode()) {
+            String given = q.containsKey("k") ? q.get("k") : s.getCookies().read("k");
+            if (given != null) {  // while locked, even the right code is refused
+                if (locked()) return text(Response.Status.FORBIDDEN, app.str(R.string.err_locked));
+                if (!code.equals(given)) wrongCode();
+            }
+            if (!code.equals(s.getCookies().read("k"))) {
+                if (uri.equals("/")) return login();
+                return text(Response.Status.UNAUTHORIZED, app.str(R.string.err_code_needed));
+            }
         }
 
         if (uri.equals("/")) return asset(app.getAssets().open("index.html"), "text/html; charset=utf-8");
@@ -81,6 +85,7 @@ final class WebServer extends NanoHTTPD {
         if (uri.equals("/photos.zip")) return zipAll();
         if (uri.startsWith("/thumb/")) return thumb(uri.substring(7));
         if (uri.equals("/api/state")) return json(state());
+        if (uri.equals("/api/wifi")) return json(wifi());
         if (s.getMethod() != Method.POST) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
 
         String name = q.get("n");
@@ -105,13 +110,26 @@ final class WebServer extends NanoHTTPD {
                     return text(Response.Status.BAD_REQUEST, app.str(R.string.err_rotate_jpeg));
                 }
                 Photos.rotate(f, !"left".equals(q.get("dir")));
-                new File(thumbs, name + ".jpg").delete();
+                thumbFile(name).delete();
                 if (name.equals(app.current())) app.showNow(f);
                 return ok();
             case "/api/delete":
                 return delete(f);
             case "/api/settings":
                 return settings(q);
+            case "/api/wifi/scan":
+                app.wifi.scan();
+                return ok();
+            case "/api/wifi/join":
+                String ssid = q.get("ssid");
+                if (ssid == null || ssid.isEmpty()) break;
+                app.wifi.join(ssid, q.containsKey("password") ? q.get("password") : "");
+                return ok();
+            case "/api/storage":
+                if (!Storage.start(app.config, "move".equals(q.get("action")))) {
+                    return text(Response.Status.CONFLICT, app.str(R.string.err_no_usb));
+                }
+                return ok();
             case "/api/update":
                 app.updater.checkSoon();
                 return ok();
@@ -155,7 +173,7 @@ final class WebServer extends NanoHTTPD {
         JSONArray photos = new JSONArray();
         long bytes = 0;
         for (File f : Photos.list()) {
-            String n = f.getName();
+            String n = Photos.id(f);
             bytes += f.length();
             photos.put(new JSONObject().put("n", n).put("own", own.contains(n)).put("hidden", hidden.contains(n))
                     .put("t", f.lastModified() / 1000));  // changes when the file does: fresh thumbnails
@@ -171,7 +189,71 @@ final class WebServer extends NanoHTTPD {
                         .put("lang", c.lang())
                         .put("slide", c.slideSeconds()).put("shuffle", c.shuffle())
                         .put("brightnessOffset", c.brightnessOffset()).put("offThreshold", c.offThreshold())
-                        .put("sleepOn", c.sleepOn()).put("sleepFrom", c.sleepFrom()).put("sleepTo", c.sleepTo()));
+                        .put("sleepOn", c.sleepOn()).put("sleepFrom", c.sleepFrom()).put("sleepTo", c.sleepTo())
+                        .put("requireCode", c.requireCode()).put("code", c.code()).put("saveTo", c.saveTo()))
+                .put("storage", storage())
+                .put("status", status());
+    }
+
+    private JSONObject wifi() throws JSONException {
+        JSONArray nets = new JSONArray();
+        for (android.net.wifi.ScanResult r : app.wifi.networks()) {
+            nets.put(new JSONObject().put("ssid", r.SSID)
+                    .put("level", android.net.wifi.WifiManager.calculateSignalLevel(r.level, 5)).put("secure", Wifi.secure(r)));
+        }
+        String ssid = app.wifi.ssid();
+        return new JSONObject().put("ssid", ssid == null ? "" : ssid).put("level", app.wifi.level())
+                .put("hotspot", app.wifi.hotspotOn()).put("result", app.wifi.joinResult).put("networks", nets);
+    }
+
+    private static JSONObject storage() throws JSONException {
+        JSONArray keys = new JSONArray();
+        for (File k : Photos.usbKeys()) {
+            keys.put(new JSONObject().put("name", k.getName()).put("free", Storage.free(k)).put("total", Storage.total(k))
+                    .put("writable", Storage.writable(k)).put("photos", Photos.listDir(new File(k, "Photos")).size()));
+        }
+        File sd = Photos.DIR.getParentFile();
+        return new JSONObject().put("free", Storage.free(sd)).put("total", Storage.total(sd)).put("usb", keys)
+                .put("job", Storage.job).put("done", Storage.jobDone).put("jobTotal", Storage.jobTotal)
+                .put("failed", Storage.jobFailed).put("error", Storage.jobError);
+    }
+
+    // CPU use between two page refreshes, from /proc/stat (all cores together).
+    private long lastIdle, lastTotal;
+
+    private synchronized JSONObject status() throws JSONException {
+        int cpu = -1;
+        try {
+            String[] p = readLine("/proc/stat").trim().split("\\s+");
+            long idle = Long.parseLong(p[4]) + Long.parseLong(p[5]), total = 0;
+            for (int i = 1; i < p.length; i++) total += Long.parseLong(p[i]);
+            if (lastTotal > 0 && total > lastTotal) cpu = (int) (100 - 100 * (idle - lastIdle) / (total - lastTotal));
+            lastIdle = idle;
+            lastTotal = total;
+        } catch (Exception ignored) {
+            // unknown
+        }
+        android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
+        ((android.app.ActivityManager) app.getSystemService(android.content.Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
+        int temp = -1;
+        try {
+            temp = Integer.parseInt(readLine("/sys/class/thermal/thermal_zone0/temp").trim());
+            if (temp > 1000) temp /= 1000;  // some kernels report millidegrees
+        } catch (Exception ignored) {
+            // no sensor
+        }
+        return new JSONObject().put("cpu", cpu).put("appMb", android.os.Debug.getPss() / 1024)
+                .put("freeMb", m.availMem / (1024 * 1024)).put("tempC", temp)
+                .put("uptimeH", android.os.SystemClock.elapsedRealtime() / 3600000);
+    }
+
+    private static String readLine(String path) throws IOException {
+        java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(path));
+        try {
+            return r.readLine();
+        } finally {
+            r.close();
+        }
     }
 
     private Response settings(Map<String, String> q) {
@@ -184,6 +266,8 @@ final class WebServer extends NanoHTTPD {
         if ("en".equals(q.get("lang")) || "fr".equals(q.get("lang"))) e.putString("lang", q.get("lang"));
         if (q.containsKey("shuffle")) e.putBoolean("shuffle", "1".equals(q.get("shuffle")));
         if (q.containsKey("sleepOn")) e.putBoolean("sleepOn", "1".equals(q.get("sleepOn")));
+        if (q.containsKey("requireCode")) e.putBoolean("requireCode", "1".equals(q.get("requireCode")));
+        if ("usb".equals(q.get("saveTo")) || "frame".equals(q.get("saveTo"))) e.putString("saveTo", q.get("saveTo"));
         e.apply();
         return ok();
     }
@@ -196,17 +280,18 @@ final class WebServer extends NanoHTTPD {
         }
     }
 
-    /** Saves an uploaded photo into the photo folder, never over an existing file. */
+    /** Saves an uploaded photo (frame or USB key, see Storage.uploadDir), never over an existing file. */
     private Response upload(String tmpPath, String original, boolean show) throws IOException {
         if (tmpPath == null || original == null) return text(Response.Status.BAD_REQUEST, app.str(R.string.err_no_photo));
         String name = Photos.safeName(original);
         if (name == null) return text(Response.Status.BAD_REQUEST, app.str(R.string.err_not_photo, original));
-        File dest = new File(Photos.DIR, name);
-        for (int i = 2; dest.exists(); i++) dest = new File(Photos.DIR, Photos.withSuffix(name, i));
-        Photos.DIR.mkdirs();
+        File dir = Storage.uploadDir(app.config, new File(tmpPath).length());
+        dir.mkdirs();
+        File dest = new File(dir, name);
+        for (int i = 2; dest.exists(); i++) dest = new File(dir, Photos.withSuffix(name, i));
         copy(new FileInputStream(tmpPath), new FileOutputStream(dest));
         Set<String> own = app.config.uploaded();
-        own.add(dest.getName());
+        own.add(Photos.id(dest));
         app.config.edit().putStringSet("uploaded", own).apply();
         if (show) app.showNow(dest);
         return ok();
@@ -215,13 +300,11 @@ final class WebServer extends NanoHTTPD {
     /** Deletes only photos added through this page; the frame's original photos can only be hidden. */
     private Response delete(File f) {
         Set<String> own = app.config.uploaded();
-        if (f == null || !own.contains(f.getName())) return text(Response.Status.FORBIDDEN, app.str(R.string.err_delete_own));
-        String n = f.getName();
+        if (f == null || !own.contains(Photos.id(f))) return text(Response.Status.FORBIDDEN, app.str(R.string.err_delete_own));
+        String n = Photos.id(f);
         f.delete();
-        // The stock app's thumbnail and luminance files for it, and our own thumbnail.
-        new File(Photos.DIR, Photos.stockThumbName(n)).delete();
-        new File(Photos.DIR, n + ".lum").delete();
-        new File(thumbs, n + ".jpg").delete();
+        Storage.deleteStockExtras(f);
+        thumbFile(n).delete();
         own.remove(n);
         app.config.edit().putStringSet("uploaded", own).apply();
         return ok();
@@ -251,7 +334,7 @@ final class WebServer extends NanoHTTPD {
                     z.setLevel(0);  // photos don't compress; spare the CPU
                     byte[] buf = new byte[65536];
                     for (File f : all) {
-                        z.putNextEntry(new ZipEntry(f.getName()));
+                        z.putNextEntry(new ZipEntry(Photos.id(f)));
                         InputStream fi = new FileInputStream(f);
                         try {
                             for (int n; (n = fi.read(buf)) > 0; ) z.write(buf, 0, n);
@@ -275,11 +358,12 @@ final class WebServer extends NanoHTTPD {
     private Response thumb(String name) throws IOException {
         File f = Photos.find(name);
         if (f == null) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
-        File t = new File(Photos.DIR, Photos.stockThumbName(f.getName()));
+        String id = Photos.id(f);
+        File t = new File(f.getParentFile(), Photos.stockThumbName(f.getName()));
         String mime = "image/png";
-        // Our own thumbnail for photos added here: the stock one may ignore a rotation made here.
-        if (!t.isFile() || app.config.uploaded().contains(f.getName())) {
-            t = new File(thumbs, f.getName() + ".jpg");
+        // Our own thumbnail for photos added here (the stock one may ignore a rotation) and on USB keys.
+        if (!t.isFile() || Photos.onUsb(id) || app.config.uploaded().contains(id)) {
+            t = thumbFile(id);
             mime = "image/jpeg";
             synchronized (this) {  // one decode at a time: 2 GB of RAM
                 if (!t.isFile()) {
@@ -294,6 +378,10 @@ final class WebServer extends NanoHTTPD {
         Response r = newFixedLengthResponse(Response.Status.OK, mime, new FileInputStream(t), t.length());
         r.addHeader("Cache-Control", "max-age=604800");
         return r;
+    }
+
+    private File thumbFile(String id) {
+        return new File(thumbs, id.replace('/', '_') + ".jpg");
     }
 
     private static void copy(InputStream in, OutputStream out) throws IOException {

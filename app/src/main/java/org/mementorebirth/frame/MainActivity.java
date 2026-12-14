@@ -59,6 +59,8 @@ public class MainActivity extends Activity {
 
     Config config;
     Updater updater;
+    Wifi wifi;
+    private Mdns mdns;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private HandlerThread decoderThread;
     private Handler decoder;
@@ -115,6 +117,10 @@ public class MainActivity extends Activity {
         updater = new Updater(this);
         updater.start();
 
+        wifi = new Wifi(this, config);
+        wifi.start();
+        mdns = new Mdns(this);
+        mdns.start();
         // Wi-Fi rescue from a USB key, like the stock app (doc 2): at start and when a key is plugged in.
         checkUsbKey();
         IntentFilter usb = new IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
@@ -194,7 +200,7 @@ public class MainActivity extends Activity {
         new Thread("usb") {
             @Override
             public void run() {
-                String ssid = Wifi.setupFromUsb(MainActivity.this);
+                String ssid = wifi.setupFromUsb();
                 if (ssid != null) {
                     usbNote = str(R.string.wifi_from_usb, ssid);
                     showInfo();
@@ -251,6 +257,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         web.stop();
+        mdns.shutdown();
         unregisterReceiver(usbReceiver);
         light.stop();
         decoderThread.quit();
@@ -323,11 +330,9 @@ public class MainActivity extends Activity {
 
     String current() { return current; }
 
-    /** The address people type: the network name and no port once boot.sh has set them up. */
-    static String address(String host) {
-        if (host == null) return null;
-        String port = "1".equals(sysprop("rebirth.port80")) ? "" : ":" + PORT;
-        return "http://" + host + port;
+    /** No port in the address once boot.sh redirects port 80 (doc 7). */
+    static String port() {
+        return "1".equals(sysprop("rebirth.port80")) ? "" : ":" + PORT;
     }
 
     static String sysprop(String key) {
@@ -351,16 +356,23 @@ public class MainActivity extends Activity {
             if (visible) {
                 byline.setText(str(R.string.by_author));
                 version.setText(str(R.string.version, versionName()));
-                if (ip == null) {
+                String link;
+                if (wifi.hotspotOn()) {  // no Wi-Fi: join the frame's own hotspot (the QR code joins it)
+                    String pw = config.hotspotPassword();
+                    connect.setText(str(R.string.hotspot, Wifi.AP_SSID, pw) + "\n" + str(R.string.then_open, "http://" + Wifi.AP_IP + port()));
+                    link = "WIFI:T:WPA;S:" + Wifi.AP_SSID + ";P:" + pw + ";;";
+                } else if (ip == null) {
                     connect.setText(str(R.string.connecting));
+                    link = null;
+                } else {
+                    connect.setText(str(R.string.open_on_phone) + "\n" + "http://" + Mdns.NAME + port()
+                            + (config.requireCode() ? "\n\n" + str(R.string.access_code, config.code()) : "")
+                            + (usbNote.isEmpty() ? "" : "\n\n" + usbNote));
+                    link = "http://" + ip + port() + "/" + (config.requireCode() ? "?k=" + config.code() : "");
+                }
+                if (link == null) {
                     qr.setVisibility(View.GONE);
                 } else {
-                    String named = HOST.equals(sysprop("net.hostname")) ? address(HOST) : null;
-                    connect.setText(str(R.string.open_on_phone) + "\n"
-                            + (named != null ? named + "\n" + str(R.string.or_address, address(ip)) : address(ip))
-                            + "\n\n" + str(R.string.access_code, config.code()) + "\n" + str(R.string.or_scan)
-                            + (usbNote.isEmpty() ? "" : "\n\n" + usbNote));
-                    String link = address(ip) + "/?k=" + config.code();
                     if (!link.equals(qrText)) {
                         qr.setImageBitmap(qrCode(link, qr.getLayoutParams().width));
                         qrText = link;
@@ -392,7 +404,7 @@ public class MainActivity extends Activity {
         List<File> all = Photos.list();
         Set<String> hidden = config.hidden();
         List<File> out = new ArrayList<>(all.size());
-        for (File f : all) if (!hidden.contains(f.getName())) out.add(f);
+        for (File f : all) if (!hidden.contains(Photos.id(f))) out.add(f);
         return out;
     }
 
@@ -436,7 +448,7 @@ public class MainActivity extends Activity {
         try {
             Bitmap d = Photos.decode(f, screenW, screenH);
             final Bitmap b = Photos.needsFill(d.getWidth(), d.getHeight()) ? Photos.fill(d, screenW, screenH) : d;
-            current = f.getName();
+            current = Photos.id(f);
             ui.post(new Runnable() {
                 @Override
                 public void run() {

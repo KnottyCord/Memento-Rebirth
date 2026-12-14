@@ -43,6 +43,25 @@ final class Config {
     }
 
     String code() { return p.getString("code", ""); }
+    /** Off by default: the home Wi-Fi password is the protection; can be turned on in Settings. */
+    boolean requireCode() { return p.getBoolean("requireCode", false); }
+    /** Where new photos go: "frame" or "usb" (a USB key, when one is plugged in). */
+    String saveTo() { return "usb".equals(p.getString("saveTo", "frame")) ? "usb" : "frame"; }
+
+    /** The frame's own hotspot password, made once (no look-alike characters). */
+    String hotspotPassword() {
+        String pw = p.getString("apPass", null);
+        if (pw == null) {
+            String chars = "abcdefghjkmnpqrstuvwxyz23456789";
+            StringBuilder b = new StringBuilder();
+            SecureRandom r = new SecureRandom();
+            for (int i = 0; i < 8; i++) b.append(chars.charAt(r.nextInt(chars.length())));
+            pw = b.toString();
+            p.edit().putString("apPass", pw).apply();
+        }
+        return pw;
+    }
+
     /** "en" or "fr": the frame's screen and the web page. */
     String lang() { return "fr".equals(p.getString("lang", "en")) ? "fr" : "en"; }
     int slideSeconds() { return p.getInt("slide", 30); }

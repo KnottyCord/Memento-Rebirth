@@ -10,6 +10,10 @@
     <!-- WifiSetup.txt on a USB key joins a new network, like the stock app (doc 2) -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- answers "memento-rebirth.local" (multicast DNS) for Android phones -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- writing on USB keys: only granted when installed as a system app in /system/priv-app -->
+    <uses-permission android:name="android.permission.WRITE_MEDIA_STORAGE" />
 
     <application
         android:label="Memento Rebirth"

@@ -38,6 +38,7 @@ final class Overlay extends View {
     private final float[] px = new float[MAX], py = new float[MAX], speed = new float[MAX], size = new float[MAX];
     private int kind = Weather.NONE, count;
     private long lastFrame;
+    private volatile boolean live;  // a live photo is moving: the LIVE badge shows
     private volatile int testKind;
     private volatile long testUntil;
 
@@ -47,6 +48,11 @@ final class Overlay extends View {
         text.setColor(0xFFFFFFFF);
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeCap(Paint.Cap.ROUND);
+    }
+
+    void live(boolean on) {
+        live = on;
+        postInvalidate();
     }
 
     /** Rain or snow for 20 seconds, to see what it looks like (the web page's Try buttons). */
@@ -108,6 +114,7 @@ final class Overlay extends View {
         if ("digital".equals(cfg.clock())) digital(c, cfg, unit, loc, now, w, h);
         else if ("analog".equals(cfg.clock())) analog(c, cfg, unit, loc, now, w, h);
         if (cfg.weatherOn() && wx != null) weather(c, cfg, wx, unit, loc, w, h);
+        if (live) liveBadge(c, unit, w, h);
         c.restore();
 
         if (count > 0) postInvalidateDelayed(33);           // about 30 frames a second
@@ -243,6 +250,25 @@ final class Overlay extends View {
             String t = Weather.degrees(wx.max[i], f) + " / " + Weather.degrees(wx.min[i], f);
             c.drawText(t, mid - text.measureText(t) / 2, y + unit * 2.55f, text);
         }
+    }
+
+    /** Apple's sign for a live photo: a dot in two rings, and LIVE. */
+    private void liveBadge(Canvas c, float unit, int w, int h) {
+        text.setTypeface(Typeface.DEFAULT_BOLD);
+        text.setTextSize(unit * 0.42f);
+        float r = unit * 0.32f, tw = text.measureText("LIVE"), bw = r * 2 + unit * 0.25f + tw, bh = r * 2;
+        float[] p = place("tl", bw, bh, unit, w, h);
+        float cx = p[0] + r, cy = p[1] + r;
+        line.setColor(0xEEFFFFFF);
+        line.setStyle(Paint.Style.FILL);
+        c.drawCircle(cx, cy, r * 0.3f, line);
+        line.setStyle(Paint.Style.STROKE);
+        line.setStrokeWidth(unit * 0.05f);
+        c.drawCircle(cx, cy, r * 0.62f, line);
+        line.setPathEffect(new android.graphics.DashPathEffect(new float[]{unit * 0.05f, unit * 0.07f}, 0));
+        c.drawCircle(cx, cy, r, line);
+        line.setPathEffect(null);
+        c.drawText("LIVE", p[0] + r * 2 + unit * 0.25f, cy + text.getTextSize() * 0.36f, text);
     }
 
     // ---- Rain and snow ----

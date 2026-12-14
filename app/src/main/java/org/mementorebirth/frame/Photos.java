@@ -101,11 +101,16 @@ final class Photos {
 
     /** A safe file name for an upload (letters, digits, dot, dash, underscore), or null if not a photo. */
     static String safeName(String original) {
+        String n = cleanName(original);
+        return isPhoto(n) ? n : null;
+    }
+
+    /** Only the file name, with letters, digits, dot, dash and underscore. */
+    static String cleanName(String original) {
         String n = original.replace('\\', '/');
         n = n.substring(n.lastIndexOf('/') + 1);
         n = n.replaceAll("[^A-Za-z0-9._-]", "_").replaceAll("^[._]+", "");
-        if (n.length() > 80) n = n.substring(n.length() - 80);
-        return isPhoto(n) ? n : null;
+        return n.length() > 80 ? n.substring(n.length() - 80) : n;
     }
 
     /** "a.jpg", 2 gives "a-2.jpg". */

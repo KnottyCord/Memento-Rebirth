@@ -223,7 +223,13 @@ input[type=checkbox]:checked::after { transform: translateX(18px); }
   border-radius: var(--r-pill); background: rgba(12, 14, 17, .78); color: #ECEFF2; font: 650 11px/1 var(--font); }
 .badge .icon { width: 12px; height: 12px; }
 .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--sun); }
-.tile.cur .badge.on-frame, .tile.hid .badge.skip { display: inline-flex; }
+.tile.cur .badge.on-frame, .tile.hid .badge.skip, .tile.live .badge.live { display: inline-flex; }
+.badge.live { top: 8px; bottom: auto; letter-spacing: .06em; font-weight: 700; }
+.live-mark { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1.5px dotted currentColor; position: relative; }
+.live-mark::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; border: 1.5px solid currentColor; background: radial-gradient(currentColor 30%, transparent 32%); }
+#bigVideo { position: absolute; inset: 0 72px; width: calc(100% - 144px); height: 100%; object-fit: contain; opacity: 0; transition: opacity .35s; pointer-events: none; }
+#bigVideo.on { opacity: 1; }
+#liveBtn[hidden] { display: none; }
 .tile.cur { box-shadow: 0 0 0 2px var(--sun); }
 .empty { text-align: center; padding: var(--s8) var(--s5); }
 .empty .art { width: 104px; height: 104px; display: grid; place-items: center; margin: 0 auto var(--s5); border-radius: 50%; background: var(--surface-2); color: var(--ink-2); }
@@ -338,7 +344,8 @@ footer a { color: var(--ink-2); }
   .badge { left: 4px; bottom: 4px; font-size: 10px; padding: 3px 7px 3px 5px; }
   .card { padding: var(--s4); }
   .set:has(select) { flex-wrap: wrap; }
-  #big { inset: 0; width: 100%; }
+  #big, #bigVideo { inset: 0; width: 100%; }
+  .badge.live { top: 4px; }
   .v-side { display: none; }
   .v-arrow { display: inline-grid; }
   .drop { min-height: 200px; }
@@ -460,7 +467,7 @@ footer a { color: var(--ink-2); }
         <span class="art"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg></span>
         <strong data-t="choose"></strong>
         <span data-t="dropHint"></span>
-        <input id="files" type="file" accept="image/*" multiple class="sr-only">
+        <input id="files" type="file" accept="image/*,video/quicktime,video/mp4,.mov,.mp4" multiple class="sr-only">
       </label>
       <div id="progress"><div></div></div>
       <label class="set" style="margin-top:var(--s3)" id="uploadAlbumRow"><span data-t="putInAlbum"></span><select id="uploadAlbum"></select></label>
@@ -489,6 +496,7 @@ footer a { color: var(--ink-2); }
         <label class="set"><span data-t="slide"></span><select id="slide"></select></label>
         <label class="set"><span data-t="order"></span>
           <select id="shuffle"><option value="1" data-t="random"></option><option value="0" data-t="byName"></option></select></label>
+        <label class="set"><span><span data-t="livePhotos"></span><br><span class="note" data-t="livePhotosNote" style="margin:0"></span></span><input type="checkbox" id="livePhotos"></label>
         <label class="set"><span data-t="language"></span>
           <select id="lang"><option value="en">English</option><option value="fr">Fran&ccedil;ais</option></select></label>
       </section>
@@ -595,10 +603,12 @@ footer a { color: var(--ink-2); }
   <div class="v-top">
     <button class="icon-btn x" onclick="closeViewer()" data-t-aria="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
     <div id="bigName"></div>
+    <button class="btn small" id="liveBtn" onclick="playLive()" hidden data-t-aria="livePlay"><span class="live-mark" aria-hidden="true"></span> LIVE</button>
     <a class="icon-btn" id="dlBtn" download data-t-aria="download"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg></a>
   </div>
   <div class="pic" id="pic">
     <img id="big" alt="">
+    <video id="bigVideo" muted playsinline preload="none" aria-hidden="true"></video>
     <button class="icon-btn v-side prev" onclick="move(-1)" data-t-aria="previous"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
     <button class="icon-btn v-side next" onclick="move(1)" data-t-aria="next"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
   </div>
@@ -673,6 +683,8 @@ const T = {
     widgetSize: 'Size', sizeS: 'Small', sizeM: 'Medium', sizeL: 'Large', wxIs: '{0} now in {1}',
     widgetsNote: 'Weather from Open-Meteo (free, no account), checked every 30 minutes. Icons: Meteocons by Bas Milius.',
     wx: { clear: 'Clear', partly: 'Partly cloudy', overcast: 'Cloudy', fog: 'Fog', drizzle: 'Drizzle', sleet: 'Freezing rain', rain: 'Rain', snow: 'Snow', thunder: 'Thunderstorm' },
+    livePhotos: 'Live photos move', livePhotosNote: 'Samsung and Google motion photos, and iPhone Live Photos (photo and its .MOV together), play their few seconds once, then stay still. iPhone videos in the "High Efficiency" format move here but not on the frame.',
+    livePlay: 'Play the movement again',
     tapToSelect: 'Tap photos to select them.', holdTip: 'Tip: press and hold a photo to select several, then put them in an album or delete them.',
     selectAll: 'All', delManyTitle: 'Delete {0} photos?', delManyNote: 'They are removed from the frame for good. Download them first if you want to keep copies.',
     deletingN: 'Deleting {0} of {1}...', deletedN: '{0} photos deleted', partly: '{0} of {1} in it',
@@ -745,6 +757,8 @@ const T = {
     widgetSize: 'Taille', sizeS: 'Petite', sizeM: 'Moyenne', sizeL: 'Grande', wxIs: '{0} en ce moment à {1}',
     widgetsNote: 'Météo d’Open-Meteo (gratuit, sans compte), vérifiée toutes les 30 minutes. Icônes : Meteocons de Bas Milius.',
     wx: { clear: 'Dégagé', partly: 'Partiellement nuageux', overcast: 'Nuageux', fog: 'Brouillard', drizzle: 'Bruine', sleet: 'Pluie verglaçante', rain: 'Pluie', snow: 'Neige', thunder: 'Orage' },
+    livePhotos: 'Les photos animées bougent', livePhotosNote: 'Les photos animées Samsung et Google, et les Live Photos d’iPhone (la photo et sa vidéo .MOV ensemble), jouent leurs quelques secondes une fois, puis restent fixes. Les vidéos d’iPhone au format « Haute efficacité » bougent ici mais pas sur le cadre.',
+    livePlay: 'Rejouer le mouvement',
     tapToSelect: 'Touchez les photos pour les sélectionner.', holdTip: 'Astuce : gardez le doigt sur une photo pour en sélectionner plusieurs, puis mettez-les dans un album ou supprimez-les.',
     selectAll: 'Toutes', delManyTitle: 'Supprimer {0} photos?', delManyNote: 'Elles seront retirées du cadre pour de bon. Téléchargez-les d’abord si vous voulez en garder des copies.',
     deletingN: 'Suppression {0} sur {1}...', deletedN: '{0} photos supprimées', partly: '{0} sur {1} dedans',
@@ -954,14 +968,15 @@ function render() {
     return;
   }
   view.forEach(p => {
-    const b = el('button', 'tile' + (p.hidden ? ' hid' : '') + (p.n === state.current ? ' cur' : '') + (picked.has(p.n) ? ' sel' : ''));
+    const b = el('button', 'tile' + (p.hidden ? ' hid' : '') + (p.n === state.current ? ' cur' : '') + (picked.has(p.n) ? ' sel' : '') + (p.live ? ' live' : ''));
     b.dataset.n = p.n;
     b.setAttribute('aria-label', p.hidden ? t('skippedName', p.n) : p.n);
     const img = new Image();
     img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = src('/thumb/', p);
     img.onload = () => img.classList.add('in');
     b.append(img);
-    b.insertAdjacentHTML('beforeend', '<span class="badge on-frame"><span class="dot"></span></span><span class="badge skip">' + svg('i-skip') + '</span>');
+    b.insertAdjacentHTML('beforeend', '<span class="badge on-frame"><span class="dot"></span></span><span class="badge skip">' + svg('i-skip') + '</span>'
+      + (p.live ? '<span class="badge live"><span class="live-mark"></span>LIVE</span>' : ''));
     b.querySelector('.on-frame').append(t('onFrame1'));
     b.querySelector('.skip').append(t('skippedOne'));
     holdToSelect(b, p.n);
@@ -986,6 +1001,7 @@ function openViewer(i) {
 }
 function closeViewer() {
   $('viewer').classList.remove('open'); document.body.style.overflow = '';
+  $('bigVideo').pause();
   load().catch(() => {}).then(() => {  // the grid was redrawn: focus the same photo again
     const back = opener && opener.dataset && opener.dataset.n && document.querySelector('.tile[data-n="' + CSS.escape(opener.dataset.n) + '"]');
     (back || opener || document.body).focus();
@@ -999,11 +1015,22 @@ function paint() {
   full.onload = () => { if (photos[at] === p) $('big').src = full.src; };
   full.src = src('/view/', p);
   $('bigName').textContent = p.hidden ? t('skippedName', p.n) : p.n;
+  $('liveBtn').hidden = !p.live;
+  const v = $('bigVideo'); v.classList.remove('on'); v.pause(); v.removeAttribute('src'); v.load();
+  if (p.live) { v.src = '/motion/' + enc(p.n) + '?t=' + (p.t || 0); playLive(); }
   $('dlBtn').href = '/photo/' + enc(p.n) + '?dl=1';
   $('hideBtn').lastChild.textContent = p.hidden ? t('unskip') : t('skip');
   $('rotBtn').style.display = /\.jpe?g$/i.test(p.n) ? '' : 'none';
   new Image().src = src('/view/', photos[(at + 1) % photos.length]);  // preload the next one
 }
+// A live photo's movement: once when it opens (and with the LIVE button), then back to the still.
+function playLive() {
+  const v = $('bigVideo');
+  v.currentTime = 0;
+  v.play().then(() => v.classList.add('on')).catch(() => {});  // a phone that can't play it keeps the still
+}
+$('bigVideo').addEventListener('ended', () => $('bigVideo').classList.remove('on'));
+
 function move(d) {
   at = (at + d + photos.length) % photos.length; paint();
   if ($('follow').checked) showOnFrame(true);
@@ -1108,7 +1135,7 @@ $('files').onchange = () => upload([...$('files').files]);
 const drop = $('drop');
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
-drop.addEventListener('drop', e => { e.preventDefault(); upload([...e.dataTransfer.files].filter(f => f.type.startsWith('image/'))); });
+drop.addEventListener('drop', e => { e.preventDefault(); upload([...e.dataTransfer.files].filter(f => f.type.startsWith('image/') || /\.(mov|mp4)$/i.test(f.name))); });
 
 // Albums are labels (a photo can be in several); one with dates or hours takes over the frame in season.
 let albums = [], albumFilter = '', selecting = false, picked = new Set(), pickIds = [], pickDirty = false;
@@ -1410,7 +1437,7 @@ $('sleepOn').addEventListener('change', paintSleep);
 for (let h = 0; h < 24; h++) for (const s of ['sleepFrom', 'sleepTo']) $(s).add(new Option(h + ':00', h));
 document.querySelectorAll('select.pos').forEach(s => ['tl', 'tr', 'bl', 'br'].forEach(p => { const o = new Option('', p); o.dataset.t = p; s.add(o); }));
 for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo', 'requireCode', 'saveTo', 'usbWhenFull',
-    'clock', 'clockFont', 'clock24', 'clockDate', 'clockPos', 'weatherOn', 'forecast', 'weatherPos', 'units', 'effects', 'widgetSize'])
+    'clock', 'clockFont', 'clock24', 'clockDate', 'clockPos', 'weatherOn', 'forecast', 'weatherPos', 'units', 'effects', 'widgetSize', 'livePhotos'])
   $(id).onchange = () => post('/api/settings', { [id]: $(id).type === 'checkbox' ? ($(id).checked ? 1 : 0) : $(id).value }).then(() => {
     if (id === 'lang') { lang = $(id).value; applyLang(); load(); }
     if (id === 'requireCode') load();

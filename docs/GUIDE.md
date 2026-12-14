@@ -492,6 +492,27 @@ is skipped or gone, the frame shows everything rather than nothing. Albums follo
 when they move to a USB key, and forget them when they are deleted. They are stored in the app's
 settings (`Albums.java`).
 
+### Live photos
+
+Photos with a few seconds of movement play it once when they come up on the frame, without
+sound, then stay still; a small LIVE sign shows meanwhile. On the web page they carry a LIVE
+badge and move when opened (the LIVE button plays it again). **Live photos move** in
+**Settings**, **Slideshow** turns it off on the frame.
+
+- **Samsung and Google (Motion Photos):** the video is inside the JPEG. Add them like any photo.
+- **iPhone (Live Photos):** the video is a separate `.MOV` with the photo's name
+  (`IMG_1234.JPG` and `IMG_1234.MOV`). Add both on **Add** (from a computer, or a USB key's
+  `Photos` folder); the video is kept next to its photo and deleted with it. An iPhone's browser
+  sends only the still, so from the phone itself the movement is lost.
+- **HEVC:** recent iPhones record "High Efficiency" (HEVC) video by default, and this frame's
+  player crashes on it (tested), so the frame keeps those photos still; the web page still plays
+  them on phones that can. iPhone videos in "Most Compatible" (H.264, Settings, Camera, Formats)
+  move on the frame too. Tested on the frame: H.264 in MP4 and MOV play, HEVC in either doesn't.
+
+How: `Live.java` finds the movement (the XMP "MotionPhoto" or "MicroVideo" mark and the MP4's
+`ftyp` box after the JPEG, or the same-name video), `LivePlayer.java` plays it over the still in
+a TextureView, and `/motion/<photo>` serves it to the page with byte ranges.
+
 ### Clock and weather
 
 Small widgets over the photos, all off until turned on in **Settings**, **Clock and weather**:

@@ -34,7 +34,7 @@ except ImportError:
     Image = None
 
 S = {  # what the frame keeps in Config
-    "lang": "en", "slide": 15, "shuffle": True, "brightnessOffset": 0, "offThreshold": 3, "sleepOn": False,
+    "lang": "en", "livePhotos": True, "slide": 15, "shuffle": True, "brightnessOffset": 0, "offThreshold": 3, "sleepOn": False,
     "sleepFrom": 23, "sleepTo": 7, "requireCode": False, "code": "1234", "saveTo": "frame",
     "hotspotOpen": True, "usbWhenFull": False,
     "clock": "off", "clockFont": "thin", "clock24": False, "clockDate": True, "clockPos": "br", "weatherOn": False,
@@ -73,6 +73,14 @@ def names():
     return sorted(n for n in os.listdir(PHOTOS) if not n.startswith(".") and n.lower().endswith(EXT))
 
 
+def companion(name):  # Live.companion: an Apple Live Photo's video next to it (Samsung's inside isn't mirrored)
+    base = os.path.splitext(name)[0].lower()
+    for n in os.listdir(PHOTOS):
+        if os.path.splitext(n)[0].lower() == base and n.lower().endswith((".mov", ".mp4")):
+            return os.path.join(PHOTOS, n)
+    return None
+
+
 def find(name):  # Photos.find: a photo directly in the folder, nothing else
     return os.path.join(PHOTOS, name) if "/" not in name and name in names() else None
 
@@ -86,7 +94,8 @@ def state():
         "version": "dev", "current": current[0], "info": 0,
         "bytes": sum(os.path.getsize(os.path.join(PHOTOS, n)) for n in ns),
         "update": {"latest": "", "status": "You have the latest version (dev)", "busy": False},
-        "photos": [{"n": n, "own": n in own, "hidden": n in hidden, "t": int(os.path.getmtime(os.path.join(PHOTOS, n)))} for n in ns],
+        "photos": [dict({"n": n, "own": n in own, "hidden": n in hidden, "t": int(os.path.getmtime(os.path.join(PHOTOS, n)))},
+                         **({"live": True} if companion(n) else {})) for n in ns],
         "albums": [dict(a, on=in_season(a)) for a in ALBUMS], "showAlbums": sorted(SHOW),
         "settings": S,
         "weather": dict(PLACE, **({"temp": "8\u00b0", "code": 51, "icon": "drizzle", "at": int(time.time() * 1000)} if PLACE["place"] else {})),
@@ -155,6 +164,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, buf.getvalue(), "application/zip", [("Content-Disposition", 'attachment; filename="frame-photos.zip"')])
         if path.startswith("/thumb/") or path.startswith("/view/"):
             return self.preview(find(path.split("/", 2)[2]), 400 if path.startswith("/thumb/") else 1600)
+        if path.startswith("/motion/"):
+            v = companion(path[8:]) if find(path[8:]) else None
+            return self.file(v, "video/mp4" if v and v.lower().endswith(".mp4") else "video/quicktime")
         if path == "/api/state":
             return self.send(200, json.dumps(state()), "application/json")
         if path == "/api/wifi":

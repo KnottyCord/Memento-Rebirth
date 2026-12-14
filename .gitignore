@@ -13,3 +13,8 @@ firmware/*.zip
 # Build output
 tools/su
 *.o
+app/build/
+app/.gradle/
+app/local.properties
+.idea/
+*.apk

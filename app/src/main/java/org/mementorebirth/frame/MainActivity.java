@@ -178,6 +178,7 @@ public class MainActivity extends Activity {
         row.addView(qr, qp);
         connect = text("", screenH / 30f, Color.WHITE);
         connect.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        connect.setMaxWidth(screenW * 2 / 3);  // long hotspot text wraps instead of running off the screen
         row.addView(connect);
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);

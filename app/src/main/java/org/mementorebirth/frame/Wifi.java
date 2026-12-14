@@ -47,6 +47,8 @@ final class Wifi implements Runnable {
     }
 
     void start() {
+        apOn = apState() == AP_ENABLED;  // the app restarted (update) while the hotspot was on
+        apSince = SystemClock.elapsedRealtime();
         Thread t = new Thread(this, "wifi");
         t.setDaemon(true);
         t.start();
@@ -154,6 +156,8 @@ final class Wifi implements Runnable {
                 long now = SystemClock.elapsedRealtime();
                 if (ssid() != null) lastConnected = now;
                 if (joining) continue;
+                // Turning the hotspot on switches Wi-Fi off, and Android remembers that across restarts.
+                if (!apOn && !wm.isWifiEnabled() && apState() != AP_ENABLED) wm.setWifiEnabled(true);
                 if (!apOn && now - lastConnected > NO_WIFI_MS) {
                     Log.i(MainActivity.TAG, "no Wi-Fi for 2 minutes: hotspot");
                     setHotspot(true);
@@ -227,7 +231,7 @@ final class Wifi implements Runnable {
     }
 
     // WifiManager.WIFI_AP_STATE_* values, hidden on 4.4
-    private static final int AP_DISABLED = 11, AP_FAILED = 14;
+    private static final int AP_DISABLED = 11, AP_ENABLED = 13, AP_FAILED = 14;
 
     private int apState() {
         try {

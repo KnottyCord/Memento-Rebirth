@@ -36,7 +36,7 @@ import javax.net.ssl.TrustManagerFactory;
  */
 final class Updater implements Runnable {
     static final String LATEST = "https://api.github.com/repos/KnottyCord/Memento-Rebirth/releases/latest";
-    private static final long DAY_MS = 24 * 3600 * 1000L;
+    private static final long DAY_MS = 24 * 3600 * 1000L, HOUR_MS = 3600 * 1000L;
 
     private final MainActivity app;
     private final File ready;
@@ -76,16 +76,17 @@ final class Updater implements Runnable {
     @Override
     public void run() {
         while (true) {
-            check();
+            boolean ok = check();
             try {
-                Thread.sleep(DAY_MS);
+                Thread.sleep(ok ? DAY_MS : HOUR_MS);  // a failure at boot is usually the clock not set yet
             } catch (InterruptedException e) {
                 return;
             }
         }
     }
 
-    synchronized void check() {
+    /** False when the check itself failed (no network, clock not set), so it is retried sooner. */
+    synchronized boolean check() {
         try {
             set(R.string.upd_checking, "");
             JSONObject rel = new JSONObject(new String(get(LATEST), "UTF-8"));
@@ -93,7 +94,7 @@ final class Updater implements Runnable {
             latest = tag.replaceFirst("^[vV]", "");
             if (compare(latest, app.versionName()) <= 0) {
                 set(R.string.upd_up_to_date, "");
-                return;
+                return true;
             }
             JSONArray assets = rel.getJSONArray("assets");
             String apkUrl = null, sha = null, shaUrl = null;
@@ -111,11 +112,11 @@ final class Updater implements Runnable {
             if (sha == null && shaUrl != null) sha = new String(get(shaUrl), "US-ASCII").trim().split("\\s+")[0];
             if (apkUrl == null || sha == null) {
                 set(R.string.upd_no_apk, latest);
-                return;
+                return true;
             }
             if (ready.isFile() && sha.equalsIgnoreCase(sha256(ready))) {
                 set(R.string.upd_ready, latest);
-                return;
+                return true;
             }
             set(R.string.upd_downloading, latest);
             File part = new File(app.getFilesDir(), "update.part");
@@ -123,16 +124,18 @@ final class Updater implements Runnable {
             if (!sha.equalsIgnoreCase(sha256(part))) {
                 part.delete();
                 set(R.string.upd_bad_sha, latest);
-                return;
+                return true;
             }
             if (!part.renameTo(ready)) throw new IOException("rename failed");
             set(R.string.upd_ready, latest);
             Log.i(MainActivity.TAG, "update " + latest + " ready");
+            return true;
         } catch (Exception e) {
             String m = String.valueOf(e.getMessage());
             if (m.startsWith("HTTP 404 from api.github.com")) set(R.string.upd_no_release, "");
             else set(R.string.upd_failed, m);
             Log.w(MainActivity.TAG, "update check", e);
+            return false;
         }
     }
 

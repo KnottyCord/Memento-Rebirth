@@ -1,0 +1,588 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Memento Rebirth</title>
+<link rel="icon" href="/logo.png">
+<link rel="apple-touch-icon" href="/logo.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#101420">
+<style>
+  :root { --bg: #101420; --card: #1b2133; --gold: #d6aa5c; --text: #f3e3c3; --dim: #8f96a8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, sans-serif; }
+  header { position: sticky; top: 0; background: rgba(16,20,32,.97); z-index: 2; border-bottom: 1px solid #262d42; }
+  .top { display: flex; align-items: center; gap: .7em; padding: .7em 1em .4em; max-width: 60em; margin: auto; }
+  nav { display: flex; gap: .3em; padding: 0 .7em .6em; max-width: 60em; margin: auto; overflow-x: auto; }
+  nav button { background: none; color: var(--dim); padding: .45em .9em; white-space: nowrap; }
+  nav button.on { background: var(--gold); color: var(--bg); font-weight: 600; }
+  .page { display: none; }
+  .page.on { display: block; }
+  header img { width: 40px; }
+  header h1 { font: 400 1.25em Georgia, serif; margin: 0; flex: 1; white-space: nowrap; }
+  .small { font-size: .85em; padding: .45em .8em; }
+  header small { color: var(--dim); font: .7em system-ui; display: block; }
+  main { max-width: 60em; margin: auto; padding: 1em; }
+  section { background: var(--card); border-radius: 14px; padding: 1em; margin-bottom: 1em; }
+  h2 { font-size: 1.05em; margin: 0 0 .7em; color: var(--gold); font-weight: 600; }
+  a.button { text-decoration: none; }
+  button, .button { font: inherit; border: 0; border-radius: 10px; padding: .6em 1em; cursor: pointer;
+           background: #2c3550; color: var(--text); }
+  .gold { background: var(--gold); color: var(--bg); font-weight: 600; }
+  .danger { background: #7a2b2b; }
+  .row { display: flex; gap: .6em; flex-wrap: wrap; align-items: center; }
+  #now { display: flex; gap: 1em; align-items: center; }
+  #now img { width: 120px; height: 80px; object-fit: cover; border-radius: 8px; background: #000; }
+  #progress { height: 6px; background: #2c3550; border-radius: 3px; overflow: hidden; margin-top: .7em; display: none; }
+  #progress div { height: 100%; width: 0; background: var(--gold); transition: width .2s; }
+  .tabs button { background: none; color: var(--dim); padding: .4em .7em; }
+  .tabs button.on { color: var(--text); background: #2c3550; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 4px; margin-top: .7em; }
+  #grid img { width: 100%; aspect-ratio: 3/2; object-fit: cover; display: block; border-radius: 4px; background: #222; cursor: pointer; }
+  #grid .hid { opacity: .3; }
+  #grid .cur { outline: 3px solid var(--gold); }
+  label.set { display: flex; justify-content: space-between; align-items: center; gap: 1em; padding: .5em 0;
+              border-top: 1px solid #262d42; }
+  select, input[type=number] { font: inherit; background: #2c3550; color: var(--text); border: 0; border-radius: 8px; padding: .4em; }
+  input[type=range] { width: 50%; accent-color: var(--gold); }
+  #viewer { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 5; }
+  #viewer.open { display: flex; }
+  #viewer .pic { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: pan-y; }
+  #viewer .pic img { max-width: 100%; max-height: 100%; transition: transform .2s; user-select: none; }
+  #viewer .bar { padding: .7em; padding-bottom: max(.7em, env(safe-area-inset-bottom)); background: #101420; }
+  #viewer .x { position: absolute; top: max(.6em, env(safe-area-inset-top)); left: .6em; z-index: 6; width: 2.4em; height: 2.4em;
+                padding: 0; border-radius: 50%; background: rgba(0,0,0,.55); font-size: 1.1em; }
+  #viewer .arrow { font-size: 1.6em; line-height: 1; padding: .2em .7em .3em; }
+  #confirm { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 8; padding: 1em; }
+  #confirm.open { display: flex; }
+  #confirm .box { background: var(--card); border-radius: 14px; padding: 1.2em; max-width: 22em; }
+  #confirm p { margin: .4em 0 1em; }
+  #viewer .name { color: var(--dim); font-size: .8em; text-align: center; margin-bottom: .5em; }
+  .switch { display: flex; align-items: center; gap: .5em; color: var(--dim); }
+  /* Toggle switches instead of check boxes */
+  input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 3em; height: 1.75em; border-radius: 1em;
+    background: #3a4260; position: relative; cursor: pointer; flex: none; margin: 0; transition: background .2s; }
+  input[type=checkbox]::after { content: ''; position: absolute; top: .2em; left: .2em; width: 1.35em; height: 1.35em;
+    border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  input[type=checkbox]:checked { background: var(--gold); }
+  input[type=checkbox]:checked::after { transform: translateX(1.25em); }
+  #toast { position: fixed; left: 50%; bottom: 1.5em; transform: translateX(-50%); background: var(--gold); color: var(--bg);
+           padding: .6em 1.2em; border-radius: 20px; font-weight: 600; opacity: 0; transition: opacity .3s; z-index: 9; pointer-events: none; }
+  .note { color: var(--dim); font-size: .85em; margin: .5em 0 0; }
+</style>
+
+<header>
+  <div class="top">
+    <img src="/logo.png" alt="">
+    <h1>Memento Rebirth<small id="version"></small></h1>
+  </div>
+  <nav>
+    <button data-page="photos" data-t="navPhotos"></button><button data-page="add" data-t="navAdd"></button>
+    <button data-page="save" data-t="navSave"></button><button data-page="settings" data-t="navSettings"></button>
+  </nav>
+</header>
+
+<main>
+  <section class="page" data-page="photos" id="install" style="display:none">
+    <h2 data-t="installTitle"></h2>
+    <p id="installHow" style="margin:0 0 .7em"></p>
+    <div class="row"><button class="gold small" id="installAdd" onclick="addToHome()" data-t="installAdd" style="display:none"></button>
+      <button class="small" onclick="localStorage.installHidden = 1; paintInstall()" data-t="installHide"></button></div>
+  </section>
+  <section class="page" data-page="photos">
+    <h2 data-t="now"></h2>
+    <div id="now"><img id="nowImg" alt=""><div><div id="nowName"></div>
+      <div class="row" style="margin-top:.5em">
+        <button class="small" onclick="openViewer(photos.findIndex(p => p.n === state.current))" data-t="open"></button>
+        <button class="small" id="infoBtn" onclick="toggleInfo()"></button>
+      </div></div></div>
+  </section>
+
+  <section class="page" data-page="add">
+    <h2 data-t="addTitle"></h2>
+    <div class="row">
+      <label class="button gold"><span data-t="choose"></span><input id="files" type="file" accept="image/*" multiple hidden></label>
+      <label class="switch"><input type="checkbox" id="showFirst" checked> <span data-t="showFirst"></span></label>
+    </div>
+    <div id="progress"><div></div></div>
+    <p class="note" id="uploadNote" data-t="addNote"></p>
+  </section>
+
+  <section class="page" data-page="photos">
+    <h2 id="count"></h2>
+    <div class="row tabs">
+      <button data-f="all" class="on" data-t="all"></button><button data-f="own" data-t="own"></button><button data-f="hidden" data-t="skipped"></button>
+    </div>
+    <div id="grid"></div>
+  </section>
+
+  <section class="page" data-page="save">
+    <h2 data-t="saveTitle"></h2>
+    <p class="note" style="margin-top:0" data-t="saveNote"></p>
+    <div class="row" style="margin-top:.7em"><a class="button gold" href="/photos.zip" data-t="zip"></a>
+      <span class="note" id="zipSize" style="margin:0"></span></div>
+    <p class="note" data-t="zipNote"></p>
+  </section>
+
+  <section class="page" data-page="settings">
+    <h2 data-t="navSettings"></h2>
+    <label class="set"><span data-t="language"></span>
+      <select id="lang"><option value="en">English</option><option value="fr">Fran&ccedil;ais</option></select></label>
+    <label class="set"><span data-t="slide"></span><select id="slide"></select></label>
+    <label class="set"><span data-t="order"></span>
+      <select id="shuffle"><option value="1" data-t="random"></option><option value="0" data-t="byName"></option></select></label>
+    <label class="set"><span data-t="brightness"></span> <input type="range" id="brightnessOffset" min="-60" max="60" step="5"></label>
+    <label class="set"><span data-t="offWhen"></span>
+      <select id="offThreshold">
+        <option value="0" data-t="dark0"></option><option value="3" data-t="dark3"></option>
+        <option value="5" data-t="dark5"></option><option value="7" data-t="dark7"></option>
+      </select></label>
+    <label class="set"><span data-t="sleep"></span> <input type="checkbox" id="sleepOn"></label>
+    <label class="set" id="sleepHours"><span data-t="sleepFrom"></span>
+      <span><select id="sleepFrom"></select> <span data-t="to"></span> <select id="sleepTo"></select></span></label>
+    <p class="note" data-t="settingsNote"></p>
+  </section>
+
+  <section class="page" data-page="settings">
+    <h2 data-t="updates"></h2>
+    <div class="row"><span id="updateStatus" style="flex:1"></span>
+      <button class="small" onclick="post('/api/update').then(() => { toast(t('checking')); setTimeout(load, 8000); })" data-t="checkNow"></button></div>
+    <p class="note" data-t="updatesNote"></p>
+  </section>
+  <section class="page" data-page="settings" id="wifiBox">
+    <h2 data-t="wifiTitle"></h2>
+    <div class="row"><span id="wifiNow" style="flex:1"></span>
+      <button class="small" onclick="scanWifi()" data-t="wifiSearch"></button></div>
+    <div id="wifiList"></div>
+    <label class="set"><span data-t="hotspotPw"></span> <input type="checkbox" id="hotspotPw"></label>
+    <p class="note" id="wifiMsg"></p>
+  </section>
+
+  <section class="page" data-page="settings">
+    <h2 data-t="storageTitle"></h2>
+    <div id="storageInfo"></div>
+    <label class="set" id="saveToRow"><span data-t="saveTo"></span>
+      <select id="saveTo"><option value="frame" data-t="onFrame"></option><option value="usb" data-t="onUsb"></option></select></label>
+    <label class="set" id="usbFullRow"><span data-t="usbWhenFull"></span> <input type="checkbox" id="usbWhenFull"></label>
+    <div class="row" id="usbActions" style="margin-top:.6em">
+      <button class="small" onclick="storageJob('copy')" data-t="copyUsb"></button>
+      <button class="small" onclick="storageJob('move')" data-t="moveUsb"></button>
+    </div>
+    <p class="note" id="storageMsg"></p>
+    <div class="row" style="margin-top:.8em"><button class="small danger" onclick="deleteAll()" data-t="deleteAll"></button></div>
+  </section>
+
+  <section class="page" data-page="settings">
+    <h2 data-t="statusTitle"></h2>
+    <div id="statusInfo" class="note" style="margin:0"></div>
+  </section>
+
+  <section class="page" data-page="settings">
+    <h2 data-t="accessTitle"></h2>
+    <label class="set"><span data-t="requireCode"></span> <input type="checkbox" id="requireCode"></label>
+    <p class="note" id="codeNote"></p>
+  </section>
+</main>
+
+<div id="viewer">
+  <button class="x" onclick="closeViewer()" data-t-aria="close">&#10005;</button>
+  <div class="pic" id="pic"><img id="big" alt=""></div>
+  <div class="bar">
+    <div class="name" id="bigName"></div>
+    <div class="row" style="justify-content:center">
+      <button class="arrow" onclick="move(-1)" data-t-aria="previous">&#8249;</button>
+      <button class="gold" onclick="showOnFrame()" data-t="showOnFrame"></button>
+      <button class="arrow" onclick="move(1)" data-t-aria="next">&#8250;</button>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:.5em">
+      <button id="rotBtn" onclick="rotate()" data-t="rotate"></button>
+      <a class="button" id="dlBtn" download data-t="download"></a>
+      <button id="hideBtn" onclick="toggleHide()"></button>
+      <button id="delBtn" class="danger" onclick="$('confirm').classList.add('open')" data-t="delete"></button>
+    </div>
+    <label class="switch" style="justify-content:center;margin-top:.6em">
+      <input type="checkbox" id="follow"> <span data-t="follow"></span></label>
+  </div>
+</div>
+<div id="confirm">
+  <div class="box">
+    <h2 data-t="delTitle"></h2>
+    <p class="note" id="confirmName"></p>
+    <p data-t="delNote"></p>
+    <div class="row" style="justify-content:flex-end">
+      <button onclick="$('confirm').classList.remove('open')" data-t="cancel"></button>
+      <button class="danger" onclick="del()" data-t="delete"></button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+// Every text on the page, in each language. The frame's own screen uses res/values*/strings.xml.
+const T = {
+  en: {
+    navPhotos: 'Photos', navAdd: 'Add', navSave: 'Save', navSettings: 'Settings',
+    now: 'Now on the frame', open: 'Open', starting: 'Starting...',
+    installTitle: 'Put the frame on your home screen', installAdd: 'Add', installHide: 'Hide',
+    installAndroid: 'In your browser\'s menu (\u22ee at the top right in Chrome), choose "Add to Home screen". Next time, one tap opens the frame.',
+    installIos: 'Tap Share, then "Add to Home Screen". Next time, one tap opens the frame.',
+    infoShow: 'Show connection info', infoHide: 'Hide connection info ({0})',
+    addTitle: 'Add photos', choose: 'Choose photos', showFirst: 'Show the first one now',
+    addNote: 'Any photo can be skipped in the slideshow (it stays on the frame) or deleted.',
+    sending: 'Sending {0} of {1}...', added: '{0} photo(s) added.', uploadFailed: 'Upload failed: {0}',
+    all: 'All', own: 'Added here', skipped: 'Skipped',
+    count: '{0} photos', countOwn: ', {0} added here', countSkipped: ', {0} skipped',
+    saveTitle: 'Save the photos', saveNote: 'Open any photo and tap Download for the original, full quality file. Or get every photo on the frame at once:',
+    zip: 'Download all photos (ZIP)', zipSize: 'about {0} GB', zipNote: 'It can take a while over Wi-Fi; keep this page open until it is done.',
+    language: 'Language', slide: 'Each photo stays', order: 'Order', random: 'Random', byName: 'By file name',
+    brightness: 'Brightness', offWhen: 'Turn the screen off when the room is',
+    dark0: 'completely dark (2 min)', dark3: 'very dark', dark5: 'dim', dark7: 'quite dim', darkOld: 'as set before ({0})',
+    sleep: 'Sleep at night', sleepFrom: 'Screen off from', to: 'to',
+    settingsNote: "The frame uses this phone's time zone. Settings are saved as soon as you change them.",
+    updates: 'Updates', checkNow: 'Check now', checking: 'Checking GitHub...',
+    updatesNote: "The frame checks the project's GitHub page once a day and installs new versions by itself.",
+    seconds: '{0} seconds', minute: '1 minute', minutes: '{0} minutes', saved: 'Saved',
+    close: 'Close', previous: 'Previous', next: 'Next', showOnFrame: 'Show on frame', rotate: 'Rotate', rotated: 'Rotated',
+    download: 'Download', skip: 'Skip in slideshow', unskip: 'Back in slideshow', delete: 'Delete',
+    skippedName: '{0} (skipped in the slideshow)', skippedToast: 'Skipped in the slideshow (still on the frame)', backToast: 'Back in the slideshow',
+    follow: 'The frame follows my swipes', showing: 'Showing on the frame', deleted: 'Deleted',
+    wifiTitle: 'Wi-Fi', wifiSearch: 'Search', wifiOn: 'Connected to {0}', wifiNone: 'Not connected',
+    wifiHotspot: 'The frame is running its own hotspot (no Wi-Fi found).', wifiPass: 'Password for {0}', wifiJoin: 'Connect',
+    wifiJoining: 'The frame is moving to {0}. If it works, connect this phone to {0} and open http://memento-rebirth.local. If the password is wrong, the frame comes back to this network within a minute.',
+    wifiFailed: 'Could not connect to {0}: check the password. The frame stayed on its network.', wifiOk: 'Connected.',
+    storageTitle: 'Storage', frameSpace: 'Frame: {0} GB free of {1} GB', usbSpace: 'USB key {0}: {1} GB free of {2} GB, {3} photos',
+    usbReadOnly: ' (read only: the frame can show these photos but not write here)', noUsb: 'No USB key plugged in. Photos in a "Photos" folder on a USB key join the slideshow.',
+    saveTo: 'Save new photos on', onFrame: 'the frame', onUsb: 'the USB key',
+    copyUsb: 'Copy all photos to the USB key', moveUsb: 'Move all photos to the USB key',
+    moveConfirm: 'Move every photo from the frame to the USB key? Each photo is copied and checked, then removed from the frame. The USB key must stay plugged in for these photos to show.',
+    jobRunning: '{0}: {1} of {2} photos', jobCopy: 'Copying', jobMove: 'Moving', jobFailed: '{0} could not be copied',
+    jobSpace: 'Not enough space on the USB key.', jobDone: 'Done.',
+    statusTitle: 'Frame status', statusLine: 'Processor {0}% busy \u00b7 Memory: app {1} MB, {2} MB free \u00b7 {3} \u00b0C \u00b7 on for {4} h',
+    accessTitle: 'Access', requireCode: 'Require an access code',
+    hotspotPw: 'Password on the frame\'s own hotspot (shown on screen with a QR code)',
+    usbWhenFull: 'Use the USB key when the frame is full',
+    deleteAll: 'Delete all photos on the frame',
+    deleteAllAsk: 'This deletes all {0} photos stored on the frame, for good (photos on a USB key stay). Download them first if you want a copy. Type DELETE to confirm.',
+    deleteAllWord: 'DELETE', deletedAll: 'All photos on the frame were deleted.',
+    codeOn: 'Code {0}. It shows on the frame with the connection info; the QR code signs in directly.',
+    codeOff: 'Anyone on this Wi-Fi can open this page. Turn this on if guests use your Wi-Fi.',
+    delTitle: 'Delete this picture?', delNote: 'It is removed from the frame for good. Download it first if you want to keep a copy.', cancel: 'Cancel',
+  },
+  fr: {
+    navPhotos: 'Photos', navAdd: 'Ajouter', navSave: 'Sauvegarder', navSettings: 'R\u00e9glages',
+    now: 'Sur le cadre en ce moment', open: 'Ouvrir', starting: 'D\u00e9marrage...',
+    installTitle: 'Mettre le cadre sur l\u2019\u00e9cran d\u2019accueil', installAdd: 'Ajouter', installHide: 'Masquer',
+    installAndroid: 'Dans le menu du navigateur (\u22ee en haut \u00e0 droite dans Chrome), choisissez \u00ab Ajouter \u00e0 l\u2019\u00e9cran d\u2019accueil \u00bb. La prochaine fois, une touche ouvre le cadre.',
+    installIos: 'Touchez Partager, puis \u00ab Sur l\u2019\u00e9cran d\u2019accueil \u00bb. La prochaine fois, une touche ouvre le cadre.',
+    infoShow: 'Afficher la connexion', infoHide: 'Masquer la connexion ({0})',
+    addTitle: 'Ajouter des photos', choose: 'Choisir des photos', showFirst: 'Afficher la premi\u00e8re tout de suite',
+    addNote: 'Chaque photo peut \u00eatre retir\u00e9e du diaporama (elle reste sur le cadre) ou supprim\u00e9e.',
+    sending: 'Envoi {0} de {1}...', added: '{0} photo(s) ajout\u00e9e(s).', uploadFailed: '\u00c9chec de l\u2019envoi : {0}',
+    all: 'Toutes', own: 'Ajout\u00e9es ici', skipped: 'Retir\u00e9es',
+    count: '{0} photos', countOwn: ', {0} ajout\u00e9es ici', countSkipped: ', {0} retir\u00e9es',
+    saveTitle: 'Sauvegarder les photos', saveNote: 'Ouvrez une photo et touchez T\u00e9l\u00e9charger pour obtenir le fichier original, en pleine qualit\u00e9. Ou r\u00e9cup\u00e9rez toutes les photos du cadre d\u2019un coup :',
+    zip: 'T\u00e9l\u00e9charger toutes les photos (ZIP)', zipSize: 'environ {0} Go', zipNote: 'Cela peut prendre un moment par Wi-Fi; gardez cette page ouverte jusqu\u2019\u00e0 la fin.',
+    language: 'Langue', slide: 'Chaque photo reste', order: 'Ordre', random: 'Al\u00e9atoire', byName: 'Par nom de fichier',
+    brightness: 'Luminosit\u00e9', offWhen: '\u00c9teindre l\u2019\u00e9cran quand la pi\u00e8ce est',
+    dark0: 'compl\u00e8tement noire (2 min)', dark3: 'tr\u00e8s sombre', dark5: 'sombre', dark7: 'assez sombre', darkOld: 'comme avant ({0})',
+    sleep: 'Veille la nuit', sleepFrom: '\u00c9cran \u00e9teint de', to: '\u00e0',
+    settingsNote: 'Le cadre utilise le fuseau horaire de ce t\u00e9l\u00e9phone. Les r\u00e9glages sont enregistr\u00e9s d\u00e8s que vous les changez.',
+    updates: 'Mises \u00e0 jour', checkNow: 'V\u00e9rifier', checking: 'V\u00e9rification sur GitHub...',
+    updatesNote: 'Le cadre consulte la page GitHub du projet une fois par jour et installe lui-m\u00eame les nouvelles versions.',
+    seconds: '{0} secondes', minute: '1 minute', minutes: '{0} minutes', saved: 'Enregistr\u00e9',
+    close: 'Fermer', previous: 'Pr\u00e9c\u00e9dente', next: 'Suivante', showOnFrame: 'Afficher sur le cadre', rotate: 'Pivoter', rotated: 'Pivot\u00e9e',
+    download: 'T\u00e9l\u00e9charger', skip: 'Retirer du diaporama', unskip: 'Remettre dans le diaporama', delete: 'Supprimer',
+    skippedName: '{0} (retir\u00e9e du diaporama)', skippedToast: 'Retir\u00e9e du diaporama (toujours sur le cadre)', backToast: 'De retour dans le diaporama',
+    follow: 'Le cadre suit mes glissements', showing: 'Affich\u00e9e sur le cadre', deleted: 'Supprim\u00e9e',
+    wifiTitle: 'Wi-Fi', wifiSearch: 'Rechercher', wifiOn: 'Connect\u00e9 \u00e0 {0}', wifiNone: 'Pas connect\u00e9',
+    wifiHotspot: 'Le cadre diffuse son propre Wi-Fi (aucun r\u00e9seau trouv\u00e9).', wifiPass: 'Mot de passe pour {0}', wifiJoin: 'Connecter',
+    wifiJoining: 'Le cadre passe \u00e0 {0}. Si \u00e7a fonctionne, connectez ce t\u00e9l\u00e9phone \u00e0 {0} et ouvrez http://memento-rebirth.local. Si le mot de passe est erron\u00e9, le cadre revient sur ce r\u00e9seau en moins d\u2019une minute.',
+    wifiFailed: 'Connexion \u00e0 {0} impossible : v\u00e9rifiez le mot de passe. Le cadre est rest\u00e9 sur son r\u00e9seau.', wifiOk: 'Connect\u00e9.',
+    storageTitle: 'Stockage', frameSpace: 'Cadre : {0} Go libres sur {1} Go', usbSpace: 'Cl\u00e9 USB {0} : {1} Go libres sur {2} Go, {3} photos',
+    usbReadOnly: ' (lecture seule : le cadre affiche ces photos mais ne peut pas \u00e9crire ici)', noUsb: 'Aucune cl\u00e9 USB branch\u00e9e. Les photos d\u2019un dossier \u00ab Photos \u00bb sur une cl\u00e9 USB s\u2019ajoutent au diaporama.',
+    saveTo: 'Enregistrer les nouvelles photos sur', onFrame: 'le cadre', onUsb: 'la cl\u00e9 USB',
+    copyUsb: 'Copier toutes les photos sur la cl\u00e9 USB', moveUsb: 'D\u00e9placer toutes les photos sur la cl\u00e9 USB',
+    moveConfirm: 'D\u00e9placer toutes les photos du cadre vers la cl\u00e9 USB? Chaque photo est copi\u00e9e et v\u00e9rifi\u00e9e, puis retir\u00e9e du cadre. La cl\u00e9 doit rester branch\u00e9e pour que ces photos s\u2019affichent.',
+    jobRunning: '{0} : {1} sur {2} photos', jobCopy: 'Copie', jobMove: 'D\u00e9placement', jobFailed: '{0} n\u2019ont pas pu \u00eatre copi\u00e9es',
+    jobSpace: 'Pas assez d\u2019espace sur la cl\u00e9 USB.', jobDone: 'Termin\u00e9.',
+    statusTitle: '\u00c9tat du cadre', statusLine: 'Processeur occup\u00e9 \u00e0 {0} % \u00b7 M\u00e9moire : appli {1} Mo, {2} Mo libres \u00b7 {3} \u00b0C \u00b7 allum\u00e9 depuis {4} h',
+    accessTitle: 'Acc\u00e8s', requireCode: 'Exiger un code d\u2019acc\u00e8s',
+    hotspotPw: 'Mot de passe sur le Wi-Fi du cadre (affich\u00e9 \u00e0 l\u2019\u00e9cran avec un code QR)',
+    usbWhenFull: 'Utiliser la cl\u00e9 USB quand le cadre est plein',
+    deleteAll: 'Supprimer toutes les photos du cadre',
+    deleteAllAsk: 'Ceci supprime pour de bon les {0} photos enregistr\u00e9es sur le cadre (les photos d\u2019une cl\u00e9 USB restent). T\u00e9l\u00e9chargez-les d\u2019abord si vous voulez une copie. Tapez SUPPRIMER pour confirmer.',
+    deleteAllWord: 'SUPPRIMER', deletedAll: 'Toutes les photos du cadre ont \u00e9t\u00e9 supprim\u00e9es.',
+    codeOn: 'Code {0}. Il s\u2019affiche sur le cadre avec l\u2019info de connexion; le code QR connecte directement.',
+    codeOff: 'Toute personne sur ce Wi-Fi peut ouvrir cette page. Activez ceci si des invit\u00e9s utilisent votre Wi-Fi.',
+    delTitle: 'Supprimer cette photo?', delNote: 'Elle sera retir\u00e9e du cadre pour de bon. T\u00e9l\u00e9chargez-la d\u2019abord si vous voulez en garder une copie.', cancel: 'Annuler',
+  },
+};
+let lang = 'en';
+function t(key, ...a) { return (T[lang][key] || T.en[key] || key).replace(/\{(\d)\}/g, (_, i) => a[i]); }
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
+  document.querySelectorAll('[data-t-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.tAria)));
+  const sel = $('slide'), cur = sel.value;
+  sel.innerHTML = '';
+  for (const v of [5, 10, 15, 20, 25, 30, 60, 300, 900]) sel.add(new Option(v < 60 ? t('seconds', v) : v === 60 ? t('minute') : t('minutes', v / 60), v));
+  if (cur) sel.value = cur;
+  paintInfo();
+  paintInstall();
+}
+
+// Home screen shortcut: offered until it is used from there or hidden. The browser's own install
+// button (beforeinstallprompt) only comes on HTTPS, so the card mostly explains the menu.
+let installEvt;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; paintInstall(); });
+function paintInstall() {
+  const fromHome = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  $('install').style.display = fromHome || localStorage.installHidden ? 'none' : '';
+  $('installHow').textContent = t(/iPhone|iPad/.test(navigator.userAgent) ? 'installIos' : 'installAndroid');
+  $('installAdd').style.display = installEvt ? '' : 'none';
+}
+function addToHome() { installEvt.prompt(); installEvt = null; paintInstall(); }
+
+let state = {}, photos = [], filter = 'all', view = [], at = -1;
+const $ = id => document.getElementById(id);
+const enc = encodeURIComponent;
+
+// Menu: one page at a time, remembered in the address (#photos, #add, ...).
+function showPage(name) {
+  if (!document.querySelector('nav [data-page="' + name + '"]')) name = 'photos';
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.page === name));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.dataset.page === name));
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showPage(b.dataset.page));
+showPage(location.hash.slice(1));
+
+// Connection info on the frame: 10 s with a countdown here and on the frame; tap again to hide it.
+let infoLeft = 0;
+function paintInfo() { $('infoBtn').textContent = infoLeft > 0 ? t('infoHide', infoLeft) : t('infoShow'); }
+function toggleInfo() {
+  const on = infoLeft <= 0;
+  post('/api/info', { on: on ? 1 : 0 }).then(() => { infoLeft = on ? 10 : 0; paintInfo(); });
+}
+setInterval(() => { if (infoLeft > 0) { infoLeft--; paintInfo(); } }, 1000);
+
+// Photo URLs carry the file's time, so a rotated photo is fetched again.
+function src(path, p) { return path + enc(p.n) + '?t=' + (p.t || 0); }
+function rotate() {
+  const p = photos[at];
+  post('/api/rotate', { n: p.n, dir: 'right' }).then(() => { p.t = Date.now(); paint(); toast(t('rotated')); });
+}
+
+function toast(msg) {
+  $('toast').textContent = msg; $('toast').style.opacity = 1;
+  clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').style.opacity = 0, 2200);
+}
+function post(url, data) {
+  return fetch(url, { method: 'POST', body: new URLSearchParams(data || {}) }).then(r => {
+    if (!r.ok) return r.text().then(m => { toast(m); throw new Error(m); });
+    return r;
+  });
+}
+
+async function load() {
+  state = await (await fetch('/api/state', { cache: 'no-store' })).json();
+  if (!state.photos) { location.reload(); return; }
+  photos = state.photos;
+  if (state.settings.lang !== lang) { lang = state.settings.lang in T ? state.settings.lang : 'en'; applyLang(); }
+  $('version').textContent = 'version ' + state.version;
+  infoLeft = state.info; paintInfo();
+  $('updateStatus').textContent = state.update.status;
+  $('zipSize').textContent = t('zipSize', (state.bytes / 1e9).toFixed(1));
+  $('nowName').textContent = state.current || t('starting');
+  if (state.current) $('nowImg').src = '/thumb/' + enc(state.current);
+  for (const [k, v] of Object.entries(state.settings)) {
+    const el = $(k);
+    if (!el) continue;
+    if (el.type === 'checkbox') el.checked = v; else el.value = typeof v === 'boolean' ? (v ? 1 : 0) : v;
+  }
+  paintSleep();
+  paintSystem();
+  if (![...$('slide').options].some(o => o.value == state.settings.slide))
+    $('slide').add(new Option(t('seconds', state.settings.slide), state.settings.slide), 0), $('slide').value = state.settings.slide;
+  if (![...$('offThreshold').options].some(o => o.value == state.settings.offThreshold))
+    $('offThreshold').add(new Option(t('darkOld', state.settings.offThreshold), state.settings.offThreshold)),
+    $('offThreshold').value = state.settings.offThreshold;
+  render();
+}
+
+function render() {
+  view = photos.filter(p => filter === 'all' || (filter === 'own' ? p.own : p.hidden));
+  const own = photos.filter(p => p.own).length, hid = photos.filter(p => p.hidden).length;
+  $('count').textContent = t('count', photos.length) + (own ? t('countOwn', own) : '') + (hid ? t('countSkipped', hid) : '');
+  const g = $('grid'); g.innerHTML = '';
+  view.forEach(p => {
+    const img = new Image();
+    img.loading = 'lazy'; img.alt = p.n; img.src = src('/thumb/', p);
+    if (p.hidden) img.className = 'hid';
+    if (p.n === state.current) img.classList.add('cur');
+    img.onclick = () => openViewer(photos.indexOf(p));
+    g.appendChild(img);
+  });
+}
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  filter = b.dataset.f; render();
+});
+
+// Viewer: swipe left and right; with "follows", every swipe changes the frame too.
+function openViewer(i) { if (i < 0) return; at = i; $('viewer').classList.add('open'); paint(); }
+function closeViewer() { $('viewer').classList.remove('open'); load(); }
+function paint() {
+  const p = photos[at];
+  // The thumbnail (already loaded by the grid) at once, then the phone-sized copy when it arrives.
+  $('big').src = src('/thumb/', p);
+  const full = new Image();
+  full.onload = () => { if (photos[at] === p) $('big').src = full.src; };
+  full.src = src('/view/', p);
+  $('bigName').textContent = p.hidden ? t('skippedName', p.n) : p.n;
+  $('dlBtn').href = '/photo/' + enc(p.n) + '?dl=1';
+  $('hideBtn').textContent = p.hidden ? t('unskip') : t('skip');
+  $('confirmName').textContent = p.n;
+
+  $('rotBtn').style.display = /\.jpe?g$/i.test(p.n) ? '' : 'none';
+  new Image().src = src('/view/', photos[(at + 1) % photos.length]);  // preload the next one
+}
+function move(d) {
+  at = (at + d + photos.length) % photos.length; paint();
+  if ($('follow').checked) showOnFrame(true);
+}
+function showOnFrame(quiet) {
+  post('/api/show', { n: photos[at].n }).then(() => { state.current = photos[at].n; if (!quiet) toast(t('showing')); });
+}
+function toggleHide() {
+  const p = photos[at];
+  post('/api/hide', { n: p.n, on: p.hidden ? 0 : 1 }).then(() => { p.hidden = !p.hidden; paint(); toast(p.hidden ? t('skippedToast') : t('backToast')); });
+}
+function del() {
+  const p = photos[at];
+  $('confirm').classList.remove('open');
+  post('/api/delete', { n: p.n }).then(() => { photos.splice(at, 1); toast(t('deleted')); if (!photos.length) return closeViewer(); at %= photos.length; paint(); });
+}
+let x0 = null;
+$('pic').addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
+$('pic').addEventListener('touchmove', e => { if (x0 !== null) $('big').style.transform = 'translateX(' + (e.touches[0].clientX - x0) + 'px)'; }, { passive: true });
+$('pic').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - x0; x0 = null; $('big').style.transform = '';
+  if (Math.abs(dx) > 50) move(dx < 0 ? 1 : -1);
+});
+document.addEventListener('keydown', e => {
+  if (!$('viewer').classList.contains('open')) return;
+  if ($('confirm').classList.contains('open')) { if (e.key === 'Escape') $('confirm').classList.remove('open'); return; }
+  if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); else if (e.key === 'Escape') closeViewer();
+});
+
+// Uploads: one request per photo, so each one shows its progress.
+$('files').onchange = async () => {
+  const files = [...$('files').files]; if (!files.length) return;
+  const bar = $('progress'); bar.style.display = 'block';
+  for (let i = 0; i < files.length; i++) {
+    $('uploadNote').textContent = t('sending', i + 1, files.length);
+    await new Promise((ok, fail) => {
+      const fd = new FormData(); fd.append('photo', files[i], files[i].name);
+      const x = new XMLHttpRequest();
+      x.open('POST', '/api/upload?show=' + (i === 0 && $('showFirst').checked ? 1 : 0));
+      x.upload.onprogress = e => bar.firstChild.style.width = ((i + e.loaded / e.total) / files.length * 100) + '%';
+      x.onload = () => x.status === 200 ? ok() : (toast(x.responseText), ok());
+      x.onerror = fail; x.send(fd);
+    }).catch(() => toast(t('uploadFailed', files[i].name)));
+  }
+  bar.style.display = 'none'; bar.firstChild.style.width = 0; $('files').value = '';
+  $('uploadNote').textContent = t('added', files.length);
+  load();
+};
+
+// Wi-Fi: current network, search, move the frame to another network.
+const bars = l => '\u2582\u2584\u2586\u2588'.slice(0, Math.max(1, l));
+let wifiState = {}, joiningSsid = '';
+async function loadWifi() {
+  wifiState = await (await fetch('/api/wifi', { cache: 'no-store' })).json();
+  $('wifiNow').textContent = wifiState.hotspot ? t('wifiHotspot') : wifiState.ssid ? t('wifiOn', wifiState.ssid) + ' ' + bars(wifiState.level) : t('wifiNone');
+  if (joiningSsid && wifiState.result) { $('wifiMsg').textContent = wifiState.result === 'ok' ? t('wifiOk') : t('wifiFailed', joiningSsid); joiningSsid = ''; }
+  const list = $('wifiList'); list.innerHTML = '';
+  wifiState.networks.forEach(n => {
+    const row = document.createElement('div'); row.className = 'set';
+    const b = document.createElement('button'); b.className = 'small';
+    b.textContent = n.ssid + ' ' + bars(n.level) + (n.secure ? ' \ud83d\udd12' : '');
+    b.onclick = () => askPassword(row, n);
+    row.appendChild(b); list.appendChild(row);
+  });
+}
+function askPassword(row, n) {
+  if (row.querySelector('input')) return;
+  const box = document.createElement('div'); box.className = 'row'; box.style.marginTop = '.5em';
+  const pw = document.createElement('input'); pw.type = 'password'; pw.autocomplete = 'off';
+  pw.setAttribute('aria-label', t('wifiPass', n.ssid)); pw.placeholder = t('wifiPass', n.ssid);
+  pw.style.cssText = 'font:inherit;padding:.5em;border-radius:8px;border:0;background:#2c3550;color:var(--text);flex:1';
+  if (!n.secure) pw.style.display = 'none';
+  const go = document.createElement('button'); go.className = 'gold small'; go.textContent = t('wifiJoin');
+  go.onclick = () => post('/api/wifi/join', { ssid: n.ssid, password: pw.value }).then(() => {
+    joiningSsid = n.ssid; $('wifiMsg').textContent = t('wifiJoining', n.ssid); box.remove();
+    const poll = setInterval(() => loadWifi().then(() => { if (!joiningSsid) clearInterval(poll); }).catch(() => clearInterval(poll)), 5000);
+  });
+  box.append(pw, go); row.appendChild(box); pw.focus();
+}
+function scanWifi() { post('/api/wifi/scan').then(() => setTimeout(loadWifi, 4000)); }
+
+// Storage, frame status and access code: refreshed with the rest of the state.
+const gb = b => (b / 1e9).toFixed(1);
+function paintSystem() {
+  const st = state.storage, box = $('storageInfo'); box.innerHTML = '';
+  const line = txt => { const p = document.createElement('p'); p.className = 'note'; p.style.margin = '0 0 .4em'; p.textContent = txt; box.appendChild(p); };
+  line(t('frameSpace', gb(st.free), gb(st.total)));
+  st.usb.forEach(k => line(t('usbSpace', k.name, gb(k.free), gb(k.total), k.photos) + (k.writable ? '' : t('usbReadOnly'))));
+  if (!st.usb.length) line(t('noUsb'));
+  const canWrite = st.usb.some(k => k.writable);
+  $('saveToRow').style.display = $('usbActions').style.display = canWrite ? '' : 'none';
+  $('storageMsg').textContent = st.job ? t('jobRunning', t(st.job === 'move' ? 'jobMove' : 'jobCopy'), st.done, st.jobTotal)
+    : st.error === 'space' ? t('jobSpace') : st.failed ? t('jobFailed', st.failed) : '';
+  const s = state.status;
+  $('statusInfo').textContent = t('statusLine', s.cpu < 0 ? '\u2026' : s.cpu, s.appMb, s.freeMb, s.tempC, s.uptimeH);
+  $('hotspotPw').checked = !state.settings.hotspotOpen;
+  $('usbFullRow').style.display = st.usb.length ? '' : 'none';
+  $('codeNote').textContent = state.settings.requireCode ? t('codeOn', state.settings.code) : t('codeOff');
+}
+function deleteAll() {
+  const onFrame = photos.filter(p => !p.n.startsWith('usb/')).length;
+  const typed = prompt(t('deleteAllAsk', onFrame));
+  if (!typed || typed.trim().toUpperCase() !== t('deleteAllWord')) return;
+  post('/api/deleteAll', { confirm: 'all' }).then(() => { toast(t('deletedAll')); load(); });
+}
+// "Password on the hotspot" is the opposite of the stored hotspotOpen setting.
+$('hotspotPw').onchange = () => post('/api/settings', { hotspotOpen: $('hotspotPw').checked ? 0 : 1 }).then(() => toast(t('saved')));
+function storageJob(action) {
+  if (action === 'move' && !confirm(t('moveConfirm'))) return;
+  post('/api/storage', { action }).then(() => toast(t(action === 'move' ? 'jobMove' : 'jobCopy')));
+}
+
+// Sleep hours only show while "Sleep at night" is on.
+function paintSleep() { $('sleepHours').style.display = $('sleepOn').checked ? '' : 'none'; }
+$('sleepOn').addEventListener('change', paintSleep);
+
+// Settings: saved on every change. The language changes the page and the frame's screen.
+for (let h = 0; h < 24; h++) for (const s of ['sleepFrom', 'sleepTo']) $(s).add(new Option(h + ':00', h));
+for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo', 'requireCode', 'saveTo', 'usbWhenFull'])
+  $(id).onchange = () => post('/api/settings', { [id]: $(id).type === 'checkbox' ? ($(id).checked ? 1 : 0) : $(id).value }).then(() => {
+    if (id === 'lang') { lang = $(id).value; applyLang(); load(); }
+    if (id === 'requireCode') load();
+    toast(t('saved'));
+  });
+
+applyLang();
+loadWifi().catch(() => {});
+setInterval(() => {  // Settings page: refresh storage, copy progress and frame status only
+  if (location.hash !== '#settings') return;
+  fetch('/api/state', { cache: 'no-store' }).then(r => r.json()).then(st => { state.storage = st.storage; state.status = st.status; paintSystem(); }).catch(() => {});
+}, 10000);
+post('/api/timezone', { id: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => {});
+load();
+setInterval(() => { if (!$('viewer').classList.contains('open')) fetch('/api/state', { cache: 'no-store' }).then(r => r.json()).then(s => {
+  if (s.current !== state.current) { state.current = s.current; $('nowName').textContent = s.current; $('nowImg').src = '/thumb/' + enc(s.current);
+    document.querySelectorAll('#grid img').forEach(i => i.classList.toggle('cur', i.alt === s.current)); }
+}); }, 15000);
+</script>

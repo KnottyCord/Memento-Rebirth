@@ -1,6 +1,11 @@
 # Private ADB keys: never commit these. Public keys (*.pub, adb_keys_frame) are fine.
 adbkey
 *.pem
+# ...except the public root certificates the updater needs (no private key in it)
+!app/src/main/res/raw/github_roots.pem
+# App signing keys
+*.jks
+*.keystore
 
 # Backups and Memento firmware (yours to keep, not ours to redistribute)
 memento_backup/

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="by_author">par Shawn Mercier</string>
+    <string name="version">version %1$s</string>
+    <string name="connecting">Connexion au Wi-Fi...</string>
+    <string name="joined">Connecté à %1$s! Scannez ce code avec votre téléphone pour ouvrir le cadre.</string>
+    <string name="open_on_phone">Scannez ce code avec un téléphone branché au même Wi-Fi, ou ouvrez</string>
+    <string name="access_code">Code d’accès %1$s</string>
+    <string name="hotspot">Pas de Wi-Fi. Scannez ce code pour rejoindre le Wi-Fi du cadre %1$s (mot de passe %2$s),</string>
+    <string name="hotspot_open">Pas de Wi-Fi. Scannez ce code pour rejoindre le Wi-Fi du cadre %1$s,</string>
+    <string name="then_open">puis ouvrez %1$s pour choisir un réseau.</string>
+    <plurals name="photos_in">
+        <item quantity="one">Photos dans %d seconde</item>
+        <item quantity="other">Photos dans %d secondes</item>
+    </plurals>
+    <string name="wifi_from_usb">Wi-Fi configuré depuis la clé USB : %1$s</string>
+    <string name="err_code_needed">Code d’accès requis</string>
+    <string name="err_locked">Trop de codes erronés, réessayez dans 10 minutes</string>
+    <string name="err_rotate_jpeg">Seules les photos JPEG peuvent être pivotées</string>
+    <string name="err_no_photo">Aucune photo</string>
+    <string name="err_not_photo">Ce n’est pas une photo : %1$s</string>
+    <string name="err_not_found">Introuvable</string>
+    <string name="err_no_usb">Aucune clé USB où le cadre peut écrire, ou une copie est déjà en cours</string>
+    <string name="upd_not_checked">Pas encore vérifié</string>
+    <string name="upd_checking">Vérification...</string>
+    <string name="upd_up_to_date">À jour</string>
+    <string name="upd_no_release">À jour (aucune version publiée sur GitHub)</string>
+    <string name="upd_no_apk">La version %1$s n’a pas encore d’APK avec SHA-256</string>
+    <string name="upd_ready">Version %1$s téléchargée, en attente d’installation</string>
+    <string name="upd_downloading">Téléchargement de la version %1$s...</string>
+    <string name="upd_bad_sha">La version %1$s a échoué la vérification SHA-256; nouvel essai demain</string>
+    <string name="upd_failed">Vérification impossible : %1$s</string>
+</resources>

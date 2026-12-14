@@ -1,61 +1,455 @@
 package org.mementorebirth.frame;
 
-import android.net.Uri;
-import android.text.TextUtils;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.util.Log;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.PipedInputStream;
+import java.io.PipedOutputStream;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TimeZone;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import fi.iki.elonen.NanoHTTPD;
 
-/** LAN web page: frame IP and the photo list. Read-only for now; uploads come in version 2. */
+/**
+ * The web page on the LAN. Every request needs the access code shown on the frame
+ * (from the QR code or typed once, then kept in a cookie).
+ */
 final class WebServer extends NanoHTTPD {
+    private final MainActivity app;
+    private final File thumbs;
 
-    WebServer(int port) {
+    WebServer(int port, MainActivity app) {
         super(port);
+        this.app = app;
+        thumbs = new File(app.getCacheDir(), "thumbs");
+        thumbs.mkdirs();
     }
 
     @Override
-    public Response serve(IHTTPSession session) {
-        String uri = session.getUri();
-        if (uri.startsWith("/photos/")) return photo(uri.substring("/photos/".length()));
-        if (!uri.equals("/")) return notFound();
-
-        String ip = MainActivity.ipAddress();
-        List<File> photos = Photos.list();
-        StringBuilder h = new StringBuilder()
-                .append("<!doctype html><meta charset=utf-8>")
-                .append("<meta name=viewport content='width=device-width,initial-scale=1'>")
-                .append("<title>Memento Rebirth</title>")
-                .append("<style>body{font-family:sans-serif;max-width:40em;margin:2em auto;padding:0 1em}")
-                .append("li{margin:.3em 0}</style>")
-                .append("<h1>Memento Rebirth</h1>")
-                .append("<p>Frame IP: <b>").append(ip == null ? "no network" : ip).append("</b></p>")
-                .append("<h2>").append(photos.size()).append(" photos in ")
-                .append(TextUtils.htmlEncode(Photos.DIR.getPath())).append("</h2><ol>");
-        for (File f : photos) {
-            h.append("<li><a href='/photos/").append(Uri.encode(f.getName())).append("'>")
-                    .append(TextUtils.htmlEncode(f.getName())).append("</a> (")
-                    .append(f.length() / 1024).append(" KB)");
-        }
-        h.append("</ol>");
-        return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", h.toString());
-    }
-
-    private Response photo(String name) {
-        File f = Photos.find(name);
-        if (f == null) return notFound();
+    public Response serve(IHTTPSession s) {
         try {
-            return newFixedLengthResponse(Response.Status.OK, getMimeTypeForFile(f.getName()),
-                    new FileInputStream(f), f.length());
-        } catch (FileNotFoundException e) {
-            return notFound();
+            return route(s);
+        } catch (Exception e) {
+            Log.w(MainActivity.TAG, "web " + s.getUri(), e);
+            return text(Response.Status.INTERNAL_ERROR, "Error: " + e.getMessage());
         }
     }
 
-    private static Response notFound() {
-        return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "Not found");
+    private Response route(IHTTPSession s) throws Exception {
+        String uri = s.getUri();
+        Map<String, String> files = new HashMap<>();
+        if (s.getMethod() == Method.POST) s.parseBody(files);
+        Map<String, String> q = s.getParms();
+        // On the frame's own hotspot (only there is it 192.168.43.1, and only there does CaptiveDns
+        // send other names here): a phone checking for internet is sent to the Wi-Fi setup page.
+        String host = s.getHeaders().get("host");
+        boolean onHotspot = host != null && host.startsWith(Wifi.AP_IP);
+        if (host != null && !onHotspot && !host.startsWith(MainActivity.HOST) && !host.matches("[0-9.:]+|localhost.*")) {
+            Log.i(MainActivity.TAG, "hotspot: " + host + uri + " sent to the setup page");
+            Response r = newFixedLengthResponse(Response.Status.FOUND, MIME_PLAINTEXT, "");
+            r.addHeader("Location", "http://" + Wifi.AP_IP + "/");
+            return r;
+        }
+        if (onHotspot && uri.equals("/") && !q.containsKey("full")) return setup();
+        if (uri.equals("/manifest.json")) return asset(app.getAssets().open("manifest.json"), "application/manifest+json");
+        if (uri.equals("/logo.png")) return asset(app.getResources().openRawResource(R.drawable.logo), "image/png");
+
+        // The access code is optional (Settings); off, the home Wi-Fi password is the protection.
+        String code = app.config.code();
+        if (uri.equals("/") && q.containsKey("k") && (!app.config.requireCode() || code.equals(q.get("k")))) {
+            // from the QR code: remember the code and clean the URL
+            Response r = newFixedLengthResponse(Response.Status.REDIRECT_SEE_OTHER, MIME_PLAINTEXT, "");
+            r.addHeader("Location", "/");
+            if (app.config.requireCode()) r.addHeader("Set-Cookie", "k=" + code + "; Max-Age=315360000; Path=/");
+            return r;
+        }
+        if (app.config.requireCode() && !(onHotspot && uri.startsWith("/api/wifi"))) {  // the hotspot has its own password
+            String given = q.containsKey("k") ? q.get("k") : s.getCookies().read("k");
+            if (given != null) {  // while locked, even the right code is refused
+                if (locked()) return text(Response.Status.FORBIDDEN, app.str(R.string.err_locked));
+                if (!code.equals(given)) wrongCode();
+            }
+            if (!code.equals(s.getCookies().read("k"))) {
+                if (uri.equals("/")) return login();
+                return text(Response.Status.UNAUTHORIZED, app.str(R.string.err_code_needed));
+            }
+        }
+
+        if (uri.equals("/")) return asset(app.getAssets().open("index.html"), "text/html; charset=utf-8");
+        if (uri.startsWith("/photo/")) return photo(uri.substring(7), "1".equals(q.get("dl")));
+        if (uri.equals("/photos.zip")) return zipAll();
+        if (uri.startsWith("/thumb/")) return thumb(uri.substring(7), THUMB);
+        if (uri.startsWith("/view/")) return thumb(uri.substring(6), VIEW);
+        if (uri.equals("/api/state")) return json(state());
+        if (uri.equals("/api/wifi")) return json(wifi());
+        if (s.getMethod() != Method.POST) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
+
+        String name = q.get("n");
+        File f = name == null ? null : Photos.find(name);
+        switch (uri) {
+            case "/api/upload": return upload(files.get("photo"), q.get("photo"), "1".equals(q.get("show")));
+            case "/api/show":
+                if (f == null) break;
+                app.showNow(f);
+                return ok();
+            case "/api/hide":
+                if (f == null) break;
+                Set<String> hidden = app.config.hidden();
+                if ("1".equals(q.get("on"))) hidden.add(name); else hidden.remove(name);
+                app.config.edit().putStringSet("hidden", hidden).apply();
+                return ok();
+            case "/api/rotate":
+                if (f == null) break;
+                if (!name.toLowerCase(java.util.Locale.US).matches(".*\\.jpe?g$")) {
+                    return text(Response.Status.BAD_REQUEST, app.str(R.string.err_rotate_jpeg));
+                }
+                Photos.rotate(f, !"left".equals(q.get("dir")));
+                forgetPreviews(name);
+                Storage.deleteStockExtras(f);  // the stock thumbnail would still show it the old way
+                if (name.equals(app.current())) app.showNow(f);
+                return ok();
+            case "/api/delete":
+                return delete(f);
+            case "/api/deleteAll":  // giving the frame away: every photo stored on the frame
+                if (!"all".equals(q.get("confirm"))) break;
+                for (File p : Photos.listDir(Photos.DIR)) delete(p);
+                return ok();
+            case "/api/settings":
+                return settings(q);
+            case "/api/wifi/scan":
+                app.wifi.scan();
+                return ok();
+            case "/api/wifi/join":
+                String ssid = q.get("ssid");
+                if (ssid == null || ssid.isEmpty()) break;
+                app.wifi.join(ssid, q.containsKey("password") ? q.get("password") : "");
+                return ok();
+            case "/api/storage":
+                if (!Storage.start(app.config, "move".equals(q.get("action")))) {
+                    return text(Response.Status.CONFLICT, app.str(R.string.err_no_usb));
+                }
+                return ok();
+            case "/api/update":
+                app.updater.checkSoon();
+                return ok();
+            case "/api/info":
+                if ("0".equals(q.get("on"))) app.hideInfo(); else app.showInfo();
+                return ok();
+            case "/api/timezone":
+                String tz = q.get("id");
+                for (String id : TimeZone.getAvailableIDs()) if (id.equals(tz)) app.setTimeZone(tz);
+                return ok();
+        }
+        return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
+    }
+
+    // ponytail: one shared counter, not per client; enough for a home network.
+    private long wrongSince;
+    private int wrong;
+
+    /** True after 10 wrong access codes, until 10 minutes after the first of them. */
+    private synchronized boolean locked() {
+        if (System.currentTimeMillis() - wrongSince > 600000) wrong = 0;
+        return wrong >= 10;
+    }
+
+    private synchronized void wrongCode() {
+        if (wrong == 0) wrongSince = System.currentTimeMillis();
+        wrong++;
+    }
+
+    /** The code entry page, in the frame's language. */
+    private Response login() throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        copy(app.getAssets().open("login.html"), b);
+        String html = b.toString("UTF-8").replace("__LANG__", app.config.lang());
+        return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html);
+    }
+
+    /** Only the Wi-Fi choice; once the frame is on the home network, the phone is sent to the full page there. */
+    private Response setup() throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        copy(app.getAssets().open("setup.html"), b);
+        String html = b.toString("UTF-8").replace("__LANG__", app.config.lang())
+                .replace("__HOME__", "http://" + Mdns.NAME + MainActivity.port()).replace("__PORT__", MainActivity.port());
+        return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html);
+    }
+
+    private JSONObject state() throws JSONException {
+        Config c = app.config;
+        Set<String> hidden = c.hidden(), own = c.uploaded();
+        JSONArray photos = new JSONArray();
+        long bytes = 0;
+        for (File f : Photos.list()) {
+            String n = Photos.id(f);
+            bytes += f.length();
+            photos.put(new JSONObject().put("n", n).put("own", own.contains(n)).put("hidden", hidden.contains(n))
+                    .put("t", f.lastModified() / 1000));  // changes when the file does: fresh thumbnails
+        }
+        return new JSONObject()
+                .put("version", app.versionName())
+                .put("current", app.current())
+                .put("info", app.infoSeconds())
+                .put("bytes", bytes)
+                .put("update", new JSONObject().put("latest", app.updater.latest).put("status", app.updater.status()))
+                .put("photos", photos)
+                .put("settings", new JSONObject()
+                        .put("lang", c.lang())
+                        .put("slide", c.slideSeconds()).put("shuffle", c.shuffle())
+                        .put("brightnessOffset", c.brightnessOffset()).put("offThreshold", c.offThreshold())
+                        .put("sleepOn", c.sleepOn()).put("sleepFrom", c.sleepFrom()).put("sleepTo", c.sleepTo())
+                        .put("requireCode", c.requireCode()).put("code", c.code()).put("saveTo", c.saveTo())
+                        .put("hotspotOpen", c.hotspotOpen()).put("usbWhenFull", c.usbWhenFull()))
+                .put("storage", storage())
+                .put("status", status());
+    }
+
+    private JSONObject wifi() throws JSONException {
+        JSONArray nets = new JSONArray();
+        for (android.net.wifi.ScanResult r : app.wifi.networks()) {
+            nets.put(new JSONObject().put("ssid", r.SSID).put("ip", app.config.lastIp(r.SSID))
+                    .put("level", android.net.wifi.WifiManager.calculateSignalLevel(r.level, 5)).put("secure", Wifi.secure(r)));
+        }
+        String ssid = app.wifi.ssid();
+        return new JSONObject().put("ssid", ssid == null ? "" : ssid).put("level", app.wifi.level())
+                .put("hotspot", app.wifi.hotspotOn()).put("result", app.wifi.joinResult).put("networks", nets);
+    }
+
+    private static JSONObject storage() throws JSONException {
+        JSONArray keys = new JSONArray();
+        for (File k : Photos.usbKeys()) {
+            keys.put(new JSONObject().put("name", k.getName()).put("free", Storage.free(k)).put("total", Storage.total(k))
+                    .put("writable", Storage.writable(k)).put("photos", Photos.listDir(new File(k, "Photos")).size()));
+        }
+        File sd = Photos.DIR.getParentFile();
+        return new JSONObject().put("free", Storage.free(sd)).put("total", Storage.total(sd)).put("usb", keys)
+                .put("job", Storage.job).put("done", Storage.jobDone).put("jobTotal", Storage.jobTotal)
+                .put("failed", Storage.jobFailed).put("error", Storage.jobError);
+    }
+
+    // CPU use between two page refreshes, from /proc/stat (all cores together).
+    private long lastIdle, lastTotal;
+
+    private synchronized JSONObject status() throws JSONException {
+        int cpu = -1;
+        try {
+            String[] p = readLine("/proc/stat").trim().split("\\s+");
+            long idle = Long.parseLong(p[4]) + Long.parseLong(p[5]), total = 0;
+            for (int i = 1; i < p.length; i++) total += Long.parseLong(p[i]);
+            if (lastTotal > 0 && total > lastTotal) cpu = (int) (100 - 100 * (idle - lastIdle) / (total - lastTotal));
+            lastIdle = idle;
+            lastTotal = total;
+        } catch (Exception ignored) {
+            // unknown
+        }
+        android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
+        ((android.app.ActivityManager) app.getSystemService(android.content.Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
+        int temp = -1;
+        try {
+            temp = Integer.parseInt(readLine("/sys/class/thermal/thermal_zone0/temp").trim());
+            if (temp > 1000) temp /= 1000;  // some kernels report millidegrees
+        } catch (Exception ignored) {
+            // no sensor
+        }
+        return new JSONObject().put("cpu", cpu).put("appMb", android.os.Debug.getPss() / 1024)
+                .put("freeMb", m.availMem / (1024 * 1024)).put("tempC", temp)
+                .put("uptimeH", android.os.SystemClock.elapsedRealtime() / 3600000);
+    }
+
+    private static String readLine(String path) throws IOException {
+        java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(path));
+        try {
+            return r.readLine();
+        } finally {
+            r.close();
+        }
+    }
+
+    private Response settings(Map<String, String> q) {
+        SharedPreferences.Editor e = app.config.edit();
+        putInt(e, q, "slide", 5, 86400);
+        putInt(e, q, "brightnessOffset", -100, 100);
+        putInt(e, q, "offThreshold", 0, 10);
+        putInt(e, q, "sleepFrom", 0, 23);
+        putInt(e, q, "sleepTo", 0, 23);
+        if ("en".equals(q.get("lang")) || "fr".equals(q.get("lang"))) e.putString("lang", q.get("lang"));
+        if (q.containsKey("shuffle")) e.putBoolean("shuffle", "1".equals(q.get("shuffle")));
+        if (q.containsKey("sleepOn")) e.putBoolean("sleepOn", "1".equals(q.get("sleepOn")));
+        if (q.containsKey("hotspotOpen")) e.putBoolean("hotspotOpen", "1".equals(q.get("hotspotOpen")));
+        if (q.containsKey("usbWhenFull")) e.putBoolean("usbWhenFull", "1".equals(q.get("usbWhenFull")));
+        if (q.containsKey("requireCode")) e.putBoolean("requireCode", "1".equals(q.get("requireCode")));
+        if ("usb".equals(q.get("saveTo")) || "frame".equals(q.get("saveTo"))) e.putString("saveTo", q.get("saveTo"));
+        e.apply();
+        return ok();
+    }
+
+    private static void putInt(SharedPreferences.Editor e, Map<String, String> q, String key, int min, int max) {
+        try {
+            if (q.containsKey(key)) e.putInt(key, Math.max(min, Math.min(max, Integer.parseInt(q.get(key).trim()))));
+        } catch (NumberFormatException ignored) {
+            // leave the setting as it was
+        }
+    }
+
+    /** Saves an uploaded photo (frame or USB key, see Storage.uploadDir), never over an existing file. */
+    private Response upload(String tmpPath, String original, boolean show) throws IOException {
+        if (tmpPath == null || original == null) return text(Response.Status.BAD_REQUEST, app.str(R.string.err_no_photo));
+        String name = Photos.safeName(original);
+        if (name == null) return text(Response.Status.BAD_REQUEST, app.str(R.string.err_not_photo, original));
+        File dir = Storage.uploadDir(app.config, new File(tmpPath).length());
+        dir.mkdirs();
+        File dest = new File(dir, name);
+        for (int i = 2; dest.exists(); i++) dest = new File(dir, Photos.withSuffix(name, i));
+        copy(new FileInputStream(tmpPath), new FileOutputStream(dest));
+        Set<String> own = app.config.uploaded();
+        own.add(Photos.id(dest));
+        app.config.edit().putStringSet("uploaded", own).apply();
+        if (show) app.showNow(dest);
+        return ok();
+    }
+
+    /** Deletes a photo for good (asked to confirm on the page), with its thumbnails. */
+    private synchronized Response delete(File f) {
+        if (f == null) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
+        String n = Photos.id(f);
+        if (!f.delete()) return text(Response.Status.INTERNAL_ERROR, app.str(R.string.err_not_found));
+        Storage.deleteStockExtras(f);
+        forgetPreviews(n);
+        Set<String> own = app.config.uploaded(), hidden = app.config.hidden();
+        own.remove(n);
+        hidden.remove(n);
+        app.config.edit().putStringSet("uploaded", own).putStringSet("hidden", hidden).apply();
+        return ok();
+    }
+
+    /** The original file, full quality; with dl=1 the browser saves it instead of showing it. */
+    private Response photo(String name, boolean download) throws IOException {
+        File f = Photos.find(name);
+        if (f == null) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
+        Response r = newFixedLengthResponse(Response.Status.OK, getMimeTypeForFile(f.getName()), new FileInputStream(f), f.length());
+        r.addHeader("Cache-Control", "max-age=86400");
+        if (download) r.addHeader("Content-Disposition", "attachment; filename=\"" + f.getName() + "\"");
+        return r;
+    }
+
+    /** Every photo, originals included, in one ZIP made on the fly (no copy on the frame). */
+    // ponytail: no Zip64 on Android 4.4, so this breaks past 4 GB; split the ZIP if a frame gets there.
+    private Response zipAll() throws IOException {
+        final List<File> all = Photos.list();
+        final PipedInputStream in = new PipedInputStream(65536);
+        final PipedOutputStream pipe = new PipedOutputStream(in);
+        new Thread("zip") {
+            @Override
+            public void run() {
+                try {
+                    ZipOutputStream z = new ZipOutputStream(pipe);
+                    z.setLevel(0);  // photos don't compress; spare the CPU
+                    byte[] buf = new byte[65536];
+                    for (File f : all) {
+                        z.putNextEntry(new ZipEntry(Photos.id(f)));
+                        InputStream fi = new FileInputStream(f);
+                        try {
+                            for (int n; (n = fi.read(buf)) > 0; ) z.write(buf, 0, n);
+                        } finally {
+                            fi.close();
+                        }
+                        z.closeEntry();
+                    }
+                    z.close();
+                } catch (IOException e) {  // the browser gave up: stop quietly
+                    try { pipe.close(); } catch (IOException ignored) { }
+                }
+            }
+        }.start();
+        Response r = newChunkedResponse(Response.Status.OK, "application/zip", in);
+        r.addHeader("Content-Disposition", "attachment; filename=\"frame-photos.zip\"");
+        return r;
+    }
+
+    // Preview sizes: the grid, and the phone viewer (sharp on a phone, a few hundred KB instead of MB).
+    private static final int THUMB = 400, VIEW = 1600;
+
+    /**
+     * A smaller copy, made once and kept in our cache. For the grid, the stock thumbnail when
+     * there is one. Downloads always get the original.
+     */
+    // ponytail: the cache grows with every photo viewed (~300 KB each); Android empties app caches when storage runs low.
+    private Response thumb(String name, int size) throws IOException {
+        File f = Photos.find(name);
+        if (f == null) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
+        String id = Photos.id(f);
+        File t = new File(f.getParentFile(), Photos.stockThumbName(f.getName()));
+        String mime = "image/png";
+        // Our own thumbnail for photos added here (the stock one may ignore a rotation) and on USB keys.
+        if (size != THUMB || !t.isFile() || Photos.onUsb(id) || app.config.uploaded().contains(id)) {
+            t = thumbFile(id, size);
+            mime = "image/jpeg";
+            synchronized (this) {  // one decode at a time: 2 GB of RAM
+                if (!t.isFile()) {
+                    Bitmap b = Photos.decode(f, size, size);
+                    FileOutputStream out = new FileOutputStream(t);
+                    b.compress(Bitmap.CompressFormat.JPEG, 80, out);
+                    out.close();
+                    b.recycle();
+                }
+            }
+        }
+        Response r = newFixedLengthResponse(Response.Status.OK, mime, new FileInputStream(t), t.length());
+        r.addHeader("Cache-Control", "max-age=604800");
+        return r;
+    }
+
+    private File thumbFile(String id, int size) {
+        return new File(thumbs, id.replace('/', '_') + (size == THUMB ? "" : "." + size) + ".jpg");
+    }
+
+    private void forgetPreviews(String id) {
+        thumbFile(id, THUMB).delete();
+        thumbFile(id, VIEW).delete();
+    }
+
+    private static void copy(InputStream in, OutputStream out) throws IOException {
+        try {
+            byte[] buf = new byte[65536];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+        } finally {
+            in.close();
+            out.close();
+        }
+    }
+
+    private static Response asset(InputStream in, String mime) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        copy(in, b);
+        return newFixedLengthResponse(Response.Status.OK, mime, new java.io.ByteArrayInputStream(b.toByteArray()), b.size());
+    }
+
+    private static Response json(JSONObject o) {
+        Response r = newFixedLengthResponse(Response.Status.OK, "application/json", o.toString());
+        r.addHeader("Cache-Control", "no-store");
+        return r;
+    }
+
+    private static Response ok() { return text(Response.Status.OK, "ok"); }
+
+    private static Response text(Response.Status st, String msg) {
+        return newFixedLengthResponse(st, MIME_PLAINTEXT, msg);
     }
 }

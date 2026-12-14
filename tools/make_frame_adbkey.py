@@ -11,7 +11,7 @@ Tested with an exponent-3 key. Create one first (OpenSSL ships with Git for Wind
 
 Usage:
     python make_frame_adbkey.py adbkey [comment]   ->  writes adb_keys_frame
-Then copy adb_keys_frame to /data/misc/adb/adb_keys on the frame (see docs/05-adb-wifi-root.md).
+Then copy adb_keys_frame to /data/misc/adb/adb_keys on the frame (see docs/GUIDE.md, Root over Wi-Fi).
 """
 import base64
 import re

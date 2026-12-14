@@ -701,7 +701,7 @@ const T = {
     wifiTitle: 'Wi-Fi', wifiSearch: 'Search', wifiOn: 'Connected to {0}', wifiNone: 'Not connected',
     wifiHotspot: 'The frame is running its own hotspot (no Wi-Fi found).', wifiPass: 'Password for {0}', wifiJoin: 'Connect',
     wifiJoining: 'The frame is moving to {0}. If it works, connect this phone to {0} and open http://memento-rebirth.local. If the password is wrong, the frame comes back to this network within a minute.',
-    wifiFailed: 'Could not connect to {0}: check the password. The frame stayed on its network.', wifiOk: 'Connected.', secured: 'password protected',
+    wifiFailed: 'Could not connect to {0}: check the password. The frame stayed on its network.', wifiOk: 'Connected.', wifiMore: 'Show {0} more', wifiLess: 'Show fewer', secured: 'password protected',
     storageTitle: 'Storage', frameName: 'Frame', usbName: 'USB key {0}', spaceFree: '{0} GB free of {1} GB', usbPhotos: '{0} photos',
     usbReadOnly: 'Read only: the frame can show these photos but not write here.', noUsb: 'No USB key plugged in. Photos in a "Photos" folder on a USB key join the slideshow.',
     saveTo: 'Save new photos on', onFrame: 'the frame', onUsb: 'the USB key',
@@ -773,7 +773,7 @@ const T = {
     wifiTitle: 'Wi-Fi', wifiSearch: 'Rechercher', wifiOn: 'Connecté à {0}', wifiNone: 'Pas connecté',
     wifiHotspot: 'Le cadre diffuse son propre Wi-Fi (aucun réseau trouvé).', wifiPass: 'Mot de passe pour {0}', wifiJoin: 'Connecter',
     wifiJoining: 'Le cadre passe à {0}. Si ça fonctionne, connectez ce téléphone à {0} et ouvrez http://memento-rebirth.local. Si le mot de passe est erroné, le cadre revient sur ce réseau en moins d’une minute.',
-    wifiFailed: 'Connexion à {0} impossible : vérifiez le mot de passe. Le cadre est resté sur son réseau.', wifiOk: 'Connecté.', secured: 'protégé par mot de passe',
+    wifiFailed: 'Connexion à {0} impossible : vérifiez le mot de passe. Le cadre est resté sur son réseau.', wifiOk: 'Connecté.', wifiMore: 'Afficher {0} de plus', wifiLess: 'Afficher moins', secured: 'protégé par mot de passe',
     storageTitle: 'Stockage', frameName: 'Cadre', usbName: 'Clé USB {0}', spaceFree: '{0} Go libres sur {1} Go', usbPhotos: '{0} photos',
     usbReadOnly: 'Lecture seule : le cadre affiche ces photos mais ne peut pas écrire ici.', noUsb: 'Aucune clé USB branchée. Les photos d’un dossier « Photos » sur une clé USB s’ajoutent au diaporama.',
     saveTo: 'Enregistrer les nouvelles photos sur', onFrame: 'le cadre', onUsb: 'la clé USB',
@@ -1254,15 +1254,17 @@ function bars(level) {
   for (let i = 1; i <= 4; i++) h += '<i class="' + (i <= Math.max(1, level) ? 'on' : '') + '" style="height:' + (i * 25) + '%"></i>';
   return h + '</span>';
 }
-let wifiState = {}, joiningSsid = '';
+let wifiState = {}, joiningSsid = '', wifiAll = false;
 async function loadWifi() {
   wifiState = await (await fetch('/api/wifi', { cache: 'no-store' })).json();
   const now = $('wifiNow');
   now.textContent = wifiState.hotspot ? t('wifiHotspot') : wifiState.ssid ? t('wifiOn', wifiState.ssid) + ' ' : t('wifiNone');
   if (!wifiState.hotspot && wifiState.ssid) now.insertAdjacentHTML('beforeend', bars(wifiState.level));
   if (joiningSsid && wifiState.result) { $('wifiMsg').textContent = wifiState.result === 'ok' ? t('wifiOk') : t('wifiFailed', joiningSsid); joiningSsid = ''; }
+  // The strongest few (already sorted by the frame), the one it is on left out; the rest on request.
   const list = $('wifiList'); list.innerHTML = '';
-  wifiState.networks.forEach(n => {
+  const nets = wifiState.networks.filter(n => n.ssid !== wifiState.ssid), shown = wifiAll ? nets : nets.slice(0, 4);
+  shown.forEach(n => {
     const row = el('div', 'net'), b = el('button');
     b.append(el('span', 'name', n.ssid));
     if (n.secure) { b.insertAdjacentHTML('beforeend', svg('i-lock')); b.lastChild.setAttribute('aria-label', t('secured')); b.lastChild.removeAttribute('aria-hidden'); b.lastChild.setAttribute('role', 'img'); }
@@ -1270,6 +1272,11 @@ async function loadWifi() {
     b.onclick = () => askPassword(row, n);
     row.appendChild(b); list.appendChild(row);
   });
+  if (nets.length > 4) {
+    const more = el('button', 'btn quiet small', wifiAll ? t('wifiLess') : t('wifiMore', nets.length - 4));
+    more.onclick = () => { wifiAll = !wifiAll; loadWifi(); };
+    list.appendChild(more);
+  }
 }
 function askPassword(row, n) {
   if (row.querySelector('form')) return;

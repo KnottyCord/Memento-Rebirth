@@ -31,6 +31,7 @@ final class Photos {
     static boolean isPhoto(String name) {
         String n = name.toLowerCase(Locale.US);
         if (n.startsWith(".")) return false;  // hidden files, e.g. macOS "._IMG_1234.jpg"
+        if (n.contains(".thumb.")) return false;  // the stock app's low quality thumbnails
         for (String e : EXT) if (n.endsWith(e)) return true;
         return false;
     }

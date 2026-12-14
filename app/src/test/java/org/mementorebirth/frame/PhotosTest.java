@@ -26,6 +26,8 @@ public class PhotosTest {
         assertTrue(Photos.isPhoto("scan.png"));
         assertFalse(Photos.isPhoto("._IMG_0001.jpg"));
         assertFalse(Photos.isPhoto("notes.txt"));
+        assertFalse(Photos.isPhoto("dsc_2394.thumb.png"));  // stock thumbnail
+        assertFalse(Photos.isPhoto("dsc_2394.jpg.lum"));
         assertFalse(Photos.isPhoto(".."));
     }
 

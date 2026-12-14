@@ -1,0 +1,60 @@
+# CLAUDE.md: Memento Rebirth
+
+Unofficial open-source revival of the Memento Smart Frame (4K Android photo frame whose cloud died).
+Read `README.md` and `docs/01` to `docs/06` first: they record everything already done and why.
+
+## The device (reachable now)
+
+- 25" Memento Smart Frame, model M25A012, Amlogic T868, Android 4.4.2 (API 19), armeabi-v7a, 2 GB RAM.
+- Panel 3840x2160; Android UI runs at 1920x1080 (`const.window.w/h`) and the OSD is scaled to 4K.
+- On the maintainer's LAN at `192.168.1.51` (DHCP; may change). Wi-Fi is 2.4 GHz WPA2 only.
+- Access: `adb connect 192.168.1.51:5555`, root with `adb shell su -c <cmd>`.
+  - KitKat adb flattens arguments: use outer quotes for pipes/redirects:
+    `adb shell "su -c 'dmesg | tail'"`.
+  - `su` talks to a root daemon started at boot by `/system/etc/rebirth/boot.sh`
+    (called from the end of `/system/etc/install-recovery.sh`). Never break or remove these:
+    they are the only way in without opening the frame and using the serial console.
+- `/system` is read-only; remount with `su -c "/system/xbin/busybox mount -o remount,rw /system"`
+  and back to `ro` when done.
+- Stock app: `com.adrenaline.cadre` (still installed and running; it is the HOME app for now).
+- Grandma's photos: `/sdcard/Photos/` (= `/storage/emulated/0/Photos/`). **Never delete or
+  modify them.** The new app must show this folder as-is.
+
+## Safety rules
+
+- A verified full backup exists on the maintainer's PC (`Desktop\memento_backup`). Still: before
+  writing to `/system` or any raw partition, state what changes and how to undo it.
+- Never flash Memento's OTA update (rewrites bootloader, wipes media).
+- Never write to raw partitions (`/dev/block/*`) without explicit approval.
+- Prefer reversible changes (`pm disable` over uninstall, copies over moves).
+- Never commit private keys (`adbkey`), backups, or Memento firmware (see `.gitignore`).
+- Never expose ADB (5555) to the internet; remote access goes through an outbound tunnel.
+
+## Building for this device
+
+- Target `minSdkVersion 19`, `targetSdkVersion` 19 to 22 is fine; Java 8 language level is safest.
+  Avoid AndroidX libraries that require API 21+. Check every dependency's minSdk.
+- Android 4.4 does not trust Let's Encrypt's current root, and TLS 1.2 is off by default on
+  API 19. Bundle the server CA and enable TLS 1.2 explicitly for any HTTPS.
+- Native binaries: `arm-linux-gnueabi-gcc -static -Os -march=armv7-a` (see `tools/su.c`).
+- Busybox on the frame is v1.21 with 32-bit file sizes: keep files under 2 GiB.
+
+## Next milestone: the Memento Rebirth app (see docs/06-roadmap.md)
+
+1. HOME launcher app with a fullscreen slideshow of `/sdcard/Photos/` (decode efficiently for
+   4K on 2 GB RAM: sample to screen size, recycle bitmaps).
+2. Show the frame's IP address on screen (on a settings overlay and briefly at boot).
+3. Embedded web server (e.g. NanoHTTPD, API 19 compatible) serving a web UI on the LAN:
+   upload/delete photos, slideshow timing and order, sleep schedule, Wi-Fi settings.
+4. Install as a privileged system app (`/system/priv-app`) so it can update itself silently;
+   then `pm disable com.adrenaline.cadre`.
+5. Later: outbound SSH tunnel to the maintainer's server from `boot.sh`, update manifest polling,
+   boot animation and logo.
+
+## Conventions
+
+- Docs in English, in `docs/` with numbered files; update the README status checklist as
+  milestones land.
+- Never use the en dash character in any text.
+- Every non-trivial script or tool gets one small runnable check (like `tools/test_su.sh`).
+- Commit messages: short imperative summary.

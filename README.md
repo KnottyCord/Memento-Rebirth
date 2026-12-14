@@ -16,9 +16,10 @@ Done on a 25" frame (model M25A012, firmware v6.02):
 
 - [x] Hardware and firmware analyzed ([doc 1](docs/01-hardware-and-firmware.md))
 - [x] Hidden USB commands of the stock app documented, including Wi-Fi setup from a text file ([doc 2](docs/02-usb-commands.md))
-- [x] Root shell on the serial port ([doc 3](docs/03-serial-console.md))
+- [x] Root shell on the serial port, with board photos and the DEBUG pinout ([doc 3](docs/03-serial-console.md))
 - [x] Full, verified eMMC backup ([doc 4](docs/04-backup.md))
 - [x] ADB over Wi-Fi with full root, surviving reboots, no serial cable needed ([doc 5](docs/05-adb-wifi-root.md))
+- [x] Stock behavior documented: light sensor and backlight, sleep in the dark, no buttons ([doc 8](docs/08-stock-behavior.md))
 - [ ] Memento Rebirth app ([doc 7](docs/07-app.md)): version 1 written (slideshow, IP on screen,
       read-only web page), waiting for its first test on the frame; uploads and settings next
       ([doc 6](docs/06-roadmap.md))

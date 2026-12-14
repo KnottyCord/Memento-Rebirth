@@ -100,6 +100,9 @@ final class WebServer extends NanoHTTPD {
                 return delete(f);
             case "/api/settings":
                 return settings(q);
+            case "/api/update":
+                app.updater.checkSoon();
+                return ok();
             case "/api/info":
                 app.showInfo();
                 return ok();
@@ -139,6 +142,7 @@ final class WebServer extends NanoHTTPD {
                 .put("version", app.versionName())
                 .put("current", app.current())
                 .put("bytes", bytes)
+                .put("update", new JSONObject().put("latest", app.updater.latest).put("status", app.updater.status))
                 .put("photos", photos)
                 .put("settings", new JSONObject()
                         .put("slide", c.slideSeconds()).put("shuffle", c.shuffle())
@@ -209,6 +213,7 @@ final class WebServer extends NanoHTTPD {
     }
 
     /** Every photo, originals included, in one ZIP made on the fly (no copy on the frame). */
+    // ponytail: no Zip64 on Android 4.4, so this breaks past 4 GB; split the ZIP if a frame gets there.
     private Response zipAll() throws IOException {
         final List<File> all = Photos.list();
         final PipedInputStream in = new PipedInputStream(65536);

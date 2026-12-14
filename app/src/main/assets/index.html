@@ -88,6 +88,13 @@
   </section>
 
   <section>
+    <h2>Updates</h2>
+    <div class="row"><span id="updateStatus" style="flex:1"></span>
+      <button onclick="post('/api/update').then(() => { toast('Checking GitHub...'); setTimeout(load, 8000); })">Check now</button></div>
+    <p class="note">The frame checks the project's GitHub page once a day and installs new versions by itself.</p>
+  </section>
+
+  <section>
     <h2>Settings</h2>
     <label class="set">Each photo stays
       <select id="slide">
@@ -149,6 +156,7 @@ async function load() {
   if (!state.photos) { location.reload(); return; }
   photos = state.photos;
   $('version').textContent = 'version ' + state.version;
+  $('updateStatus').textContent = state.update.status;
   $('zipSize').textContent = 'about ' + (state.bytes / 1e9).toFixed(1) + ' GB';
   $('nowName').textContent = state.current || 'Starting...';
   if (state.current) $('nowImg').src = '/thumb/' + enc(state.current);

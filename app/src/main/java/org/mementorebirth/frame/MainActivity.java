@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     private static final long BOOT_MAX_MS = 60000;  // give up waiting for Wi-Fi after this
 
     Config config;
+    Updater updater;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private HandlerThread decoderThread;
     private Handler decoder;
@@ -103,6 +104,8 @@ public class MainActivity extends Activity {
         decoderThread.start();
         decoder = new Handler(decoderThread.getLooper());
         light = new Light(this);
+        updater = new Updater(this);
+        updater.start();
 
         web = new WebServer(PORT, this);
         try {

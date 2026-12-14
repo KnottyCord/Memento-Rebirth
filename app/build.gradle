@@ -12,6 +12,7 @@ android {
         targetSdk 22       // no runtime permission prompts; nobody can tap "allow" on a frame
         versionCode 2
         versionName '1.0'
+        ndk { abiFilters 'armeabi-v7a' }  // the frame's CPU; keeps Conscrypt's native library small
     }
 
     compileOptions {
@@ -27,5 +28,7 @@ android {
 dependencies {
     implementation 'org.nanohttpd:nanohttpd:2.3.1'  // plain Java 6, fine on API 19
     implementation 'com.google.zxing:core:3.3.3'    // QR code on the splash; Java 7, no Android deps
+    // Modern TLS for the GitHub updater: 4.4's own TLS has no cipher suite GitHub still accepts
+    implementation 'org.conscrypt:conscrypt-android:2.5.3'
     testImplementation 'junit:junit:4.13.2'
 }

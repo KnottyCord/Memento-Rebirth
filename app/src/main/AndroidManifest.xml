@@ -24,8 +24,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
+                <!-- No HOME category yet: with two home apps and no default, Android shows a
+                     "Select a home app" dialog at boot that nobody can tap (doc 7). -->
             </intent-filter>
         </activity>
     </application>

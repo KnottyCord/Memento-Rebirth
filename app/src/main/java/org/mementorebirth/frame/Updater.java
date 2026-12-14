@@ -50,6 +50,9 @@ final class Updater implements Runnable {
     /** True while checking or downloading: the page waits for the result. */
     boolean busy() { return statusId == R.string.upd_checking || statusId == R.string.upd_downloading; }
 
+    /** Downloaded and checked, waiting for boot.sh to install it (within a minute): its version, else null. */
+    String installing() { return statusId == R.string.upd_ready ? latest : null; }
+
     private void set(int id, String arg) {
         statusArg = arg;
         statusId = id;

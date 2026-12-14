@@ -93,7 +93,11 @@ final class Config {
     boolean forecast() { return p.getBoolean("forecast", false); }
     boolean effects() { return p.getBoolean("effects", false); }      // rain and snow on the screen
     boolean fahrenheit() { return "f".equals(p.getString("units", "c")); }
-    String widgetSize() { return p.getString("widgetSize", "m"); }    // s, m, l
+    String widgetSize() { return p.getString("widgetSize", "m"); }    // s, m, l: before separate sizes
+    /** The version that ran last time: a different one means the app was just updated. */
+    String lastVersion() { return p.getString("lastVersion", ""); }
+    String clockSize() { return p.getString("clockSize", widgetSize()); }
+    String weatherSize() { return p.getString("weatherSize", widgetSize()); }
     String place() { return p.getString("place", ""); }
     String lat() { return p.getString("lat", ""); }
     String lon() { return p.getString("lon", ""); }

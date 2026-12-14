@@ -314,6 +314,13 @@ footer a { color: var(--ink-2); }
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-float); }
 #selBar.open { display: flex; }
 #selCount { font-weight: 700; padding: 0 var(--s2); }
+#updating { position: fixed; inset: 0; background: rgba(10, 12, 14, .6); display: none; align-items: center; justify-content: center; z-index: 70; padding: var(--s4); }
+#updating.open { display: flex; }
+#updating .box { background: var(--surface); color: var(--ink); border-radius: var(--r-lg); padding: var(--s5); width: min(420px, 100%); text-align: center; box-shadow: var(--shadow-float); }
+#updating p { color: var(--ink-2); margin: var(--s2) 0 0; }
+.spin { display: inline-block; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--surface-2); border-top-color: var(--accent); animation: spin 1s linear infinite; margin-bottom: var(--s3); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 #picker { position: fixed; inset: 0; background: rgba(10, 12, 14, .55); display: none; align-items: center; justify-content: center; z-index: 60; padding: var(--s4); }
 #picker.open { display: flex; animation: fade var(--fast) ease both; }
 #picker .box { background: var(--surface); color: var(--ink); border-radius: var(--r-lg); padding: var(--s5); width: min(420px, 100%);
@@ -526,6 +533,7 @@ footer a { color: var(--ink-2); }
         <label class="set wClock wDigital"><span data-t="clock24"></span><input type="checkbox" id="clock24"></label>
         <label class="set wClock"><span data-t="clockDate"></span><input type="checkbox" id="clockDate"></label>
         <label class="set wClock"><span data-t="where"></span><select id="clockPos" class="pos"></select></label>
+        <label class="set wClock"><span data-t="clockSize"></span><select id="clockSize"><option value="s" data-t="sizeS"></option><option value="m" data-t="sizeM"></option><option value="l" data-t="sizeL"></option></select></label>
         <label class="set"><span data-t="weatherOn"></span><input type="checkbox" id="weatherOn"></label>
         <div class="set wPlace"><span><span data-t="place"></span><br><span class="note" id="wxNow" style="margin:0"></span></span>
           <button class="btn small" onclick="findPlace()"><span data-t="placeChange"></span></button></div>
@@ -535,12 +543,11 @@ footer a { color: var(--ink-2); }
         <div id="placeList" class="nets"></div>
         <label class="set wWeather"><span data-t="forecast"></span><input type="checkbox" id="forecast"></label>
         <label class="set wWeather"><span data-t="where"></span><select id="weatherPos" class="pos"></select></label>
+        <label class="set wWeather"><span data-t="weatherSize"></span><select id="weatherSize"><option value="s" data-t="sizeS"></option><option value="m" data-t="sizeM"></option><option value="l" data-t="sizeL"></option></select></label>
         <label class="set wPlace"><span data-t="units"></span><select id="units"><option value="c">°C</option><option value="f">°F</option></select></label>
         <label class="set"><span data-t="effects"></span><input type="checkbox" id="effects"></label>
         <div class="actions"><button class="btn small" onclick="tryEffect('rain')"><span data-t="tryRain"></span></button>
           <button class="btn small" onclick="tryEffect('snow')"><span data-t="trySnow"></span></button></div>
-        <label class="set"><span data-t="widgetSize"></span>
-          <select id="widgetSize"><option value="s" data-t="sizeS"></option><option value="m" data-t="sizeM"></option><option value="l" data-t="sizeL"></option></select></label>
         <p class="note" data-t="widgetsNote"></p>
       </section>
 
@@ -660,6 +667,9 @@ footer a { color: var(--ink-2); }
   <button class="btn quiet small" onclick="selectAll()"><span data-t="selectAll"></span></button>
   <button class="btn quiet small" onclick="endSelect()"><span data-t="cancel"></span></button>
 </div>
+<div id="updating" role="alertdialog" aria-modal="true" aria-labelledby="updTitle" aria-describedby="updText">
+  <div class="box"><span class="spin" aria-hidden="true"></span><h2 class="heading" id="updTitle"></h2><p id="updText"></p></div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -681,7 +691,7 @@ const T = {
     weatherOn: 'Weather', place: 'Place', placeChange: 'Choose', placeAsk: 'Town or city', placeFind: 'Find', placeNone: 'No place chosen yet',
     placeNoResult: 'Nothing found. Try another spelling.', placeNoNet: 'Can\'t reach the weather service from this phone.', forecast: 'Next 3 days',
     units: 'Temperature in', effects: 'Rain and snow on the screen when it rains or snows outside', tryRain: 'Try rain', trySnow: 'Try snow',
-    widgetSize: 'Size', sizeS: 'Small', sizeM: 'Medium', sizeL: 'Large', wxIs: '{0} now in {1}',
+    clockSize: 'Clock size', weatherSize: 'Weather size', placePick: 'Choose', sizeS: 'Small', sizeM: 'Medium', sizeL: 'Large', wxIs: '{0} now in {1}',
     widgetsNote: 'Weather from Open-Meteo (free, no account), checked every 30 minutes. Icons: Meteocons by Bas Milius.',
     wx: { clear: 'Clear', partly: 'Partly cloudy', overcast: 'Cloudy', fog: 'Fog', drizzle: 'Drizzle', sleet: 'Freezing rain', rain: 'Rain', snow: 'Snow', thunder: 'Thunderstorm' },
     livePhotos: 'Live photos move', livePhotosNote: 'Samsung and Google motion photos, and iPhone Live Photos (photo and its .MOV together), play their few seconds once, then stay still. iPhone videos in the "High Efficiency" format move here but not on the frame.',
@@ -708,7 +718,9 @@ const T = {
     dark0: 'completely dark (2 min)', dark3: 'very dark', dark5: 'dim', dark7: 'quite dim', darkOld: 'as set before ({0})',
     sleep: 'Sleep at night', sleepFrom: 'Screen off from', to: 'to',
     settingsNote: "The frame uses this phone's time zone. Settings are saved as soon as you change them.",
-    updates: 'Updates', checkNow: 'Check now', checking: 'Checking GitHub...', checkingShort: 'Checking...', version: 'Version {0}',
+    updates: 'Updates', checkNow: 'Check now', checking: 'Checking GitHub...', checkingShort: 'Checking...',
+    updTitle: 'Updating to version {0}', updText: 'The frame installs it and restarts by itself, in about a minute. Your photos and settings stay. This page comes back on its own.',
+    updDone: 'The frame is now on version {0}', version: 'Version {0}',
     updatesNote: "The frame checks the project's GitHub page once a day and installs new versions by itself.",
     seconds: '{0} seconds', minute: '1 minute', minutes: '{0} minutes', saved: 'Saved',
     close: 'Close', previous: 'Previous', next: 'Next', showOnFrame: 'Show on frame', rotate: 'Rotate', rotated: 'Rotated',
@@ -755,7 +767,7 @@ const T = {
     weatherOn: 'Météo', place: 'Lieu', placeChange: 'Choisir', placeAsk: 'Ville ou village', placeFind: 'Chercher', placeNone: 'Aucun lieu choisi',
     placeNoResult: 'Rien trouvé. Essayez une autre orthographe.', placeNoNet: 'Impossible de joindre le service météo depuis ce téléphone.', forecast: 'Les 3 prochains jours',
     units: 'Température en', effects: 'Pluie et neige à l’écran quand il pleut ou neige dehors', tryRain: 'Essayer la pluie', trySnow: 'Essayer la neige',
-    widgetSize: 'Taille', sizeS: 'Petite', sizeM: 'Moyenne', sizeL: 'Grande', wxIs: '{0} en ce moment à {1}',
+    clockSize: 'Taille de l’horloge', weatherSize: 'Taille de la météo', placePick: 'Choisir', sizeS: 'Petite', sizeM: 'Moyenne', sizeL: 'Grande', wxIs: '{0} en ce moment à {1}',
     widgetsNote: 'Météo d’Open-Meteo (gratuit, sans compte), vérifiée toutes les 30 minutes. Icônes : Meteocons de Bas Milius.',
     wx: { clear: 'Dégagé', partly: 'Partiellement nuageux', overcast: 'Nuageux', fog: 'Brouillard', drizzle: 'Bruine', sleet: 'Pluie verglaçante', rain: 'Pluie', snow: 'Neige', thunder: 'Orage' },
     livePhotos: 'Les photos animées bougent', livePhotosNote: 'Les photos animées Samsung et Google, et les Live Photos d’iPhone (la photo et sa vidéo .MOV ensemble), jouent leurs quelques secondes une fois, puis restent fixes. Les vidéos d’iPhone au format « Haute efficacité » bougent ici mais pas sur le cadre.',
@@ -782,7 +794,9 @@ const T = {
     dark0: 'complètement noire (2 min)', dark3: 'très sombre', dark5: 'sombre', dark7: 'assez sombre', darkOld: 'comme avant ({0})',
     sleep: 'Veille la nuit', sleepFrom: 'Écran éteint de', to: 'à',
     settingsNote: 'Le cadre utilise le fuseau horaire de ce téléphone. Les réglages sont enregistrés dès que vous les changez.',
-    updates: 'Mises à jour', checkNow: 'Vérifier', checking: 'Vérification sur GitHub...', checkingShort: 'Vérification...', version: 'Version {0}',
+    updates: 'Mises à jour', checkNow: 'Vérifier', checking: 'Vérification sur GitHub...', checkingShort: 'Vérification...',
+    updTitle: 'Mise à jour vers la version {0}', updText: 'Le cadre l’installe et redémarre tout seul, en une minute environ. Vos photos et réglages restent. Cette page revient d’elle-même.',
+    updDone: 'Le cadre est maintenant à la version {0}', version: 'Version {0}',
     updatesNote: 'Le cadre consulte la page GitHub du projet une fois par jour et installe lui-même les nouvelles versions.',
     seconds: '{0} secondes', minute: '1 minute', minutes: '{0} minutes', saved: 'Enregistré',
     close: 'Fermer', previous: 'Précédente', next: 'Suivante', showOnFrame: 'Afficher sur le cadre', rotate: 'Pivoter', rotated: 'Pivotée',
@@ -1388,7 +1402,7 @@ function checkUpdate() {
     const poll = setInterval(() => getState().then(s => {
       if (s.update.busy && ++tries < 60) return;
       clearInterval(poll); done();
-      state.update = s.update; $('updateStatus').textContent = s.update.status; toast(s.update.status);
+      state.update = s.update; $('updateStatus').textContent = s.update.status; toast(s.update.status); watchUpdate(s);
     }).catch(() => {}), 1500);
   }).catch(done);
 }
@@ -1420,7 +1434,9 @@ async function searchPlace() {
     if (!r.results || !r.results.length) { list.append(el('p', 'note', t('placeNoResult'))); return; }
     r.results.forEach(p => {
       const name = [p.name, p.admin1].filter(Boolean).join(', '), row = el('div', 'net'), b = el('button');
-      b.append(el('span', 'name', name), el('span', 'note', p.country || ''));
+      const pickBtn = el('span', 'btn primary small', t('placePick')); pickBtn.setAttribute('aria-hidden', 'true');
+      b.append(el('span', 'name', name), el('span', 'note', p.country || ''), pickBtn);
+      b.setAttribute('aria-label', t('placePick') + ' ' + name + (p.country ? ', ' + p.country : ''));
       b.onclick = () => post('/api/settings', { place: name, lat: p.latitude, lon: p.longitude }).then(() => {
         toast(t('saved')); list.innerHTML = ''; $('placeForm').style.display = 'none'; setTimeout(load, 4000);
       });
@@ -1438,7 +1454,7 @@ $('sleepOn').addEventListener('change', paintSleep);
 for (let h = 0; h < 24; h++) for (const s of ['sleepFrom', 'sleepTo']) $(s).add(new Option(h + ':00', h));
 document.querySelectorAll('select.pos').forEach(s => ['tl', 'tr', 'bl', 'br'].forEach(p => { const o = new Option('', p); o.dataset.t = p; s.add(o); }));
 for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo', 'requireCode', 'saveTo', 'usbWhenFull',
-    'clock', 'clockFont', 'clock24', 'clockDate', 'clockPos', 'weatherOn', 'forecast', 'weatherPos', 'units', 'effects', 'widgetSize', 'livePhotos'])
+    'clock', 'clockFont', 'clock24', 'clockDate', 'clockPos', 'weatherOn', 'forecast', 'weatherPos', 'units', 'effects', 'clockSize', 'weatherSize', 'livePhotos'])
   $(id).onchange = () => post('/api/settings', { [id]: $(id).type === 'checkbox' ? ($(id).checked ? 1 : 0) : $(id).value }).then(() => {
     if (id === 'lang') { lang = $(id).value; applyLang(); load(); }
     if (id === 'requireCode') load();
@@ -1455,7 +1471,22 @@ setInterval(() => {  // Settings page: refresh storage, copy progress (every 2 s
 }, 2000);
 post('/api/timezone', { id: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => {});
 load().catch(() => {});
+// An update being installed: the frame restarts on its own; say so, then reload into the new version.
+let updatingTo = null;
+function watchUpdate(s) {
+  if (s.version && state.version && s.version !== state.version) {
+    sessionStorage.updatedTo = s.version; location.reload(); return;
+  }
+  if (s.update && s.update.installing && !updatingTo) {
+    updatingTo = s.update.latest;
+    $('updTitle').textContent = t('updTitle', updatingTo); $('updText').textContent = t('updText');
+    $('updating').classList.add('open');
+    setInterval(() => getState().then(watchUpdate).catch(() => {}), 3000);  // offline while it restarts
+  }
+}
+if (sessionStorage.updatedTo) { setTimeout(() => toast(t('updDone', sessionStorage.updatedTo)), 1500); delete sessionStorage.updatedTo; }
 setInterval(() => { if (!$('viewer').classList.contains('open')) getState().then(s => {
+  watchUpdate(s);
   if (!photos.length && s.photos) return load();
   if (s.current !== state.current) { state.current = s.current; paintNow();
     document.querySelectorAll('#grid .tile').forEach(b => b.classList.toggle('cur', b.dataset.n === s.current)); }

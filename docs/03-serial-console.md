@@ -12,6 +12,17 @@ You only need this **once**: to back up the frame and install the Wi-Fi access i
   The front connector can look mirrored; trust a multimeter over the labels:
   GND reads 0 Ω to the chassis, TX idles at about 3.3 V and flickers during boot.
 
+![DEBUG connector pin order: NC, RX, TX, GND from left to right, USB ports on the left](img/debug-pinout.jpg)
+
+The whole frame opened (mainboard on the left, backlight driver in the middle, Memento power
+board on the right), the mainboard, and the corner with the USB ports and the DEBUG connector:
+
+![Opened 25 inch frame](img/board-overview.jpg)
+
+![Mainboard](img/board-mainboard.jpg)
+
+![USB ports and DEBUG connector](img/board-debug-area.jpg)
+
 ## Adapter: 3.3 V only
 
 The SoC's UART is 3.3 V and **not 5 V tolerant**. Things we ruled out:

@@ -371,6 +371,9 @@ public class MainActivity extends Activity {
                 } else if (ip == null) {
                     connect.setText(str(R.string.connecting));
                     link = null;
+                } else if (wifi.joinedRecently() != null) {  // just set up from a phone: scan to open
+                    connect.setText(str(R.string.joined, wifi.joinedRecently()));
+                    link = "http://" + ip + port() + "/" + (config.requireCode() ? "?k=" + config.code() : "");
                 } else {
                     connect.setText(str(R.string.open_on_phone) + "\n" + "http://" + Mdns.NAME + port()
                             + (config.requireCode() ? "\n\n" + str(R.string.access_code, config.code()) : "")

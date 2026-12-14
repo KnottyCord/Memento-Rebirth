@@ -4,6 +4,8 @@
 <title>Memento Rebirth</title>
 <link rel="icon" href="/logo.png">
 <link rel="apple-touch-icon" href="/logo.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#101420">
 <style>
   :root { --bg: #101420; --card: #1b2133; --gold: #d6aa5c; --text: #f3e3c3; --dim: #8f96a8; }
   * { box-sizing: border-box; }
@@ -80,6 +82,12 @@
 </header>
 
 <main>
+  <section class="page" data-page="photos" id="install" style="display:none">
+    <h2 data-t="installTitle"></h2>
+    <p id="installHow" style="margin:0 0 .7em"></p>
+    <div class="row"><button class="gold small" id="installAdd" onclick="addToHome()" data-t="installAdd" style="display:none"></button>
+      <button class="small" onclick="localStorage.installHidden = 1; paintInstall()" data-t="installHide"></button></div>
+  </section>
   <section class="page" data-page="photos">
     <h2 data-t="now"></h2>
     <div id="now"><img id="nowImg" alt=""><div><div id="nowName"></div>
@@ -214,6 +222,9 @@ const T = {
   en: {
     navPhotos: 'Photos', navAdd: 'Add', navSave: 'Save', navSettings: 'Settings',
     now: 'Now on the frame', open: 'Open', starting: 'Starting...',
+    installTitle: 'Put the frame on your home screen', installAdd: 'Add', installHide: 'Hide',
+    installAndroid: 'In your browser\'s menu (\u22ee at the top right in Chrome), choose "Add to Home screen". Next time, one tap opens the frame.',
+    installIos: 'Tap Share, then "Add to Home Screen". Next time, one tap opens the frame.',
     infoShow: 'Show connection info', infoHide: 'Hide connection info ({0})',
     addTitle: 'Add photos', choose: 'Choose photos', showFirst: 'Show the first one now',
     addNote: 'Any photo can be skipped in the slideshow (it stays on the frame) or deleted.',
@@ -259,6 +270,9 @@ const T = {
   fr: {
     navPhotos: 'Photos', navAdd: 'Ajouter', navSave: 'Sauvegarder', navSettings: 'R\u00e9glages',
     now: 'Sur le cadre en ce moment', open: 'Ouvrir', starting: 'D\u00e9marrage...',
+    installTitle: 'Mettre le cadre sur l\u2019\u00e9cran d\u2019accueil', installAdd: 'Ajouter', installHide: 'Masquer',
+    installAndroid: 'Dans le menu du navigateur (\u22ee en haut \u00e0 droite dans Chrome), choisissez \u00ab Ajouter \u00e0 l\u2019\u00e9cran d\u2019accueil \u00bb. La prochaine fois, une touche ouvre le cadre.',
+    installIos: 'Touchez Partager, puis \u00ab Sur l\u2019\u00e9cran d\u2019accueil \u00bb. La prochaine fois, une touche ouvre le cadre.',
     infoShow: 'Afficher la connexion', infoHide: 'Masquer la connexion ({0})',
     addTitle: 'Ajouter des photos', choose: 'Choisir des photos', showFirst: 'Afficher la premi\u00e8re tout de suite',
     addNote: 'Chaque photo peut \u00eatre retir\u00e9e du diaporama (elle reste sur le cadre) ou supprim\u00e9e.',
@@ -313,7 +327,20 @@ function applyLang() {
   for (const v of [5, 10, 15, 20, 25, 30, 60, 300, 900]) sel.add(new Option(v < 60 ? t('seconds', v) : v === 60 ? t('minute') : t('minutes', v / 60), v));
   if (cur) sel.value = cur;
   paintInfo();
+  paintInstall();
 }
+
+// Home screen shortcut: offered until it is used from there or hidden. The browser's own install
+// button (beforeinstallprompt) only comes on HTTPS, so the card mostly explains the menu.
+let installEvt;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; paintInstall(); });
+function paintInstall() {
+  const fromHome = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  $('install').style.display = fromHome || localStorage.installHidden ? 'none' : '';
+  $('installHow').textContent = t(/iPhone|iPad/.test(navigator.userAgent) ? 'installIos' : 'installAndroid');
+  $('installAdd').style.display = installEvt ? '' : 'none';
+}
+function addToHome() { installEvt.prompt(); installEvt = null; paintInstall(); }
 
 let state = {}, photos = [], filter = 'all', view = [], at = -1;
 const $ = id => document.getElementById(id);

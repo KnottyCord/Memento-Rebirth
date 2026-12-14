@@ -1,0 +1,9 @@
+{
+  "name": "Memento Rebirth",
+  "short_name": "Frame",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101420",
+  "theme_color": "#101420",
+  "icons": [{ "src": "/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

@@ -438,6 +438,9 @@ The page has a menu at the top: **Photos**, **Add**, **Save**, **Settings**.
 
 ### Photos, Add and Save
 
+- **Home screen:** a card at the top of **Photos** explains how to add the page to the phone's
+  home screen (browser menu, **Add to Home screen**), so one tap opens the frame. It goes away
+  once the page is opened from there, or with **Hide**.
 - **Photos:** a gallery of every photo, a viewer you swipe through, **Show on frame**, and
   **The frame follows my swipes** to pick photos on the frame from the phone.
   The viewer shows a phone-sized copy (1600 pixels, made once and kept in the app's cache),
@@ -489,9 +492,11 @@ up only while the frame finds no Wi-Fi. **Password on the frame's own hotspot** 
 1. Scan the QR code (or join `Memento-Rebirth`).
 2. The phone opens the frame's Wi-Fi setup page by itself (a "Sign in to network" page). If it
    does not, open **http://192.168.43.1** (the address shown on the frame).
-3. Choose your home network and type its password. The frame joins it, the phone goes back to
-   its usual Wi-Fi, and the page then opens the frame's full page at
-   http://memento-rebirth.local. The frame also shows its new QR code for a minute.
+3. Choose your home network and type its password. The frame joins it and the phone goes back
+   to its usual Wi-Fi (the sign-in page closes then).
+4. The frame says "Connected to ..." with a new QR code for two minutes: scan it to open the
+   frame's page. (In a normal browser tab, the setup page also opens it by itself, at
+   http://memento-rebirth.local or at the address the frame last had on that network.)
 
 A wrong password brings the hotspot back within about 3 minutes, and the page says so.
 **Use the frame without home Wi-Fi** at the bottom of the setup page opens the full page over

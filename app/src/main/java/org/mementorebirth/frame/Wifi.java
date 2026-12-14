@@ -40,6 +40,11 @@ final class Wifi implements Runnable {
     private volatile boolean apOn, joining;
     private volatile List<ScanResult> lastScan = new ArrayList<>();  // the hotspot can't search: show what was around before
     volatile String joinResult = "";  // ok / failed:<ssid>, shown on the page
+    private volatile String joined;
+    private volatile long joinedUntil;
+
+    /** The network just joined, for two minutes (the frame then says so with its new code), else null. */
+    String joinedRecently() { return SystemClock.elapsedRealtime() < joinedUntil ? joined : null; }
 
     Wifi(Context c, Config cfg) {
         this.c = c;
@@ -123,7 +128,10 @@ final class Wifi implements Runnable {
                     if (ok) {
                         wm.saveConfiguration();
                         joinResult = "ok";
-                        if (c instanceof MainActivity) ((MainActivity) c).showInfo(60000);  // the new code to scan, for a minute
+                        joined = ssid;
+                        joinedUntil = SystemClock.elapsedRealtime() + 120000;
+                        // The phone's setup page closes when the hotspot goes: the new code opens the frame.
+                        if (c instanceof MainActivity) ((MainActivity) c).showInfo(120000);
                         lastConnected = SystemClock.elapsedRealtime();
                     } else {
                         wm.removeNetwork(id);

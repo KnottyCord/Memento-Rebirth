@@ -57,6 +57,13 @@ final class WebServer extends NanoHTTPD {
         Map<String, String> files = new HashMap<>();
         if (s.getMethod() == Method.POST) s.parseBody(files);
         Map<String, String> q = s.getParms();
+        String host = s.getHeaders().get("host");
+        if (app.wifi.hotspotOn() && host != null && !host.startsWith(Wifi.AP_IP)) {
+            // A phone on the hotspot checking for internet (CaptiveDns): send it to the Wi-Fi settings.
+            Response r = newFixedLengthResponse(Response.Status.REDIRECT, MIME_PLAINTEXT, "");
+            r.addHeader("Location", "http://" + Wifi.AP_IP + "/#wifi");
+            return r;
+        }
         if (uri.equals("/logo.png")) return asset(app.getResources().openRawResource(R.drawable.logo), "image/png");
 
         // The access code is optional (Settings); off, the home Wi-Fi password is the protection.
@@ -83,7 +90,8 @@ final class WebServer extends NanoHTTPD {
         if (uri.equals("/")) return asset(app.getAssets().open("index.html"), "text/html; charset=utf-8");
         if (uri.startsWith("/photo/")) return photo(uri.substring(7), "1".equals(q.get("dl")));
         if (uri.equals("/photos.zip")) return zipAll();
-        if (uri.startsWith("/thumb/")) return thumb(uri.substring(7));
+        if (uri.startsWith("/thumb/")) return thumb(uri.substring(7), THUMB);
+        if (uri.startsWith("/view/")) return thumb(uri.substring(6), VIEW);
         if (uri.equals("/api/state")) return json(state());
         if (uri.equals("/api/wifi")) return json(wifi());
         if (s.getMethod() != Method.POST) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
@@ -108,7 +116,7 @@ final class WebServer extends NanoHTTPD {
                     return text(Response.Status.BAD_REQUEST, app.str(R.string.err_rotate_jpeg));
                 }
                 Photos.rotate(f, !"left".equals(q.get("dir")));
-                thumbFile(name).delete();
+                forgetPreviews(name);
                 Storage.deleteStockExtras(f);  // the stock thumbnail would still show it the old way
                 if (name.equals(app.current())) app.showNow(f);
                 return ok();
@@ -303,14 +311,13 @@ final class WebServer extends NanoHTTPD {
         return ok();
     }
 
-    /** Deletes only photos added through this page; the frame's original photos can only be hidden. */
     /** Deletes a photo for good (asked to confirm on the page), with its thumbnails. */
     private synchronized Response delete(File f) {
         if (f == null) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
         String n = Photos.id(f);
         if (!f.delete()) return text(Response.Status.INTERNAL_ERROR, app.str(R.string.err_not_found));
         Storage.deleteStockExtras(f);
-        thumbFile(n).delete();
+        forgetPreviews(n);
         Set<String> own = app.config.uploaded(), hidden = app.config.hidden();
         own.remove(n);
         hidden.remove(n);
@@ -362,20 +369,27 @@ final class WebServer extends NanoHTTPD {
         return r;
     }
 
-    /** Small preview: the stock thumbnail if there is one, else one we make once and keep in our cache. */
-    private Response thumb(String name) throws IOException {
+    // Preview sizes: the grid, and the phone viewer (sharp on a phone, a few hundred KB instead of MB).
+    private static final int THUMB = 400, VIEW = 1600;
+
+    /**
+     * A smaller copy, made once and kept in our cache. For the grid, the stock thumbnail when
+     * there is one. Downloads always get the original.
+     */
+    // ponytail: the cache grows with every photo viewed (~300 KB each); Android empties app caches when storage runs low.
+    private Response thumb(String name, int size) throws IOException {
         File f = Photos.find(name);
         if (f == null) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
         String id = Photos.id(f);
         File t = new File(f.getParentFile(), Photos.stockThumbName(f.getName()));
         String mime = "image/png";
         // Our own thumbnail for photos added here (the stock one may ignore a rotation) and on USB keys.
-        if (!t.isFile() || Photos.onUsb(id) || app.config.uploaded().contains(id)) {
-            t = thumbFile(id);
+        if (size != THUMB || !t.isFile() || Photos.onUsb(id) || app.config.uploaded().contains(id)) {
+            t = thumbFile(id, size);
             mime = "image/jpeg";
             synchronized (this) {  // one decode at a time: 2 GB of RAM
                 if (!t.isFile()) {
-                    Bitmap b = Photos.decode(f, 400, 400);
+                    Bitmap b = Photos.decode(f, size, size);
                     FileOutputStream out = new FileOutputStream(t);
                     b.compress(Bitmap.CompressFormat.JPEG, 80, out);
                     out.close();
@@ -388,8 +402,13 @@ final class WebServer extends NanoHTTPD {
         return r;
     }
 
-    private File thumbFile(String id) {
-        return new File(thumbs, id.replace('/', '_') + ".jpg");
+    private File thumbFile(String id, int size) {
+        return new File(thumbs, id.replace('/', '_') + (size == THUMB ? "" : "." + size) + ".jpg");
+    }
+
+    private void forgetPreviews(String id) {
+        thumbFile(id, THUMB).delete();
+        thumbFile(id, VIEW).delete();
     }
 
     private static void copy(InputStream in, OutputStream out) throws IOException {

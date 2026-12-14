@@ -121,6 +121,7 @@ public class MainActivity extends Activity {
         wifi.start();
         mdns = new Mdns(this);
         mdns.start();
+        new CaptiveDns().start();
         // Wi-Fi rescue from a USB key, like the stock app (GUIDE.md, Wi-Fi from a USB key): at start and when a key is plugged in.
         checkUsbKey();
         IntentFilter usb = new IntentFilter(Intent.ACTION_MEDIA_MOUNTED);

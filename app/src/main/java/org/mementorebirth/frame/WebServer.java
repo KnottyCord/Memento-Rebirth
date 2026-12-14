@@ -17,6 +17,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
+import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -104,7 +106,8 @@ final class WebServer extends NanoHTTPD {
         String name = q.get("n");
         File f = name == null ? null : Photos.find(name);
         switch (uri) {
-            case "/api/upload": return upload(files.get("photo"), q.get("photo"), "1".equals(q.get("show")));
+            case "/api/upload": return upload(files.get("photo"), q.get("photo"), "1".equals(q.get("show")), q.get("album"));
+            case "/api/album": return album(q);
             case "/api/show":
                 if (f == null) break;
                 app.showNow(f);
@@ -194,6 +197,7 @@ final class WebServer extends NanoHTTPD {
 
     private JSONObject state() throws JSONException {
         Config c = app.config;
+        Calendar now = Calendar.getInstance();
         Set<String> hidden = c.hidden(), own = c.uploaded();
         JSONArray photos = new JSONArray();
         long bytes = 0;
@@ -210,6 +214,8 @@ final class WebServer extends NanoHTTPD {
                 .put("bytes", bytes)
                 .put("update", new JSONObject().put("latest", app.updater.latest).put("status", app.updater.status()))
                 .put("photos", photos)
+                .put("albums", Albums.toJson(Albums.load(c), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH), now.get(Calendar.HOUR_OF_DAY)))
+                .put("showAlbums", new JSONArray(c.showAlbums()))
                 .put("settings", new JSONObject()
                         .put("lang", c.lang())
                         .put("slide", c.slideSeconds()).put("shuffle", c.shuffle())
@@ -309,7 +315,7 @@ final class WebServer extends NanoHTTPD {
     }
 
     /** Saves an uploaded photo (frame or USB key, see Storage.uploadDir), never over an existing file. */
-    private Response upload(String tmpPath, String original, boolean show) throws IOException {
+    private Response upload(String tmpPath, String original, boolean show, String album) throws IOException {
         if (tmpPath == null || original == null) return text(Response.Status.BAD_REQUEST, app.str(R.string.err_no_photo));
         String name = Photos.safeName(original);
         if (name == null) return text(Response.Status.BAD_REQUEST, app.str(R.string.err_not_photo, original));
@@ -321,8 +327,84 @@ final class WebServer extends NanoHTTPD {
         Set<String> own = app.config.uploaded();
         own.add(Photos.id(dest));
         app.config.edit().putStringSet("uploaded", own).apply();
+        if (album != null && !album.isEmpty()) {
+            Map<String, String> add = new HashMap<>();
+            add.put("action", "add");
+            add.put("id", album);
+            add.put("photos", Photos.id(dest));
+            album(add);
+        }
         if (show) app.showNow(dest);
         return ok();
+    }
+
+    /**
+     * Albums (see Albums): action create (name, photos), rename (id, name), delete (id),
+     * add / remove (id, photos), schedule (id, from, to as MM-DD, hFrom, hTo), show (id, on).
+     * photos: photo ids, one per line.
+     */
+    private Response album(Map<String, String> q) {
+        synchronized (Albums.class) {
+            List<Albums.Album> all = Albums.load(app.config);
+            String action = String.valueOf(q.get("action")), name = q.get("name") == null ? "" : q.get("name").trim();
+            Albums.Album a = null;
+            for (Albums.Album x : all) if (x.id.equals(q.get("id"))) a = x;
+            Set<String> show = app.config.showAlbums();
+            if (name.length() > 40) name = name.substring(0, 40);
+            if (action.equals("create")) {
+                if (name.isEmpty()) return text(Response.Status.BAD_REQUEST, app.str(R.string.err_album_name));
+                a = new Albums.Album();
+                a.id = Long.toString(System.currentTimeMillis(), 36);
+                a.name = name;
+                all.add(a);
+                action = "add";
+            } else if (a == null) {
+                return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
+            }
+            List<String> ids = new ArrayList<>();
+            if (q.get("photos") != null) for (String p : q.get("photos").split("\n")) if (!p.trim().isEmpty()) ids.add(p.trim());
+            switch (action) {
+                case "rename":
+                    if (name.isEmpty()) return text(Response.Status.BAD_REQUEST, app.str(R.string.err_album_name));
+                    a.name = name;
+                    break;
+                case "delete":
+                    all.remove(a);
+                    show.remove(a.id);
+                    break;
+                case "add":
+                    a.photos.addAll(ids);
+                    break;
+                case "remove":
+                    a.photos.removeAll(ids);
+                    break;
+                case "schedule":
+                    a.from = Albums.monthDay(q.get("from"));
+                    a.to = Albums.monthDay(q.get("to"));
+                    if (a.from.isEmpty() || a.to.isEmpty()) a.from = a.to = "";
+                    a.hFrom = hour(q.get("hFrom"));
+                    a.hTo = hour(q.get("hTo"));
+                    if (a.hFrom < 0 || a.hTo < 0) a.hFrom = a.hTo = -1;
+                    break;
+                case "show":
+                    if ("1".equals(q.get("on"))) show.add(a.id); else show.remove(a.id);
+                    break;
+                default:
+                    return text(Response.Status.BAD_REQUEST, "?");
+            }
+            Albums.save(app.config, all);
+            app.config.edit().putStringSet("showAlbums", show).apply();
+            return ok();
+        }
+    }
+
+    private static int hour(String s) {
+        try {
+            int h = Integer.parseInt(s.trim());
+            return h >= 0 && h <= 23 ? h : -1;
+        } catch (RuntimeException e) {
+            return -1;
+        }
     }
 
     /** Deletes a photo for good (asked to confirm on the page), with its thumbnails. */
@@ -336,6 +418,7 @@ final class WebServer extends NanoHTTPD {
         own.remove(n);
         hidden.remove(n);
         app.config.edit().putStringSet("uploaded", own).putStringSet("hidden", hidden).apply();
+        Albums.rename(app.config, n, null);
         return ok();
     }
 

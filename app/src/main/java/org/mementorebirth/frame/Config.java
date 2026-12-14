@@ -79,6 +79,9 @@ final class Config {
     int[] curve() { return parseInts(p.getString("curve", null), DEFAULT_CURVE); }
     Set<String> hidden() { return new HashSet<>(p.getStringSet("hidden", new HashSet<String>())); }
     Set<String> uploaded() { return new HashSet<>(p.getStringSet("uploaded", new HashSet<String>())); }
+    /** Albums (see Albums), and the ones turned on for the frame. */
+    String albumsJson() { return p.getString("albums", "[]"); }
+    Set<String> showAlbums() { return new HashSet<>(p.getStringSet("showAlbums", new HashSet<String>())); }
 
     SharedPreferences.Editor edit() { return p.edit(); }
 

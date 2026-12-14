@@ -467,6 +467,28 @@ curve, dark threshold) from its encrypted `SetupData.json`, so nothing changes. 
 (3:2) picture, vertical ones with blurred sides; those are shown as they are. Photos added
 from a phone that are not 3:2 get the same look when shown (the file itself is not changed).
 
+### Albums
+
+An album is a label: a photo can be in several albums (Autumn and Family at once), files never
+move, and deleting an album never deletes its photos. On the **Albums** page:
+
+- **New album**, then fill it: on **Photos**, **Select**, tap photos, **Album**, switch the albums
+  on. One photo: **Albums** in the photo viewer. New photos: **Put them in the album** on **Add**.
+- The album list above the photo grid shows one album's photos; with **Select**, **Remove from**
+  takes the selected ones out of it.
+- **Show on the frame** for some albums: the frame then shows only those, mixed. None turned on:
+  every photo.
+- **Schedule**, each part optional: **Every year, from** a date **to** a date (it may cross New
+  Year: December 1 to February 28), and **Every day, from** an hour **to** an hour (it may cross
+  midnight). While an album is in its dates and hours, it **takes over the frame**: only its
+  photos show (several in season are mixed). Outside every schedule, the frame goes back to the
+  albums turned on, or to every photo. The page says what the frame shows now.
+
+Photos skipped in the slideshow stay skipped inside albums. If every photo of the albums showing
+is skipped or gone, the frame shows everything rather than nothing. Albums follow their photos
+when they move to a USB key, and forget them when they are deleted. They are stored in the app's
+settings (`Albums.java`).
+
 ### Settings
 
 Settings are saved as soon as you change them:

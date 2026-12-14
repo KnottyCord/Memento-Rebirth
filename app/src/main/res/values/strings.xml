@@ -31,4 +31,5 @@
     <string name="upd_downloading">Downloading version %1$s...</string>
     <string name="upd_bad_sha">Version %1$s failed its SHA-256 check; will retry tomorrow</string>
     <string name="upd_failed">Could not check: %1$s</string>
+    <string name="err_album_name">Give the album a name.</string>
 </resources>

@@ -409,14 +409,23 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Photos for the slideshow: the folder minus the ones hidden on the web page. */
-    List<File> slideshowPhotos() {
+    /**
+     * Photos for the slideshow: the folder minus the ones skipped on the web page, limited to the
+     * albums showing now (Albums.showing, null for all). Never empty while photos exist: if every
+     * photo of those albums is skipped or gone, everything else shows.
+     */
+    List<File> slideshowPhotos(Set<String> showing) {
         List<File> all = Photos.list();
         Set<String> hidden = config.hidden();
         List<File> out = new ArrayList<>(all.size());
-        for (File f : all) if (!hidden.contains(Photos.id(f))) out.add(f);
-        return out;
+        for (File f : all) {
+            String id = Photos.id(f);
+            if (!hidden.contains(id) && (showing == null || showing.contains(id))) out.add(f);
+        }
+        return out.isEmpty() && showing != null ? slideshowPhotos(null) : out;
     }
+
+    private Set<String> lastShowing;  // decoder thread only
 
     /** Decoder thread: decode the next photo, hand it to the UI, schedule the one after. */
     private final Runnable nextSlide = new Runnable() {
@@ -428,8 +437,13 @@ public class MainActivity extends Activity {
                 decoder.postDelayed(this, 1000);
                 return;
             }
+            Set<String> showing = Albums.showing(config);
+            if (showing == null ? lastShowing != null : !showing.equals(lastShowing)) {
+                queue.clear();  // an album came into or out of season, or the choice changed: start over
+                lastShowing = showing;
+            }
             if (queue.isEmpty()) {
-                queue = slideshowPhotos();  // re-read each round so new photos show up
+                queue = slideshowPhotos(showing);  // re-read each round so new photos show up
                 if (config.shuffle()) Collections.shuffle(queue);
                 else Collections.reverse(queue);  // taken from the end: in name order
             }

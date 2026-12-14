@@ -39,6 +39,22 @@ S = {  # what the frame keeps in Config
     "hotspotOpen": True, "usbWhenFull": False,
 }
 hidden, own = set(), set()
+ALBUMS, SHOW = [], set()  # Albums.java: labels, with optional yearly dates and daily hours
+
+
+def in_season(a):  # Album.inSeason
+    if not (a["from"] or a["hFrom"] >= 0) or not a["photos"]:
+        return False
+    t = time.localtime()
+    if a["from"]:
+        md, x, y = t.tm_mon * 100 + t.tm_mday, int(a["from"].replace("-", "")), int(a["to"].replace("-", ""))
+        if (md < x or md > y) if x <= y else (md < x and md > y):
+            return False
+    if a["hFrom"] >= 0 and a["hFrom"] != a["hTo"]:
+        h, x, y = t.tm_hour, a["hFrom"], a["hTo"]
+        if (h < x or h >= y) if x < y else (h < x and h >= y):
+            return False
+    return True
 current = [None]
 WIFI = {"ssid": "Home", "level": 3, "hotspot": False, "result": "", "networks": [
     {"ssid": "Home", "ip": "192.168.1.51", "level": 3, "secure": True},
@@ -66,6 +82,7 @@ def state():
         "bytes": sum(os.path.getsize(os.path.join(PHOTOS, n)) for n in ns),
         "update": {"latest": "", "status": "Up to date (dev server)"},
         "photos": [{"n": n, "own": n in own, "hidden": n in hidden, "t": int(os.path.getmtime(os.path.join(PHOTOS, n)))} for n in ns],
+        "albums": [dict(a, on=in_season(a)) for a in ALBUMS], "showAlbums": sorted(SHOW),
         "settings": S,
         "storage": {"free": du.free, "total": du.total, "usb": [], "job": "", "done": 0, "jobTotal": 0, "failed": 0, "error": ""},
         "status": {"cpu": 12, "appMb": 41, "freeMb": 870, "tempC": 52, "uptimeH": 5},
@@ -108,8 +125,6 @@ class Handler(BaseHTTPRequestHandler):
         path, q = unquote(u.path), {k: v[0] for k, v in parse_qs(u.query).items()}
         if path == "/__setup":
             return self.page("setup.html")
-        if path == "/manifest.json":
-            return self.file(os.path.join(ASSETS, "manifest.json"), "application/manifest+json")
         if path == "/logo.png":
             return self.file(LOGO, "image/png")
         if path.startswith("/ui/") and ".." not in path:
@@ -174,6 +189,9 @@ class Handler(BaseHTTPRequestHandler):
                 with open(os.path.join(PHOTOS, dest), "wb") as out:
                     out.write(part.get_content())
                 own.add(dest)
+                for a in ALBUMS:
+                    if a["id"] == q.get("album"):
+                        a["photos"].append(dest)
                 if q.get("show") == "1":
                     current[0] = dest
             return ok()
@@ -194,6 +212,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(404, "Not found")
             os.remove(f)
             own.discard(q["n"]), hidden.discard(q["n"])
+            for a in ALBUMS:
+                a["photos"] = [n for n in a["photos"] if n != q["n"]]
             return ok()
         if path == "/api/deleteAll" and q.get("confirm") == "all":
             for n in names():
@@ -204,6 +224,8 @@ class Handler(BaseHTTPRequestHandler):
                 if k in S and k != "code":
                     S[k] = (v == "1") if isinstance(S[k], bool) else int(v) if isinstance(S[k], int) else v
             return ok()
+        if path == "/api/album":
+            return self.album(q)
         if path == "/api/wifi/join" and q.get("ssid"):
             WIFI["result"] = "ok"
             return ok()
@@ -212,6 +234,40 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/api/wifi/scan", "/api/update", "/api/info", "/api/timezone"):
             return ok()
         self.send(404, "Not found")
+
+    def album(self, q):  # WebServer.album
+        act, name = q.get("action"), (q.get("name") or "").strip()[:40]
+        ids = [n.strip() for n in (q.get("photos") or "").split("\n") if n.strip()]
+        a = next((x for x in ALBUMS if x["id"] == q.get("id")), None)
+        if act == "create":
+            if not name:
+                return self.send(400, "Give the album a name.")
+            a = {"id": "%x" % int(time.time() * 1000), "name": name, "photos": [], "from": "", "to": "", "hFrom": -1, "hTo": -1}
+            ALBUMS.append(a)
+            act = "add"
+        elif not a:
+            return self.send(404, "Not found")
+        if act == "rename" and name:
+            a["name"] = name
+        elif act == "delete":
+            ALBUMS.remove(a), SHOW.discard(a["id"])
+        elif act == "add":
+            a["photos"] += [n for n in ids if n not in a["photos"]]
+        elif act == "remove":
+            a["photos"] = [n for n in a["photos"] if n not in ids]
+        elif act == "schedule":
+            ok_md = lambda v: v if v and len(v) == 5 and v[2] == "-" else ""
+            a["from"], a["to"] = ok_md(q.get("from")), ok_md(q.get("to"))
+            if not (a["from"] and a["to"]):
+                a["from"] = a["to"] = ""
+            a["hFrom"], a["hTo"] = int(q.get("hFrom", -1)), int(q.get("hTo", -1))
+            if a["hFrom"] < 0 or a["hTo"] < 0:
+                a["hFrom"] = a["hTo"] = -1
+        elif act == "show":
+            (SHOW.add if q.get("on") == "1" else SHOW.discard)(a["id"])
+        else:
+            return self.send(400, "?")
+        return self.send(200, "ok")
 
     def log_message(self, *a):
         pass

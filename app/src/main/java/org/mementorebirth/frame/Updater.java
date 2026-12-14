@@ -127,6 +127,8 @@ final class Updater implements Runnable {
                 return true;
             }
             if (!part.renameTo(ready)) throw new IOException("rename failed");
+            // Android's installer (pm, run by boot.sh) reads it as another user: private files fail.
+            ready.setReadable(true, false);
             set(R.string.upd_ready, latest);
             Log.i(MainActivity.TAG, "update " + latest + " ready");
             return true;

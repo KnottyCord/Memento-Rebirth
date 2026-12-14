@@ -68,7 +68,6 @@ final class WebServer extends NanoHTTPD {
             return r;
         }
         if (onHotspot && uri.equals("/") && !q.containsKey("full")) return setup();
-        if (uri.equals("/manifest.json")) return asset(app.getAssets().open("manifest.json"), "application/manifest+json");
         if (uri.equals("/logo.png")) return asset(app.getResources().openRawResource(R.drawable.logo), "image/png");
         if (uri.startsWith("/ui/")) return ui(uri.substring(4));
 

@@ -9,7 +9,6 @@
 <title>Memento Rebirth</title>
 <link rel="icon" href="/ui/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/logo.png">
-<link rel="manifest" href="/manifest.json">
 <link rel="preload" href="/ui/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* ==========================================================================
@@ -565,7 +564,7 @@ const T = {
     navPhotos: 'Photos', navAdd: 'Add', navSave: 'Save', navSettings: 'Settings',
     now: 'Now on the frame', open: 'Open', starting: 'Starting...',
     installTitle: 'Put the frame on your home screen', installAdd: 'Add', installHide: 'Hide',
-    installAndroid: 'In your browser\'s menu (⋮ at the top right in Chrome), choose "Add to Home screen". Next time, one tap opens the frame.',
+    installAndroid: 'Open the browser menu (⋮, at the top or bottom right in Chrome), tap "Add to Home screen", and choose "Create shortcut" if it asks. Next time, one tap opens the frame.',
     installIos: 'Tap Share, then "Add to Home Screen". Next time, one tap opens the frame.',
     infoShow: 'Show connection info', infoHide: 'Hide connection info ({0})',
     addTitle: 'Add photos', choose: 'Choose photos', showFirst: 'Show the first one now', dropHint: 'or drop them here',
@@ -617,7 +616,7 @@ const T = {
     navPhotos: 'Photos', navAdd: 'Ajouter', navSave: 'Sauvegarder', navSettings: 'Réglages',
     now: 'Sur le cadre en ce moment', open: 'Ouvrir', starting: 'Démarrage...',
     installTitle: 'Mettre le cadre sur l’écran d’accueil', installAdd: 'Ajouter', installHide: 'Masquer',
-    installAndroid: 'Dans le menu du navigateur (⋮ en haut à droite dans Chrome), choisissez « Ajouter à l’écran d’accueil ». La prochaine fois, une touche ouvre le cadre.',
+    installAndroid: 'Ouvrez le menu du navigateur (⋮, en haut ou en bas à droite dans Chrome), touchez « Ajouter à l’écran d’accueil », puis « Créer un raccourci » s’il le demande. La prochaine fois, une touche ouvre le cadre.',
     installIos: 'Touchez Partager, puis « Sur l’écran d’accueil ». La prochaine fois, une touche ouvre le cadre.',
     infoShow: 'Afficher la connexion', infoHide: 'Masquer la connexion ({0})',
     addTitle: 'Ajouter des photos', choose: 'Choisir des photos', showFirst: 'Afficher la première tout de suite', dropHint: 'ou déposez-les ici',
@@ -683,7 +682,9 @@ function applyLang() {
 }
 
 // Home screen shortcut: offered until it is used from there or hidden. The browser's own install
-// button (beforeinstallprompt) only comes on HTTPS, so the card mostly explains the menu.
+// button (beforeinstallprompt) only comes on HTTPS, so the card explains the menu. No web app
+// manifest: with one, Chrome tries to install an app, which fails on a plain-http home network;
+// without, it makes a shortcut (icon: apple-touch-icon).
 let installEvt;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; paintInstall(); });
 function paintInstall() {

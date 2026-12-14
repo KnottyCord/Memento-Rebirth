@@ -444,8 +444,10 @@ The page has a menu at the top (at the bottom on a phone): **Photos**, **Add**, 
 ### Photos, Add and Save
 
 - **Home screen:** a card at the top of **Photos** explains how to add the page to the phone's
-  home screen (browser menu, **Add to Home screen**), so one tap opens the frame. It goes away
-  once the page is opened from there, or with **Hide**.
+  home screen (browser menu, **Add to Home screen**, then **Create shortcut** if asked), so one
+  tap opens the frame. It is a shortcut, not an installed app: phones only install web apps from
+  HTTPS sites, and a frame on a home network cannot get a certificate phones trust (see
+  [Why http and not https](#why-http-and-not-https)). **Hide** puts the card away.
 - **Photos:** a gallery of every photo, a viewer you swipe through, **Show on frame**, and
   **The frame follows my swipes** to pick photos on the frame from the phone.
   The viewer shows a phone-sized copy (1600 pixels, made once and kept in the app's cache),

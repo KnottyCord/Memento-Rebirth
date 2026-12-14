@@ -86,6 +86,7 @@ came from the [Openframe community](https://openframe.discourse.group/t/anyone-h
 
 ## License
 
-[MIT](LICENSE): anyone can use, change, share and sell this, as long as the copyright notice
-(the credit to this project) stays in every copy. The stock Memento firmware is not part of
-this project and is not covered by this license.
+[PolyForm Noncommercial 1.0.0](LICENSE): anyone can use, change and share this for any
+noncommercial purpose, as long as every copy keeps the `Required Notice` line (the credit to
+this project). Selling it, or using it in a commercial product or service, is not allowed.
+The stock Memento firmware is not part of this project and is not covered by this license.

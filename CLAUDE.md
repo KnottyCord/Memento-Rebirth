@@ -1,6 +1,6 @@
 # CLAUDE.md: Memento Rebirth
 
-Unofficial open-source revival of the Memento Smart Frame (4K Android photo frame whose cloud died).
+Unofficial, source-available (noncommercial) revival of the Memento Smart Frame (4K Android photo frame whose cloud died).
 Read `README.md` and `docs/01` to `docs/06` first: they record everything already done and why.
 
 ## The device (reachable now)

@@ -26,3 +26,13 @@
 1. Boot animation: replace `/system/media/bootanimation.zip` (zero risk).
 2. U-Boot splash: repack the `bootup` BMP inside the `logo` partition's `AML_RES` container
    (raw partition write; do it last, with the backup at hand).
+
+## Keep everything the stock frame does
+
+The stock app is only disabled once the Rebirth app does all of this, checked on the frame:
+
+- Light sensor (I2C `0x29` on bus 2): find out whether the stock app or the system adjusts the
+  backlight or sleeps in the dark, and keep that behavior.
+- Frame buttons: same effect as today (log the keycodes, see doc 7).
+- Sleep and wake, Wi-Fi setup and the USB key commands of doc 2 (`WifiSetup.txt` at least).
+- Photos in `/sdcard/Photos/` shown as they are today (orientation, order, timing).

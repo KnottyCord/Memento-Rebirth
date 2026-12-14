@@ -11,7 +11,6 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -39,6 +38,7 @@ public class MainActivity extends Activity {
     static final int PORT = 8080;
     // ponytail: fixed timings; they become settings with the web UI in version 2
     private static final long SLIDE_MS = 15000, FADE_MS = 1000, OVERLAY_MS = 10000;
+    private static final long BOOT_MAX_MS = 60000;  // give up waiting for Wi-Fi after this
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private HandlerThread decoderThread;
@@ -48,7 +48,7 @@ public class MainActivity extends Activity {
     private ImageView front, back;   // two stacked views so photos cross-fade
     private TextView overlay;
     private long overlayUntil;
-    private String lastIp = "";      // "" so the first tick always shows the overlay
+    private boolean waitingForIp = true;
     private int screenW, screenH;
     private volatile boolean resumed;
     private volatile int photoCount;
@@ -86,6 +86,9 @@ public class MainActivity extends Activity {
         root.addView(stage);
         root.addView(overlay, lp);
         setContentView(root);
+
+        // Boot screen: stays up until Wi-Fi has an IP (at most BOOT_MAX_MS), then the photos.
+        overlayUntil = SystemClock.uptimeMillis() + BOOT_MAX_MS;
 
         decoderThread = new HandlerThread("decoder");
         decoderThread.start();
@@ -143,14 +146,14 @@ public class MainActivity extends Activity {
         return e.getKeyCode() == KeyEvent.KEYCODE_BACK || super.dispatchKeyEvent(e);
     }
 
-    /** Once a second: refresh the overlay, and show it again whenever the IP changes. */
+    /** Once a second: refresh the overlay while it is up. Only a key press brings it back. */
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
             String ip = ipAddress();
-            if (!TextUtils.equals(ip, lastIp)) {
-                lastIp = ip;
-                overlayUntil = SystemClock.uptimeMillis() + OVERLAY_MS;
+            if (waitingForIp && ip != null) {
+                waitingForIp = false;
+                overlayUntil = Math.min(overlayUntil, SystemClock.uptimeMillis() + OVERLAY_MS);
             }
             boolean visible = SystemClock.uptimeMillis() < overlayUntil;
             if (visible) {

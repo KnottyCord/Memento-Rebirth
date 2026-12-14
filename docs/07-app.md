@@ -6,8 +6,9 @@ A replacement home screen for the frame. Version 1 does three things:
    15 seconds with a 1 second fade, in a new random order each round. The folder is only
    read, never changed. New photos are picked up at the start of each round.
 2. A small box in the bottom left corner with **Memento Rebirth**, the frame's **IP address**
-   and the photo count. It shows for 10 seconds at start, whenever the IP changes (for example
-   when Wi-Fi connects after boot), and when any button on the frame is pressed.
+   and the photo count. It shows only while the frame starts: it waits for Wi-Fi to get an IP
+   (at most 60 seconds), stays 10 more seconds, then leaves the photos alone. Pressing a button
+   on the frame shows it again for 10 seconds. Nothing else covers the photos.
 3. A web page on port **8080**: open `http://<frame-ip>:8080` from any phone or PC on the same
    Wi-Fi to see the frame's IP and the list of photos (click a name to view it).
    Uploading photos comes in version 2.
@@ -52,7 +53,7 @@ What to check:
 | Check | How |
 |---|---|
 | Slideshow | photos change every 15 s, upright, no stretching |
-| IP box | shows for 10 s after start; press a frame button and it comes back |
+| IP box | shows at start until Wi-Fi is up, plus 10 s; a frame button brings it back for 10 s |
 | Which buttons send keys | `adb logcat -s MementoRebirth` then press each button (`key <code>`) |
 | Web page | open `http://192.168.1.51:8080` in a browser on the same network |
 | Memory | `adb shell dumpsys meminfo org.mementorebirth.frame` (look at TOTAL) |

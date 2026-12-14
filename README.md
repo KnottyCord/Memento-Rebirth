@@ -28,6 +28,7 @@ Done on a 25" frame (model M25A012, firmware v6.02):
 - [x] English and French, for the web page and the frame's screen
 - [x] Memento Rebirth app 2.0: `http://memento-rebirth.local`, Wi-Fi settings and its own hotspot, USB key storage, frame status ([guide](docs/GUIDE.md#using-the-frame))
 - [x] Wi-Fi setup from a phone: with no Wi-Fi the frame opens a setup hotspot, the phone shows its sign-in page by itself, and the frame then shows a code that opens its page ([guide](docs/GUIDE.md#the-frames-own-hotspot))
+- [x] Live photos: Samsung and Google motion photos and iPhone Live Photos move once, then stay still ([guide](docs/GUIDE.md#live-photos))
 - [x] Clock (digital or with hands), weather and forecast on the screen, with rain and snow falling while it rains or snows outside ([guide](docs/GUIDE.md#clock-and-weather))
 - [x] Albums (a photo can be in several), with yearly dates and daily hours: an album in season takes over the frame ([guide](docs/GUIDE.md#albums))
 - [x] Home screen shortcut to the frame's page, and a faster photo viewer ([guide](docs/GUIDE.md#photos-add-and-save))

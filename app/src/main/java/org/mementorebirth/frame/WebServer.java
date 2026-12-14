@@ -103,6 +103,7 @@ final class WebServer extends NanoHTTPD {
         if (uri.startsWith("/photo/")) return photo(uri.substring(7), "1".equals(q.get("dl")));
         if (uri.equals("/photos.zip")) return zipAll();
         if (uri.startsWith("/thumb/")) return thumb(uri.substring(7), THUMB);
+        if (uri.startsWith("/motion/")) return motion(uri.substring(8), s.getHeaders().get("range"));
         if (uri.startsWith("/view/")) return thumb(uri.substring(6), VIEW);
         if (uri.equals("/api/state")) return json(state());
         if (uri.equals("/api/wifi")) return json(wifi());
@@ -203,17 +204,30 @@ final class WebServer extends NanoHTTPD {
         return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html);
     }
 
+    private Thread liveCheck;
+
     private JSONObject state() throws JSONException {
         Config c = app.config;
         Calendar now = Calendar.getInstance();
         Set<String> hidden = c.hidden(), own = c.uploaded();
         JSONArray photos = new JSONArray();
         long bytes = 0;
-        for (File f : Photos.list()) {
+        final List<File> all = Photos.list();
+        for (File f : all) {
             String n = Photos.id(f);
             bytes += f.length();
-            photos.put(new JSONObject().put("n", n).put("own", own.contains(n)).put("hidden", hidden.contains(n))
-                    .put("t", f.lastModified() / 1000));  // changes when the file does: fresh thumbnails
+            JSONObject o = new JSONObject().put("n", n).put("own", own.contains(n)).put("hidden", hidden.contains(n))
+                    .put("t", f.lastModified() / 1000);  // changes when the file does: fresh thumbnails
+            if (Live.isLive(f)) o.put("live", true);
+            photos.put(o);
+        }
+        if (liveCheck == null || !liveCheck.isAlive()) {  // new or changed files: find which ones move, once
+            liveCheck = new Thread("live-check") {
+                @Override
+                public void run() { Live.check(all); }
+            };
+            liveCheck.setPriority(Thread.MIN_PRIORITY);
+            liveCheck.start();
         }
         return new JSONObject()
                 .put("version", app.versionName())
@@ -234,7 +248,7 @@ final class WebServer extends NanoHTTPD {
                         .put("clock", c.clock()).put("clockFont", c.clockFont()).put("clock24", c.clock24())
                         .put("clockDate", c.clockDate()).put("clockPos", c.clockPos()).put("weatherOn", c.weatherOn())
                         .put("weatherPos", c.weatherPos()).put("forecast", c.forecast()).put("effects", c.effects())
-                        .put("units", c.fahrenheit() ? "f" : "c").put("widgetSize", c.widgetSize()))
+                        .put("units", c.fahrenheit() ? "f" : "c").put("widgetSize", c.widgetSize()).put("livePhotos", c.livePhotos()))
                 .put("weather", weatherNow(c))
                 .put("storage", storage())
                 .put("status", status());
@@ -331,7 +345,7 @@ final class WebServer extends NanoHTTPD {
         pick(e, q, "weatherPos", "tl", "tr", "bl", "br");
         pick(e, q, "units", "c", "f");
         pick(e, q, "widgetSize", "s", "m", "l");
-        for (String b : new String[]{"clock24", "clockDate", "weatherOn", "forecast", "effects"}) {
+        for (String b : new String[]{"clock24", "clockDate", "weatherOn", "forecast", "effects", "livePhotos"}) {
             if (q.containsKey(b)) e.putBoolean(b, "1".equals(q.get(b)));
         }
         if ("".equals(q.get("lat"))) e.remove("lat").remove("lon").remove("place");  // place forgotten
@@ -369,6 +383,7 @@ final class WebServer extends NanoHTTPD {
     /** Saves an uploaded photo (frame or USB key, see Storage.uploadDir), never over an existing file. */
     private Response upload(String tmpPath, String original, boolean show, String album) throws IOException {
         if (tmpPath == null || original == null) return text(Response.Status.BAD_REQUEST, app.str(R.string.err_no_photo));
+        if (Live.isVideo(Photos.cleanName(original))) return uploadVideo(tmpPath, Photos.cleanName(original));
         String name = Photos.safeName(original);
         if (name == null) return text(Response.Status.BAD_REQUEST, app.str(R.string.err_not_photo, original));
         File dir = Storage.uploadDir(app.config, new File(tmpPath).length());
@@ -465,6 +480,8 @@ final class WebServer extends NanoHTTPD {
         String n = Photos.id(f);
         if (!f.delete()) return text(Response.Status.INTERNAL_ERROR, app.str(R.string.err_not_found));
         Storage.deleteStockExtras(f);
+        File video = Live.companion(f);  // an Apple Live Photo's movement goes with it
+        if (video != null && !video.delete()) Log.w(MainActivity.TAG, "could not delete " + video);
         forgetPreviews(n);
         Set<String> own = app.config.uploaded(), hidden = app.config.hidden();
         own.remove(n);
@@ -472,6 +489,61 @@ final class WebServer extends NanoHTTPD {
         app.config.edit().putStringSet("uploaded", own).putStringSet("hidden", hidden).apply();
         Albums.rename(app.config, n, null);
         return ok();
+    }
+
+    /**
+     * The movement of an Apple Live Photo (IMG_1234.MOV for IMG_1234.JPG): saved next to its
+     * photo, under the same name, so they pair (Live.companion); not a photo of its own.
+     */
+    private Response uploadVideo(String tmpPath, String name) throws IOException {
+        String base = name.substring(0, name.lastIndexOf('.'));
+        File dir = null;
+        for (File p : Photos.list()) {
+            String n = p.getName();
+            if (n.lastIndexOf('.') == base.length() && n.regionMatches(true, 0, base, 0, base.length())) dir = p.getParentFile();
+        }
+        if (dir == null) dir = Storage.uploadDir(app.config, new File(tmpPath).length());  // its photo may come next
+        dir.mkdirs();
+        copy(new FileInputStream(tmpPath), new FileOutputStream(new File(dir, name)));
+        return ok();
+    }
+
+    /** A live photo's movement, with byte ranges (Safari asks for them before playing a video). */
+    private Response motion(String id, String range) throws IOException {
+        File f = Photos.find(id);
+        Live.Clip c = f == null ? null : Live.find(f);
+        if (c == null) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
+        long start = 0, end = c.length - 1;
+        if (range != null && range.startsWith("bytes=")) {
+            String[] p = range.substring(6).split("-", 2);
+            try {
+                if (p[0].trim().isEmpty()) start = Math.max(0, c.length - Long.parseLong(p[1].trim()));  // the last N bytes
+                else {
+                    start = Long.parseLong(p[0].trim());
+                    if (p.length > 1 && !p[1].trim().isEmpty()) end = Math.min(end, Long.parseLong(p[1].trim()));
+                }
+            } catch (NumberFormatException e) {
+                range = null;
+                start = 0;
+            }
+            if (start > end) {
+                Response r = newFixedLengthResponse(Response.Status.RANGE_NOT_SATISFIABLE, MIME_PLAINTEXT, "");
+                r.addHeader("Content-Range", "bytes */" + c.length);
+                return r;
+            }
+        }
+        FileInputStream in = new FileInputStream(c.file);
+        for (long skip = c.offset + start; skip > 0; ) {
+            long n = in.skip(skip);
+            if (n <= 0) break;
+            skip -= n;
+        }
+        boolean part = range != null && range.startsWith("bytes=");
+        Response r = newFixedLengthResponse(part ? Response.Status.PARTIAL_CONTENT : Response.Status.OK, c.mime, in, end - start + 1);
+        r.addHeader("Accept-Ranges", "bytes");
+        if (part) r.addHeader("Content-Range", "bytes " + start + "-" + end + "/" + c.length);
+        r.addHeader("Cache-Control", "max-age=86400");
+        return r;
     }
 
     /** The original file, full quality; with dl=1 the browser saves it instead of showing it. */

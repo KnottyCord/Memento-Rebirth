@@ -98,6 +98,8 @@ final class Config {
     String lat() { return p.getString("lat", ""); }
     String lon() { return p.getString("lon", ""); }
     boolean needsWeather() { return weatherOn() || effects(); }
+    /** Live photos (Samsung and Google Motion Photos, Apple Live Photos) move once when they come up. */
+    boolean livePhotos() { return p.getBoolean("livePhotos", true); }
     Set<String> showAlbums() { return new HashSet<>(p.getStringSet("showAlbums", new HashSet<String>())); }
 
     SharedPreferences.Editor edit() { return p.edit(); }

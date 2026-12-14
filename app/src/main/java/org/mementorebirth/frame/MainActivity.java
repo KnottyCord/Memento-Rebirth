@@ -62,6 +62,8 @@ public class MainActivity extends Activity {
     Wifi wifi;
     Weather weather;
     Overlay overlay;
+    LivePlayer live;
+    private Runnable playLive;
     private Mdns mdns;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private HandlerThread decoderThread;
@@ -102,6 +104,8 @@ public class MainActivity extends Activity {
         root.addView(back);
         root.addView(front);
         weather = new Weather(this);
+        live = new LivePlayer(this);  // a live photo's movement, over the still
+        root.addView(live.view);
         overlay = new Overlay(this);  // clock, weather, rain and snow: above the photos, dimmed with them
         root.addView(overlay);
         dim = new View(this);
@@ -256,6 +260,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         resumed = false;
+        ui.removeCallbacks(playLive);
+        live.stop();
         ui.removeCallbacks(tick);
         decoder.removeCallbacks(nextSlide);
         light.pause();
@@ -481,11 +487,20 @@ public class MainActivity extends Activity {
         try {
             Bitmap d = Photos.decode(f, screenW, screenH);
             final Bitmap b = Photos.needsFill(d.getWidth(), d.getHeight()) ? Photos.fill(d, screenW, screenH) : d;
+            Live.Clip found = config.livePhotos() ? Live.find(f) : null;
+            final Live.Clip clip = found != null && !Live.hevc(found) ? found : null;
             current = Photos.id(f);
             ui.post(new Runnable() {
                 @Override
                 public void run() {
                     show(b);
+                    if (clip != null) {  // once the still is in, it moves (not with the screen off)
+                        playLive = new Runnable() {
+                            @Override
+                            public void run() { if (!screenDark()) live.play(clip); }
+                        };
+                        ui.postDelayed(playLive, FADE_MS);
+                    }
                 }
             });
         } catch (IOException | OutOfMemoryError e) {
@@ -494,6 +509,8 @@ public class MainActivity extends Activity {
     }
 
     private void show(Bitmap b) {
+        ui.removeCallbacks(playLive);
+        live.stop();
         ImageView next = back;
         back = front;
         front = next;
@@ -501,6 +518,7 @@ public class MainActivity extends Activity {
         next.setImageBitmap(b);
         next.setAlpha(0f);
         next.bringToFront();
+        live.view.bringToFront();
         overlay.bringToFront();  // keep the order: photo, widgets, night dimming, splash
         dim.bringToFront();
         splash.bringToFront();

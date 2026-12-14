@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <!-- the web page sends the phone's time zone (the stock one is Asia/Shanghai) -->
     <uses-permission android:name="android.permission.SET_TIME_ZONE" />
-    <!-- WifiSetup.txt on a USB key joins a new network, like the stock app (doc 2) -->
+    <!-- WifiSetup.txt on a USB key joins a new network, like the stock app (GUIDE.md, Wi-Fi from a USB key) -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <!-- answers "memento-rebirth.local" (multicast DNS) for Android phones -->
@@ -32,7 +32,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <!-- Home screen. Only one home app may be enabled: with two and no default,
-                     Android stops at boot on "Select a home app", which nobody can tap (doc 7).
+                     Android stops at boot on "Select a home app", which nobody can tap (GUIDE.md, Make Rebirth the home screen).
                      The stock app and the "Home Sample" launcher are disabled with pm disable. -->
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />

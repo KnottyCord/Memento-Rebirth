@@ -31,7 +31,7 @@ import javax.net.ssl.TrustManagerFactory;
 /**
  * Self-update from the project's public GitHub releases. Checks once a day, downloads a newer
  * APK into the app's private folder and checks its SHA-256. Installing it needs root: the
- * loop in boot.sh installs files/update.apk (doc 7). Android itself refuses an APK that is not
+ * loop in boot.sh installs files/update.apk (GUIDE.md, Self-update from GitHub). Android itself refuses an APK that is not
  * signed with the same key as the installed app.
  */
 final class Updater implements Runnable {

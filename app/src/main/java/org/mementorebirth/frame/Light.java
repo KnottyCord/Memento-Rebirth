@@ -11,12 +11,12 @@ import android.os.Parcel;
 import android.util.Log;
 
 /**
- * Backlight from the light sensor, the way the stock app does it (doc 8): lux from the
+ * Backlight from the light sensor, the way the stock app does it (GUIDE.md, Brightness algorithm): lux from the
  * TSL2591 through the "image.player" service, backlight through the Settings app's
  * BrightnessService, 30 updates a second, 4 s average, smooth ramps, off in the dark.
  */
 final class Light implements Runnable {
-    // Lux bands, brightest first, and the stock tables that go with them (doc 8).
+    // Lux bands, brightest first, and the stock tables that go with them (GUIDE.md, Brightness algorithm).
     static final int[] LUX = {20000, 12000, 2000, 1000, 500, 250, 100, 50, 20, 1, 0};
     static final int[] STEP = {10, 10, 10, 10, 10, 10, 8, 6, 5, 4, 3};    // change needed to start a ramp
     static final int[] OFF_LUX = {0, 1, 3, 5, 10, 25, 35, 50, 75, 100, 100};  // "off threshold" setting

@@ -11,7 +11,7 @@ setprop net.hostname memento-rebirth
 # http://memento-rebirth with no port: the app listens on 8080, and only root can use port 80.
 iptables -t nat -I PREROUTING -i wlan0 -p tcp --dport 80 -j REDIRECT --to-ports 8080 && setprop rebirth.port80 1
 
-# Self-update: install the APK the Rebirth app downloaded from GitHub and checked (doc 7).
+# Self-update: install the APK the Rebirth app downloaded from GitHub and checked (GUIDE.md, Self-update from GitHub).
 # Only the app itself (or root) can write in its private folder, and Android refuses an
 # APK that is not signed with the installed app's key.
 /system/xbin/busybox setsid /system/bin/sh -c '

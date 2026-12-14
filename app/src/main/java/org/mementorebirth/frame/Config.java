@@ -27,7 +27,7 @@ import javax.crypto.spec.SecretKeySpec;
 /** Settings, kept in the app's preferences. Starts from the stock app's own settings. */
 final class Config {
     static final File STOCK_FILE = new File("/sdcard/SetupData.json");
-    // Stock "Brighter" curve, used if the stock settings cannot be read (doc 8).
+    // Stock "Brighter" curve, used if the stock settings cannot be read (GUIDE.md, This frame's settings).
     static final int[] DEFAULT_CURVE = {170, 145, 100, 85, 65, 50, 26, -10, -110, -180, -255};
 
     private final SharedPreferences p;
@@ -109,7 +109,7 @@ final class Config {
 
     /**
      * The stock app stores SetupData.json as AES-256-CBC, key and IV from PBKDF2-SHA1
-     * (password "otnemeM", salt "emarftramS", 1000 rounds), text in UTF-16LE (doc 8).
+     * (password "otnemeM", salt "emarftramS", 1000 rounds), text in UTF-16LE (GUIDE.md, This frame's settings).
      */
     static String decryptStock(byte[] data) throws GeneralSecurityException, IOException {
         byte[] k = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")

@@ -193,7 +193,7 @@ final class Wifi implements Runnable {
         return false;
     }
 
-    /** Android 4.4's hidden setWifiApEnabled; the frame's Wi-Fi chip does hotspots (doc 2, WifiHost.txt). */
+    /** Android 4.4's hidden setWifiApEnabled; the frame's Wi-Fi chip does hotspots (GUIDE.md, Hidden USB commands of the stock app: WifiHost.txt). */
     synchronized void setHotspot(boolean on) {
         try {
             if (on) {
@@ -212,6 +212,8 @@ final class Wifi implements Runnable {
             apOn = on;
         } catch (Exception e) {
             Log.w(MainActivity.TAG, "hotspot " + on, e);
+            wm.setWifiEnabled(true);  // never leave the frame with no Wi-Fi and no hotspot
+            lastConnected = SystemClock.elapsedRealtime();
         }
     }
 

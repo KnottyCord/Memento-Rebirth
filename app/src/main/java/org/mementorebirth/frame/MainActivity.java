@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
         wifi.start();
         mdns = new Mdns(this);
         mdns.start();
-        // Wi-Fi rescue from a USB key, like the stock app (doc 2): at start and when a key is plugged in.
+        // Wi-Fi rescue from a USB key, like the stock app (GUIDE.md, Wi-Fi from a USB key): at start and when a key is plugged in.
         checkUsbKey();
         IntentFilter usb = new IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
         usb.addDataScheme("file");
@@ -299,8 +299,9 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Seconds the splash stays up, 0 when hidden. */
+    /** Seconds the splash stays up, 0 when hidden. While the frame runs its hotspot it stays up. */
     int infoSeconds() {
+        if (wifi != null && wifi.hotspotOn()) return 3600;
         return (int) Math.max(0, (splashUntil - SystemClock.uptimeMillis() + 999) / 1000);
     }
 
@@ -330,7 +331,7 @@ public class MainActivity extends Activity {
 
     String current() { return current; }
 
-    /** No port in the address once boot.sh redirects port 80 (doc 7). */
+    /** No port in the address once boot.sh redirects port 80 (GUIDE.md, The boot hook). */
     static String port() {
         return "1".equals(sysprop("rebirth.port80")) ? "" : ":" + PORT;
     }
@@ -352,7 +353,7 @@ public class MainActivity extends Activity {
                 waitingForIp = false;
                 splashUntil = Math.min(splashUntil, SystemClock.uptimeMillis() + INFO_MS);
             }
-            boolean visible = SystemClock.uptimeMillis() < splashUntil;
+            boolean visible = infoSeconds() > 0;  // always while the hotspot is on: the only way to reach the frame
             if (visible) {
                 byline.setText(str(R.string.by_author));
                 version.setText(str(R.string.version, versionName()));
@@ -380,7 +381,7 @@ public class MainActivity extends Activity {
                     qr.setVisibility(View.VISIBLE);
                 }
                 long left = (splashUntil - SystemClock.uptimeMillis() + 999) / 1000;
-                countdown.setText(waitingForIp ? "" : localized().getQuantityString(R.plurals.photos_in, (int) left, (int) left));
+                countdown.setText(waitingForIp || wifi.hotspotOn() ? "" : localized().getQuantityString(R.plurals.photos_in, (int) left, (int) left));
             }
             splash.setVisibility(visible ? View.VISIBLE : View.GONE);
             ui.postDelayed(this, 1000);

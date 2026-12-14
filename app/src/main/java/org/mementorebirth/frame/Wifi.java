@@ -160,7 +160,7 @@ final class Wifi implements Runnable {
                 } else if (apOn && now - apSince > AP_RETRY_MS && !hotspotHasClients() && hasSavedNetworks()) {
                     Log.i(MainActivity.TAG, "hotspot: trying Wi-Fi again");
                     setHotspot(false);
-                    lastConnected = now - NO_WIFI_MS / 2;  // one minute to connect before the hotspot returns
+                    lastConnected = SystemClock.elapsedRealtime();  // two minutes to connect before the hotspot returns
                 }
             } catch (InterruptedException e) {
                 return;
@@ -198,6 +198,7 @@ final class Wifi implements Runnable {
         try {
             if (on) {
                 wm.setWifiEnabled(false);
+                waitFor(15000, new Check() { public boolean ok() { return wm.getWifiState() == WifiManager.WIFI_STATE_DISABLED; } });
                 WifiConfiguration ap = new WifiConfiguration();
                 ap.SSID = AP_SSID;
                 ap.preSharedKey = cfg.hotspotPassword();
@@ -207,13 +208,28 @@ final class Wifi implements Runnable {
                 apSince = SystemClock.elapsedRealtime();
             } else {
                 WifiManager.class.getMethod("setWifiApEnabled", WifiConfiguration.class, boolean.class).invoke(wm, null, false);
+                // Android 4.4 ignores "Wi-Fi on" while the hotspot is still shutting down: wait for it.
+                waitFor(20000, new Check() { public boolean ok() { return apState() == AP_DISABLED || apState() == AP_FAILED; } });
                 wm.setWifiEnabled(true);
+                waitFor(20000, new Check() { public boolean ok() { return wm.isWifiEnabled(); } });
+                if (!wm.isWifiEnabled()) wm.setWifiEnabled(true);  // once more, in case it was still ignored
             }
             apOn = on;
         } catch (Exception e) {
             Log.w(MainActivity.TAG, "hotspot " + on, e);
             wm.setWifiEnabled(true);  // never leave the frame with no Wi-Fi and no hotspot
             lastConnected = SystemClock.elapsedRealtime();
+        }
+    }
+
+    // WifiManager.WIFI_AP_STATE_* values, hidden on 4.4
+    private static final int AP_DISABLED = 11, AP_FAILED = 14;
+
+    private int apState() {
+        try {
+            return (Integer) WifiManager.class.getMethod("getWifiApState").invoke(wm);
+        } catch (Exception e) {
+            return AP_FAILED;
         }
     }
 

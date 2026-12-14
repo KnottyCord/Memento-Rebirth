@@ -579,6 +579,8 @@ Then reboot.
 - Network gone: after 2 minutes the frame starts its own hotspot
   ([The frame's own hotspot](#the-frames-own-hotspot)).
 - Or put `WifiSetup.txt` on a USB key ([Wi-Fi from a USB key](#wi-fi-from-a-usb-key)).
+- The frame is on neither your Wi-Fi nor its hotspot: unplug its power, wait 10 seconds and plug
+  it back in. Android remembers "Wi-Fi on", and the frame rejoins the saved network.
 
 ### Restore a partition from the backup
 

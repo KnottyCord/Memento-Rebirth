@@ -31,6 +31,9 @@ Read `README.md` and `docs/GUIDE.md` first ("How it works" and "Roadmap" at leas
 - Never write to raw partitions (`/dev/block/*`) without explicit approval.
 - Prefer reversible changes (`pm disable` over uninstall, copies over moves).
 - Never commit private keys (`adbkey`), backups, or Memento firmware (see `.gitignore`).
+  One exception, decided 2026-12-14: the app's shared signing key `app/memento-rebirth.keystore`
+  is public on purpose, so anyone's build updates any frame (`docs/GUIDE.md`, "Releases and the
+  shared signing key"). Never replace it: frames would stop updating.
 - Never expose ADB (5555) to the internet; remote access goes through an outbound tunnel.
 
 ## Building for this device

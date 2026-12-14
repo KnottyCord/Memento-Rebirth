@@ -6,6 +6,8 @@ adbkey
 # App signing keys
 *.jks
 *.keystore
+# ...except the shared, public-on-purpose signing key (GUIDE.md, Releases and the shared signing key)
+!app/memento-rebirth.keystore
 
 # Backups and Memento firmware (yours to keep, not ours to redistribute)
 memento_backup/

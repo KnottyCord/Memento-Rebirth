@@ -1,0 +1,39 @@
+# Publishing a release = bump versionName in app/build.gradle, then push a tag "v<versionName>".
+# GitHub then builds everything and publishes it; frames update themselves within a day
+# (GUIDE.md, Releases and the shared signing key).
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: The tag matches the app version
+        run: |
+          v=$(grep -oP "versionName '\K[^']+" app/build.gradle)
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME, but versionName is $v"; exit 1; }
+      - name: Build the app (signed with the shared key) and run the checks
+        working-directory: app
+        run: ./gradlew assembleRelease test --console=plain
+      - name: Build su for the frame (ARMv7, static)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq gcc-arm-linux-gnueabi
+          arm-linux-gnueabi-gcc -static -Os -march=armv7-a -o su tools/su.c
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=memento-rebirth-${GITHUB_REF_NAME#v}.apk
+          cp app/build/outputs/apk/release/memento-rebirth-release.apk "$apk"
+          sha256sum "$apk" | cut -d' ' -f1 > "$apk.sha256"
+          cp tools/boot.sh boot.sh
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" su boot.sh \
+            --title "Memento Rebirth ${GITHUB_REF_NAME#v}" --generate-notes

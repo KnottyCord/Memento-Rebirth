@@ -10,9 +10,26 @@ android {
         applicationId 'org.mementorebirth.frame'
         minSdk 19          // the frame runs Android 4.4.2
         targetSdk 22       // no runtime permission prompts; nobody can tap "allow" on a frame
-        versionCode 3
-        versionName '2.0'
+        versionCode 4
+        versionName '2.1'
         ndk { abiFilters 'armeabi-v7a' }  // the frame's CPU; keeps Conscrypt's native library small
+    }
+
+    // One signing key for everyone, public on purpose (GUIDE.md, Releases and the shared signing key):
+    // any build of this repo, on any PC or on GitHub, installs as an update of any frame. Frames
+    // only download updates from this repo's GitHub releases, checked against their SHA-256, so
+    // the key protects nothing secret and there is none to lose.
+    signingConfigs {
+        shared {
+            storeFile file('memento-rebirth.keystore')
+            storePassword 'memento-rebirth'
+            keyAlias 'memento-rebirth'
+            keyPassword 'memento-rebirth'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.shared }
+        release { signingConfig signingConfigs.shared }
     }
 
     compileOptions {

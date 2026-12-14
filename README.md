@@ -28,6 +28,7 @@ Done on a 25" frame (model M25A012, firmware v6.02):
 - [x] English and French, for the web page and the frame's screen
 - [x] Memento Rebirth app 2.0: `http://memento-rebirth.local`, Wi-Fi settings and its own hotspot, USB key storage, frame status ([guide](docs/GUIDE.md#using-the-frame))
 - [x] Rebirth is the home screen at boot; the stock app is disabled (reversible, [guide](docs/GUIDE.md#make-rebirth-the-home-screen))
+- [x] Releases built and published by GitHub from a tag, signed with a shared public key, installed by the frames themselves ([guide](docs/GUIDE.md#releases-and-the-shared-signing-key))
 - [ ] Remote updates through an outbound tunnel ([roadmap](docs/GUIDE.md#roadmap))
 - [ ] Boot animation and logo
 

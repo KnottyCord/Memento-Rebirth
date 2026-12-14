@@ -19,9 +19,25 @@ Done on a 25" frame (model M25A012, firmware v6.02):
 - [x] Root shell on the serial port ([doc 3](docs/03-serial-console.md))
 - [x] Full, verified eMMC backup ([doc 4](docs/04-backup.md))
 - [x] ADB over Wi-Fi with full root, surviving reboots, no serial cable needed ([doc 5](docs/05-adb-wifi-root.md))
-- [ ] Memento Rebirth app: home screen, 4K slideshow, IP on screen, web UI ([doc 6](docs/06-roadmap.md))
+- [ ] Memento Rebirth app ([doc 7](docs/07-app.md)): version 1 written (slideshow, IP on screen,
+      read-only web page), waiting for its first test on the frame; uploads and settings next
+      ([doc 6](docs/06-roadmap.md))
 - [ ] Remote updates through an outbound tunnel
 - [ ] Boot animation and logo
+
+## Start here
+
+Pick the first line that matches your situation:
+
+1. **My frame lost its Wi-Fi and I just want it back online:** the quick fix below. No tools,
+   no opening the frame.
+2. **I want my frame to work without Memento's dead servers:** follow docs 3, 4 and 5 in order
+   (open the back, plug a 3.3 V serial adapter, make a backup, set up Wi-Fi root access),
+   then install the app from doc 7. You do the serial part only once.
+3. **I only want to read how it works:** start with [doc 1](docs/01-hardware-and-firmware.md).
+
+Each doc is written as a recipe: copy the commands one line at a time and check the expected
+result before going on. Stuck? Open an issue with what you typed and what the frame answered.
 
 ## Quick fix for a stock frame that lost its Wi-Fi
 
@@ -34,6 +50,7 @@ project is for.
 
 ```
 docs/                        step-by-step notes, in the order we did things
+app/                         the Memento Rebirth Android app (Gradle, see doc 7)
 tools/su.c                   su with a root daemon (KitKat adbd strips capabilities)
 tools/test_su.sh             host self-check for su.c
 tools/boot.sh                boot hook, called from /system/etc/install-recovery.sh
@@ -65,4 +82,6 @@ came from the [Openframe community](https://openframe.discourse.group/t/anyone-h
 
 ## License
 
-To be decided by the maintainer (MIT or GPL-3.0 suggested). Add a `LICENSE` file before publishing.
+[MIT](LICENSE): anyone can use, change, share and sell this, as long as the copyright notice
+(the credit to this project) stays in every copy. The stock Memento firmware is not part of
+this project and is not covered by this license.

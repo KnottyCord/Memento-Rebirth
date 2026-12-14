@@ -4,8 +4,10 @@ You only need this **once**: to back up the frame and install the Wi-Fi access i
 
 ## Where
 
-- Front of the mainboard: small white 4-pin connector labeled **DEBUG** (`CONV1`), next to the
-  USB 2.0 port.
+- Front of the mainboard: small white 4-pin connector labeled **DEBUG** (`CONV1`), just below
+  the lower USB port (USB 2.0, `CONU1`), above the metal Wi-Fi shield.
+- Pin order, looking at the board with the USB ports on your **left** (25" frame):
+  **NC, RX, TX, GND** from left to right. GND is the pin furthest from the USB ports.
 - Back of the board, same pins, silk-screened **NC / RX / TX / GND**.
   The front connector can look mirrored; trust a multimeter over the labels:
   GND reads 0 Ω to the chassis, TX idles at about 3.3 V and flickers during boot.

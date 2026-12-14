@@ -2,6 +2,12 @@ package org.mementorebirth.frame;
 
 import android.app.Activity;
 import android.app.AlarmManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Point;
@@ -40,6 +46,7 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /** HOME screen: splash, fullscreen slideshow, backlight from the light sensor, LAN web server. */
@@ -62,7 +69,8 @@ public class MainActivity extends Activity {
     private View dim;                // black layer: dims below the lowest backlight level
     private View splash;
     private ImageView qr;
-    private TextView connect, countdown;
+    private TextView connect, countdown, byline, version;
+    private String usbNote = "";
     private String qrText;
     private long splashUntil;
     private boolean waitingForIp = true;
@@ -107,6 +115,12 @@ public class MainActivity extends Activity {
         updater = new Updater(this);
         updater.start();
 
+        // Wi-Fi rescue from a USB key, like the stock app (doc 2): at start and when a key is plugged in.
+        checkUsbKey();
+        IntentFilter usb = new IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
+        usb.addDataScheme("file");
+        registerReceiver(usbReceiver, usb);
+
         web = new WebServer(PORT, this);
         try {
             web.start(5000, true);
@@ -144,8 +158,10 @@ public class MainActivity extends Activity {
         TextView title = text("Memento Rebirth", screenH / 13f, 0xFFF3E3C3);
         title.setTypeface(Typeface.create("serif", Typeface.NORMAL));
         box.addView(title);
-        box.addView(text("by Shawn Mercier", screenH / 34f, 0xFFD6AA5C));
-        box.addView(text("version " + versionName(), screenH / 44f, 0xFF8F96A8));
+        byline = text("", screenH / 34f, 0xFFD6AA5C);
+        box.addView(byline);
+        version = text("", screenH / 44f, 0xFF8F96A8);
+        box.addView(version);
 
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -165,6 +181,45 @@ public class MainActivity extends Activity {
         countdown.setPadding(0, screenH / 30, 0, 0);
         box.addView(countdown);
         return box;
+    }
+
+    private final BroadcastReceiver usbReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            checkUsbKey();
+        }
+    };
+
+    private void checkUsbKey() {
+        new Thread("usb") {
+            @Override
+            public void run() {
+                String ssid = Wifi.setupFromUsb(MainActivity.this);
+                if (ssid != null) {
+                    usbNote = str(R.string.wifi_from_usb, ssid);
+                    showInfo();
+                }
+            }
+        }.start();
+    }
+
+    private Resources res;
+    private String resLang;
+
+    /** Text in the language chosen on the web page. Any thread. */
+    synchronized String str(int id, Object... args) {
+        return localized().getString(id, args);
+    }
+
+    private synchronized Resources localized() {
+        String lang = config.lang();
+        if (!lang.equals(resLang)) {
+            Configuration c = new Configuration(getResources().getConfiguration());
+            c.locale = new Locale(lang);
+            res = createConfigurationContext(c).getResources();
+            resLang = lang;
+        }
+        return res;
     }
 
     String versionName() {
@@ -196,6 +251,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         web.stop();
+        unregisterReceiver(usbReceiver);
         light.stop();
         decoderThread.quit();
         super.onDestroy();
@@ -293,14 +349,17 @@ public class MainActivity extends Activity {
             }
             boolean visible = SystemClock.uptimeMillis() < splashUntil;
             if (visible) {
+                byline.setText(str(R.string.by_author));
+                version.setText(str(R.string.version, versionName()));
                 if (ip == null) {
-                    connect.setText("Connecting to Wi-Fi...");
+                    connect.setText(str(R.string.connecting));
                     qr.setVisibility(View.GONE);
                 } else {
                     String named = HOST.equals(sysprop("net.hostname")) ? address(HOST) : null;
-                    connect.setText("On a phone or computer on the same Wi-Fi, open\n"
-                            + (named != null ? named + "\nor " : "") + address(ip)
-                            + "\n\nAccess code " + config.code() + "\nor scan this code with a phone");
+                    connect.setText(str(R.string.open_on_phone) + "\n"
+                            + (named != null ? named + "\n" + str(R.string.or_address, address(ip)) : address(ip))
+                            + "\n\n" + str(R.string.access_code, config.code()) + "\n" + str(R.string.or_scan)
+                            + (usbNote.isEmpty() ? "" : "\n\n" + usbNote));
                     String link = address(ip) + "/?k=" + config.code();
                     if (!link.equals(qrText)) {
                         qr.setImageBitmap(qrCode(link, qr.getLayoutParams().width));
@@ -309,7 +368,7 @@ public class MainActivity extends Activity {
                     qr.setVisibility(View.VISIBLE);
                 }
                 long left = (splashUntil - SystemClock.uptimeMillis() + 999) / 1000;
-                countdown.setText(waitingForIp ? "" : "Photos in " + left + (left == 1 ? " second" : " seconds"));
+                countdown.setText(waitingForIp ? "" : localized().getQuantityString(R.plurals.photos_in, (int) left, (int) left));
             }
             splash.setVisibility(visible ? View.VISIBLE : View.GONE);
             ui.postDelayed(this, 1000);

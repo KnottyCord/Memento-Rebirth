@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <!-- the web page sends the phone's time zone (the stock one is Asia/Shanghai) -->
     <uses-permission android:name="android.permission.SET_TIME_ZONE" />
+    <!-- WifiSetup.txt on a USB key joins a new network, like the stock app (doc 2) -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
 
     <application
         android:label="Memento Rebirth"

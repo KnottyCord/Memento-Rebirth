@@ -23,7 +23,8 @@ Done on a 25" frame (model M25A012, firmware v6.02):
 - [x] Memento Rebirth app 1.0 ([doc 7](docs/07-app.md)), tested on the frame: splash with logo,
       address and QR code, slideshow, backlight from the light sensor like the stock app, web page
       to browse, add, hide, download (one or all) and show photos, settings, GitHub update check
-- [ ] Root hook for the network name `memento-rebirth`, port 80 and installing updates (`tools/boot.sh`, ready, not installed)
+- [x] Root hook for the network name `memento-rebirth`, port 80 and installing updates (`tools/boot.sh`, installed and checked after a reboot)
+- [x] English and French, for the web page and the frame's screen
 - [ ] Rebirth as the home screen at boot, then the stock app disabled ([doc 6](docs/06-roadmap.md))
 - [ ] Remote updates through an outbound tunnel
 - [ ] Boot animation and logo

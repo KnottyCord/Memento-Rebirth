@@ -5,8 +5,8 @@ Replaces the stock app's job on the frame, without touching it or `/system`.
 1. **Splash** at start: logo, name, version, the address to open on a phone, a 4-digit access
    code and a QR code that opens the page already signed in. It stays until Wi-Fi has an
    address (at most 60 s), then 10 more seconds with a countdown on screen, then only photos.
-   The web page's **Show info on frame** button (or any key on a USB keyboard or IR remote)
-   brings it back for 10 seconds; the button then reads **Hide info on frame (7)** and hides
+   **Show connection info** on the web page (or any key on a USB keyboard or IR remote)
+   brings it back for 10 seconds; the button then reads **Hide connection info (7)** and hides
    it at once. The 25" frame has no buttons (doc 8).
 2. **Slideshow** of `/sdcard/Photos/`, one photo every 30 s in random order by default, with a
    1 s fade. The first start copies the stock app's own settings (interval, order, brightness
@@ -28,8 +28,12 @@ Replaces the stock app's job on the frame, without touching it or `/system`.
      never deleted); **Delete** (with a confirmation) and **Rotate** for photos added through
      the page (rotate writes the JPEG's orientation tag);
    - settings: time per photo (5 s to 15 min), order, brightness, when the screen turns off in
-     the dark, sleep at night (a switch, then the hours); the frame takes the phone's time zone (the stock one was Asia/Shanghai);
+     the dark, sleep at night (a switch, then the hours), and the **language** (English or
+     French) of the page and of the frame's own screen; the frame takes the phone's time zone (the stock one was Asia/Shanghai);
    - **Updates**: the frame checks GitHub once a day (below).
+5. **Wi-Fi from a USB key**: `WifiSetup.txt` (line 1 the network name, line 2 the password)
+   on a USB key joins that network at start or when the key is plugged in, like the stock
+   app (doc 2). The key is only read.
 
 ![Splash screen (access code and QR code hidden here)](img/rebirth-splash.jpg)
 

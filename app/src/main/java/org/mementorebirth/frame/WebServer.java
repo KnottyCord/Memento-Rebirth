@@ -62,7 +62,7 @@ final class WebServer extends NanoHTTPD {
         String code = app.config.code();
         String given = q.containsKey("k") ? q.get("k") : s.getCookies().read("k");
         if (given != null) {  // while locked, even the right code is refused
-            if (locked()) return text(Response.Status.FORBIDDEN, "Too many wrong codes, try again in 10 minutes");
+            if (locked()) return text(Response.Status.FORBIDDEN, app.str(R.string.err_locked));
             if (!code.equals(given)) wrongCode();
         }
         if (uri.equals("/") && code.equals(q.get("k"))) {  // from the QR code: remember it and clean the URL
@@ -72,8 +72,8 @@ final class WebServer extends NanoHTTPD {
             return r;
         }
         if (!code.equals(s.getCookies().read("k"))) {
-            if (uri.equals("/")) return asset(app.getAssets().open("login.html"), "text/html; charset=utf-8");
-            return text(Response.Status.UNAUTHORIZED, "Access code needed");
+            if (uri.equals("/")) return login();
+            return text(Response.Status.UNAUTHORIZED, app.str(R.string.err_code_needed));
         }
 
         if (uri.equals("/")) return asset(app.getAssets().open("index.html"), "text/html; charset=utf-8");
@@ -81,7 +81,7 @@ final class WebServer extends NanoHTTPD {
         if (uri.equals("/photos.zip")) return zipAll();
         if (uri.startsWith("/thumb/")) return thumb(uri.substring(7));
         if (uri.equals("/api/state")) return json(state());
-        if (s.getMethod() != Method.POST) return text(Response.Status.NOT_FOUND, "Not found");
+        if (s.getMethod() != Method.POST) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
 
         String name = q.get("n");
         File f = name == null ? null : Photos.find(name);
@@ -99,10 +99,10 @@ final class WebServer extends NanoHTTPD {
                 return ok();
             case "/api/rotate":
                 if (f == null || !app.config.uploaded().contains(name)) {
-                    return text(Response.Status.FORBIDDEN, "Only photos added here can be rotated");
+                    return text(Response.Status.FORBIDDEN, app.str(R.string.err_rotate_own));
                 }
                 if (!name.toLowerCase(java.util.Locale.US).matches(".*\\.jpe?g$")) {
-                    return text(Response.Status.BAD_REQUEST, "Only JPEG photos can be rotated");
+                    return text(Response.Status.BAD_REQUEST, app.str(R.string.err_rotate_jpeg));
                 }
                 Photos.rotate(f, !"left".equals(q.get("dir")));
                 new File(thumbs, name + ".jpg").delete();
@@ -123,7 +123,7 @@ final class WebServer extends NanoHTTPD {
                 for (String id : TimeZone.getAvailableIDs()) if (id.equals(tz)) app.setTimeZone(tz);
                 return ok();
         }
-        return text(Response.Status.NOT_FOUND, "Not found");
+        return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
     }
 
     // ponytail: one shared counter, not per client; enough for a home network.
@@ -139,6 +139,14 @@ final class WebServer extends NanoHTTPD {
     private synchronized void wrongCode() {
         if (wrong == 0) wrongSince = System.currentTimeMillis();
         wrong++;
+    }
+
+    /** The code entry page, in the frame's language. */
+    private Response login() throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        copy(app.getAssets().open("login.html"), b);
+        String html = b.toString("UTF-8").replace("__LANG__", app.config.lang());
+        return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html);
     }
 
     private JSONObject state() throws JSONException {
@@ -157,9 +165,10 @@ final class WebServer extends NanoHTTPD {
                 .put("current", app.current())
                 .put("info", app.infoSeconds())
                 .put("bytes", bytes)
-                .put("update", new JSONObject().put("latest", app.updater.latest).put("status", app.updater.status))
+                .put("update", new JSONObject().put("latest", app.updater.latest).put("status", app.updater.status()))
                 .put("photos", photos)
                 .put("settings", new JSONObject()
+                        .put("lang", c.lang())
                         .put("slide", c.slideSeconds()).put("shuffle", c.shuffle())
                         .put("brightnessOffset", c.brightnessOffset()).put("offThreshold", c.offThreshold())
                         .put("sleepOn", c.sleepOn()).put("sleepFrom", c.sleepFrom()).put("sleepTo", c.sleepTo()));
@@ -172,6 +181,7 @@ final class WebServer extends NanoHTTPD {
         putInt(e, q, "offThreshold", 0, 10);
         putInt(e, q, "sleepFrom", 0, 23);
         putInt(e, q, "sleepTo", 0, 23);
+        if ("en".equals(q.get("lang")) || "fr".equals(q.get("lang"))) e.putString("lang", q.get("lang"));
         if (q.containsKey("shuffle")) e.putBoolean("shuffle", "1".equals(q.get("shuffle")));
         if (q.containsKey("sleepOn")) e.putBoolean("sleepOn", "1".equals(q.get("sleepOn")));
         e.apply();
@@ -188,9 +198,9 @@ final class WebServer extends NanoHTTPD {
 
     /** Saves an uploaded photo into the photo folder, never over an existing file. */
     private Response upload(String tmpPath, String original, boolean show) throws IOException {
-        if (tmpPath == null || original == null) return text(Response.Status.BAD_REQUEST, "No photo");
+        if (tmpPath == null || original == null) return text(Response.Status.BAD_REQUEST, app.str(R.string.err_no_photo));
         String name = Photos.safeName(original);
-        if (name == null) return text(Response.Status.BAD_REQUEST, "Not a photo: " + original);
+        if (name == null) return text(Response.Status.BAD_REQUEST, app.str(R.string.err_not_photo, original));
         File dest = new File(Photos.DIR, name);
         for (int i = 2; dest.exists(); i++) dest = new File(Photos.DIR, Photos.withSuffix(name, i));
         Photos.DIR.mkdirs();
@@ -205,7 +215,7 @@ final class WebServer extends NanoHTTPD {
     /** Deletes only photos added through this page; the frame's original photos can only be hidden. */
     private Response delete(File f) {
         Set<String> own = app.config.uploaded();
-        if (f == null || !own.contains(f.getName())) return text(Response.Status.FORBIDDEN, "Only photos added here can be deleted");
+        if (f == null || !own.contains(f.getName())) return text(Response.Status.FORBIDDEN, app.str(R.string.err_delete_own));
         String n = f.getName();
         f.delete();
         // The stock app's thumbnail and luminance files for it, and our own thumbnail.
@@ -220,7 +230,7 @@ final class WebServer extends NanoHTTPD {
     /** The original file, full quality; with dl=1 the browser saves it instead of showing it. */
     private Response photo(String name, boolean download) throws IOException {
         File f = Photos.find(name);
-        if (f == null) return text(Response.Status.NOT_FOUND, "Not found");
+        if (f == null) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
         Response r = newFixedLengthResponse(Response.Status.OK, getMimeTypeForFile(f.getName()), new FileInputStream(f), f.length());
         r.addHeader("Cache-Control", "max-age=86400");
         if (download) r.addHeader("Content-Disposition", "attachment; filename=\"" + f.getName() + "\"");
@@ -264,7 +274,7 @@ final class WebServer extends NanoHTTPD {
     /** Small preview: the stock thumbnail if there is one, else one we make once and keep in our cache. */
     private Response thumb(String name) throws IOException {
         File f = Photos.find(name);
-        if (f == null) return text(Response.Status.NOT_FOUND, "Not found");
+        if (f == null) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
         File t = new File(Photos.DIR, Photos.stockThumbName(f.getName()));
         String mime = "image/png";
         // Our own thumbnail for photos added here: the stock one may ignore a rotation made here.

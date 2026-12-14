@@ -40,8 +40,17 @@ final class Updater implements Runnable {
 
     private final MainActivity app;
     private final File ready;
-    volatile String status = "Not checked yet";
+    private volatile int statusId = R.string.upd_not_checked;
+    private volatile String statusArg = "";
     volatile String latest = "";
+
+    /** The last result, in the frame's current language. */
+    String status() { return app.str(statusId, statusArg); }
+
+    private void set(int id, String arg) {
+        statusArg = arg;
+        statusId = id;
+    }
 
     Updater(MainActivity app) {
         this.app = app;
@@ -78,12 +87,12 @@ final class Updater implements Runnable {
 
     synchronized void check() {
         try {
-            status = "Checking...";
+            set(R.string.upd_checking, "");
             JSONObject rel = new JSONObject(new String(get(LATEST), "UTF-8"));
             String tag = rel.getString("tag_name");
             latest = tag.replaceFirst("^[vV]", "");
             if (compare(latest, app.versionName()) <= 0) {
-                status = "Up to date";
+                set(R.string.upd_up_to_date, "");
                 return;
             }
             JSONArray assets = rel.getJSONArray("assets");
@@ -101,27 +110,28 @@ final class Updater implements Runnable {
             }
             if (sha == null && shaUrl != null) sha = new String(get(shaUrl), "US-ASCII").trim().split("\\s+")[0];
             if (apkUrl == null || sha == null) {
-                status = "Version " + latest + " has no APK with a SHA-256 yet";
+                set(R.string.upd_no_apk, latest);
                 return;
             }
             if (ready.isFile() && sha.equalsIgnoreCase(sha256(ready))) {
-                status = "Version " + latest + " downloaded, waiting to be installed";
+                set(R.string.upd_ready, latest);
                 return;
             }
-            status = "Downloading version " + latest + "...";
+            set(R.string.upd_downloading, latest);
             File part = new File(app.getFilesDir(), "update.part");
             download(apkUrl, part);
             if (!sha.equalsIgnoreCase(sha256(part))) {
                 part.delete();
-                status = "Version " + latest + " failed its SHA-256 check; will retry tomorrow";
+                set(R.string.upd_bad_sha, latest);
                 return;
             }
             if (!part.renameTo(ready)) throw new IOException("rename failed");
-            status = "Version " + latest + " downloaded, waiting to be installed";
-            Log.i(MainActivity.TAG, status);
+            set(R.string.upd_ready, latest);
+            Log.i(MainActivity.TAG, "update " + latest + " ready");
         } catch (Exception e) {
             String m = String.valueOf(e.getMessage());
-            status = m.startsWith("HTTP 404 from api.github.com") ? "Up to date (no release on GitHub yet)" : "Could not check: " + m;
+            if (m.startsWith("HTTP 404 from api.github.com")) set(R.string.upd_no_release, "");
+            else set(R.string.upd_failed, m);
             Log.w(MainActivity.TAG, "update check", e);
         }
     }

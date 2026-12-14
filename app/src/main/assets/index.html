@@ -17,7 +17,7 @@
   .page.on { display: block; }
   header img { width: 40px; }
   header h1 { font: 400 1.25em Georgia, serif; margin: 0; flex: 1; white-space: nowrap; }
-  #infoBtn { font-size: .85em; padding: .5em .8em; }
+  .small { font-size: .85em; padding: .45em .8em; }
   header small { color: var(--dim); font: .7em system-ui; display: block; }
   main { max-width: 60em; margin: auto; padding: 1em; }
   section { background: var(--card); border-radius: 14px; padding: 1em; margin-bottom: 1em; }
@@ -72,112 +72,176 @@
   <div class="top">
     <img src="/logo.png" alt="">
     <h1>Memento Rebirth<small id="version"></small></h1>
-    <button id="infoBtn" onclick="toggleInfo()">Show info on frame</button>
   </div>
   <nav>
-    <button data-page="photos">Photos</button><button data-page="add">Add</button>
-    <button data-page="save">Save</button><button data-page="settings">Settings</button>
+    <button data-page="photos" data-t="navPhotos"></button><button data-page="add" data-t="navAdd"></button>
+    <button data-page="save" data-t="navSave"></button><button data-page="settings" data-t="navSettings"></button>
   </nav>
 </header>
 
 <main>
   <section class="page" data-page="photos">
-    <h2>Now on the frame</h2>
+    <h2 data-t="now"></h2>
     <div id="now"><img id="nowImg" alt=""><div><div id="nowName"></div>
-      <button onclick="openViewer(photos.findIndex(p => p.n === state.current))">Open</button></div></div>
+      <div class="row" style="margin-top:.5em">
+        <button class="small" onclick="openViewer(photos.findIndex(p => p.n === state.current))" data-t="open"></button>
+        <button class="small" id="infoBtn" onclick="toggleInfo()"></button>
+      </div></div></div>
   </section>
 
   <section class="page" data-page="add">
-    <h2>Add photos</h2>
+    <h2 data-t="addTitle"></h2>
     <div class="row">
-      <label class="button gold">Choose photos<input id="files" type="file" accept="image/*" multiple hidden></label>
-      <label class="switch"><input type="checkbox" id="showFirst" checked> Show the first one now</label>
+      <label class="button gold"><span data-t="choose"></span><input id="files" type="file" accept="image/*" multiple hidden></label>
+      <label class="switch"><input type="checkbox" id="showFirst" checked> <span data-t="showFirst"></span></label>
     </div>
     <div id="progress"><div></div></div>
-    <p class="note" id="uploadNote">Photos you add here can be deleted again. The frame's original photos can only be skipped in the slideshow.</p>
+    <p class="note" id="uploadNote" data-t="addNote"></p>
   </section>
 
   <section class="page" data-page="photos">
-    <h2 id="count">Photos</h2>
+    <h2 id="count"></h2>
     <div class="row tabs">
-      <button data-f="all" class="on">All</button><button data-f="own">Added here</button><button data-f="hidden">Skipped</button>
+      <button data-f="all" class="on" data-t="all"></button><button data-f="own" data-t="own"></button><button data-f="hidden" data-t="skipped"></button>
     </div>
     <div id="grid"></div>
   </section>
 
   <section class="page" data-page="save">
-    <h2>Save the photos</h2>
-    <p class="note" style="margin-top:0">Open any photo and tap Download for the original, full quality file.
-      Or get every photo on the frame at once:</p>
-    <div class="row" style="margin-top:.7em"><a class="button gold" href="/photos.zip">Download all photos (ZIP)</a>
+    <h2 data-t="saveTitle"></h2>
+    <p class="note" style="margin-top:0" data-t="saveNote"></p>
+    <div class="row" style="margin-top:.7em"><a class="button gold" href="/photos.zip" data-t="zip"></a>
       <span class="note" id="zipSize" style="margin:0"></span></div>
-    <p class="note">It can take a while over Wi-Fi; keep this page open until it is done.</p>
+    <p class="note" data-t="zipNote"></p>
   </section>
 
-
   <section class="page" data-page="settings">
-    <h2>Settings</h2>
-    <label class="set">Each photo stays
-      <select id="slide">
-        <option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option>
-        <option value="20">20 seconds</option><option value="25">25 seconds</option><option value="30">30 seconds</option>
-        <option value="60">1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option>
-      </select></label>
-    <label class="set">Order
-      <select id="shuffle"><option value="1">Random</option><option value="0">By file name</option></select></label>
-    <label class="set">Brightness <input type="range" id="brightnessOffset" min="-60" max="60" step="5"></label>
-    <label class="set">Turn the screen off when the room is
+    <h2 data-t="navSettings"></h2>
+    <label class="set"><span data-t="language"></span>
+      <select id="lang"><option value="en">English</option><option value="fr">Fran&ccedil;ais</option></select></label>
+    <label class="set"><span data-t="slide"></span><select id="slide"></select></label>
+    <label class="set"><span data-t="order"></span>
+      <select id="shuffle"><option value="1" data-t="random"></option><option value="0" data-t="byName"></option></select></label>
+    <label class="set"><span data-t="brightness"></span> <input type="range" id="brightnessOffset" min="-60" max="60" step="5"></label>
+    <label class="set"><span data-t="offWhen"></span>
       <select id="offThreshold">
-        <option value="0">completely dark (2 min)</option><option value="3">very dark</option>
-        <option value="5">dim</option><option value="7">quite dim</option>
+        <option value="0" data-t="dark0"></option><option value="3" data-t="dark3"></option>
+        <option value="5" data-t="dark5"></option><option value="7" data-t="dark7"></option>
       </select></label>
-    <label class="set">Sleep at night <input type="checkbox" id="sleepOn"></label>
-    <label class="set" id="sleepHours">Screen off from <span><select id="sleepFrom"></select> to <select id="sleepTo"></select></span></label>
-    <p class="note">The frame uses this phone's time zone. Settings are saved as soon as you change them.</p>
+    <label class="set"><span data-t="sleep"></span> <input type="checkbox" id="sleepOn"></label>
+    <label class="set" id="sleepHours"><span data-t="sleepFrom"></span>
+      <span><select id="sleepFrom"></select> <span data-t="to"></span> <select id="sleepTo"></select></span></label>
+    <p class="note" data-t="settingsNote"></p>
   </section>
 
   <section class="page" data-page="settings">
-    <h2>Updates</h2>
+    <h2 data-t="updates"></h2>
     <div class="row"><span id="updateStatus" style="flex:1"></span>
-      <button onclick="post('/api/update').then(() => { toast('Checking GitHub...'); setTimeout(load, 8000); })">Check now</button></div>
-    <p class="note">The frame checks the project's GitHub page once a day and installs new versions by itself.</p>
+      <button class="small" onclick="post('/api/update').then(() => { toast(t('checking')); setTimeout(load, 8000); })" data-t="checkNow"></button></div>
+    <p class="note" data-t="updatesNote"></p>
   </section>
 </main>
 
 <div id="viewer">
-  <button class="x" onclick="closeViewer()" aria-label="Close">&#10005;</button>
+  <button class="x" onclick="closeViewer()" data-t-aria="close">&#10005;</button>
   <div class="pic" id="pic"><img id="big" alt=""></div>
   <div class="bar">
     <div class="name" id="bigName"></div>
     <div class="row" style="justify-content:center">
-      <button class="arrow" onclick="move(-1)" aria-label="Previous">&#8249;</button>
-      <button class="gold" onclick="showOnFrame()">Show on frame</button>
-      <button class="arrow" onclick="move(1)" aria-label="Next">&#8250;</button>
+      <button class="arrow" onclick="move(-1)" data-t-aria="previous">&#8249;</button>
+      <button class="gold" onclick="showOnFrame()" data-t="showOnFrame"></button>
+      <button class="arrow" onclick="move(1)" data-t-aria="next">&#8250;</button>
     </div>
     <div class="row" style="justify-content:center;margin-top:.5em">
-      <button id="rotBtn" onclick="rotate()">Rotate</button>
-      <a class="button" id="dlBtn" download>Download</a>
-      <button id="hideBtn" onclick="toggleHide()">Skip in slideshow</button>
-      <button id="delBtn" class="danger" onclick="$('confirm').classList.add('open')">Delete</button>
+      <button id="rotBtn" onclick="rotate()" data-t="rotate"></button>
+      <a class="button" id="dlBtn" download data-t="download"></a>
+      <button id="hideBtn" onclick="toggleHide()"></button>
+      <button id="delBtn" class="danger" onclick="$('confirm').classList.add('open')" data-t="delete"></button>
     </div>
     <label class="switch" style="justify-content:center;margin-top:.6em">
-      <input type="checkbox" id="follow"> The frame follows my swipes</label>
+      <input type="checkbox" id="follow"> <span data-t="follow"></span></label>
   </div>
 </div>
 <div id="confirm">
   <div class="box">
-    <h2>Delete this picture?</h2>
+    <h2 data-t="delTitle"></h2>
     <p class="note" id="confirmName"></p>
-    <p>It is removed from the frame for good. Download it first if you want to keep a copy.</p>
+    <p data-t="delNote"></p>
     <div class="row" style="justify-content:flex-end">
-      <button onclick="$('confirm').classList.remove('open')">Cancel</button>
-      <button class="danger" onclick="del()">Delete</button>
+      <button onclick="$('confirm').classList.remove('open')" data-t="cancel"></button>
+      <button class="danger" onclick="del()" data-t="delete"></button>
     </div>
   </div>
 </div>
 <div id="toast"></div>
 
 <script>
+// Every text on the page, in each language. The frame's own screen uses res/values*/strings.xml.
+const T = {
+  en: {
+    navPhotos: 'Photos', navAdd: 'Add', navSave: 'Save', navSettings: 'Settings',
+    now: 'Now on the frame', open: 'Open', starting: 'Starting...',
+    infoShow: 'Show connection info', infoHide: 'Hide connection info ({0})',
+    addTitle: 'Add photos', choose: 'Choose photos', showFirst: 'Show the first one now',
+    addNote: "Photos you add here can be deleted again. The frame's original photos can only be skipped in the slideshow.",
+    sending: 'Sending {0} of {1}...', added: '{0} photo(s) added.', uploadFailed: 'Upload failed: {0}',
+    all: 'All', own: 'Added here', skipped: 'Skipped',
+    count: '{0} photos', countOwn: ', {0} added here', countSkipped: ', {0} skipped',
+    saveTitle: 'Save the photos', saveNote: 'Open any photo and tap Download for the original, full quality file. Or get every photo on the frame at once:',
+    zip: 'Download all photos (ZIP)', zipSize: 'about {0} GB', zipNote: 'It can take a while over Wi-Fi; keep this page open until it is done.',
+    language: 'Language', slide: 'Each photo stays', order: 'Order', random: 'Random', byName: 'By file name',
+    brightness: 'Brightness', offWhen: 'Turn the screen off when the room is',
+    dark0: 'completely dark (2 min)', dark3: 'very dark', dark5: 'dim', dark7: 'quite dim', darkOld: 'as set before ({0})',
+    sleep: 'Sleep at night', sleepFrom: 'Screen off from', to: 'to',
+    settingsNote: "The frame uses this phone's time zone. Settings are saved as soon as you change them.",
+    updates: 'Updates', checkNow: 'Check now', checking: 'Checking GitHub...',
+    updatesNote: "The frame checks the project's GitHub page once a day and installs new versions by itself.",
+    seconds: '{0} seconds', minute: '1 minute', minutes: '{0} minutes', saved: 'Saved',
+    close: 'Close', previous: 'Previous', next: 'Next', showOnFrame: 'Show on frame', rotate: 'Rotate', rotated: 'Rotated',
+    download: 'Download', skip: 'Skip in slideshow', unskip: 'Back in slideshow', delete: 'Delete',
+    skippedName: '{0} (skipped in the slideshow)', skippedToast: 'Skipped in the slideshow (still on the frame)', backToast: 'Back in the slideshow',
+    follow: 'The frame follows my swipes', showing: 'Showing on the frame', deleted: 'Deleted',
+    delTitle: 'Delete this picture?', delNote: 'It is removed from the frame for good. Download it first if you want to keep a copy.', cancel: 'Cancel',
+  },
+  fr: {
+    navPhotos: 'Photos', navAdd: 'Ajouter', navSave: 'Sauvegarder', navSettings: 'R\u00e9glages',
+    now: 'Sur le cadre en ce moment', open: 'Ouvrir', starting: 'D\u00e9marrage...',
+    infoShow: 'Afficher la connexion', infoHide: 'Masquer la connexion ({0})',
+    addTitle: 'Ajouter des photos', choose: 'Choisir des photos', showFirst: 'Afficher la premi\u00e8re tout de suite',
+    addNote: "Les photos ajout\u00e9es ici peuvent \u00eatre supprim\u00e9es. Les photos d'origine du cadre peuvent seulement \u00eatre retir\u00e9es du diaporama.",
+    sending: 'Envoi {0} de {1}...', added: '{0} photo(s) ajout\u00e9e(s).', uploadFailed: '\u00c9chec de l\u2019envoi : {0}',
+    all: 'Toutes', own: 'Ajout\u00e9es ici', skipped: 'Retir\u00e9es',
+    count: '{0} photos', countOwn: ', {0} ajout\u00e9es ici', countSkipped: ', {0} retir\u00e9es',
+    saveTitle: 'Sauvegarder les photos', saveNote: 'Ouvrez une photo et touchez T\u00e9l\u00e9charger pour obtenir le fichier original, en pleine qualit\u00e9. Ou r\u00e9cup\u00e9rez toutes les photos du cadre d\u2019un coup :',
+    zip: 'T\u00e9l\u00e9charger toutes les photos (ZIP)', zipSize: 'environ {0} Go', zipNote: 'Cela peut prendre un moment par Wi-Fi; gardez cette page ouverte jusqu\u2019\u00e0 la fin.',
+    language: 'Langue', slide: 'Chaque photo reste', order: 'Ordre', random: 'Al\u00e9atoire', byName: 'Par nom de fichier',
+    brightness: 'Luminosit\u00e9', offWhen: '\u00c9teindre l\u2019\u00e9cran quand la pi\u00e8ce est',
+    dark0: 'compl\u00e8tement noire (2 min)', dark3: 'tr\u00e8s sombre', dark5: 'sombre', dark7: 'assez sombre', darkOld: 'comme avant ({0})',
+    sleep: 'Veille la nuit', sleepFrom: '\u00c9cran \u00e9teint de', to: '\u00e0',
+    settingsNote: 'Le cadre utilise le fuseau horaire de ce t\u00e9l\u00e9phone. Les r\u00e9glages sont enregistr\u00e9s d\u00e8s que vous les changez.',
+    updates: 'Mises \u00e0 jour', checkNow: 'V\u00e9rifier', checking: 'V\u00e9rification sur GitHub...',
+    updatesNote: 'Le cadre consulte la page GitHub du projet une fois par jour et installe lui-m\u00eame les nouvelles versions.',
+    seconds: '{0} secondes', minute: '1 minute', minutes: '{0} minutes', saved: 'Enregistr\u00e9',
+    close: 'Fermer', previous: 'Pr\u00e9c\u00e9dente', next: 'Suivante', showOnFrame: 'Afficher sur le cadre', rotate: 'Pivoter', rotated: 'Pivot\u00e9e',
+    download: 'T\u00e9l\u00e9charger', skip: 'Retirer du diaporama', unskip: 'Remettre dans le diaporama', delete: 'Supprimer',
+    skippedName: '{0} (retir\u00e9e du diaporama)', skippedToast: 'Retir\u00e9e du diaporama (toujours sur le cadre)', backToast: 'De retour dans le diaporama',
+    follow: 'Le cadre suit mes glissements', showing: 'Affich\u00e9e sur le cadre', deleted: 'Supprim\u00e9e',
+    delTitle: 'Supprimer cette photo?', delNote: 'Elle sera retir\u00e9e du cadre pour de bon. T\u00e9l\u00e9chargez-la d\u2019abord si vous voulez en garder une copie.', cancel: 'Annuler',
+  },
+};
+let lang = 'en';
+function t(key, ...a) { return (T[lang][key] || T.en[key] || key).replace(/\{(\d)\}/g, (_, i) => a[i]); }
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
+  document.querySelectorAll('[data-t-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.tAria)));
+  const sel = $('slide'), cur = sel.value;
+  sel.innerHTML = '';
+  for (const v of [5, 10, 15, 20, 25, 30, 60, 300, 900]) sel.add(new Option(v < 60 ? t('seconds', v) : v === 60 ? t('minute') : t('minutes', v / 60), v));
+  if (cur) sel.value = cur;
+  paintInfo();
+}
+
 let state = {}, photos = [], filter = 'all', view = [], at = -1;
 const $ = id => document.getElementById(id);
 const enc = encodeURIComponent;
@@ -193,9 +257,9 @@ function showPage(name) {
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => showPage(b.dataset.page));
 showPage(location.hash.slice(1));
 
-// Info on the frame: shows for 10 s with a countdown here and on the frame; tap again to hide it.
+// Connection info on the frame: 10 s with a countdown here and on the frame; tap again to hide it.
 let infoLeft = 0;
-function paintInfo() { $('infoBtn').textContent = infoLeft > 0 ? 'Hide info on frame (' + infoLeft + ')' : 'Show info on frame'; }
+function paintInfo() { $('infoBtn').textContent = infoLeft > 0 ? t('infoHide', infoLeft) : t('infoShow'); }
 function toggleInfo() {
   const on = infoLeft <= 0;
   post('/api/info', { on: on ? 1 : 0 }).then(() => { infoLeft = on ? 10 : 0; paintInfo(); });
@@ -206,7 +270,7 @@ setInterval(() => { if (infoLeft > 0) { infoLeft--; paintInfo(); } }, 1000);
 function src(path, p) { return path + enc(p.n) + '?t=' + (p.t || 0); }
 function rotate() {
   const p = photos[at];
-  post('/api/rotate', { n: p.n, dir: 'right' }).then(() => { p.t = Date.now(); paint(); toast('Rotated'); });
+  post('/api/rotate', { n: p.n, dir: 'right' }).then(() => { p.t = Date.now(); paint(); toast(t('rotated')); });
 }
 
 function toast(msg) {
@@ -215,7 +279,7 @@ function toast(msg) {
 }
 function post(url, data) {
   return fetch(url, { method: 'POST', body: new URLSearchParams(data || {}) }).then(r => {
-    if (!r.ok) return r.text().then(t => { toast(t); throw new Error(t); });
+    if (!r.ok) return r.text().then(m => { toast(m); throw new Error(m); });
     return r;
   });
 }
@@ -224,11 +288,12 @@ async function load() {
   state = await (await fetch('/api/state', { cache: 'no-store' })).json();
   if (!state.photos) { location.reload(); return; }
   photos = state.photos;
+  if (state.settings.lang !== lang) { lang = state.settings.lang in T ? state.settings.lang : 'en'; applyLang(); }
   $('version').textContent = 'version ' + state.version;
   infoLeft = state.info; paintInfo();
   $('updateStatus').textContent = state.update.status;
-  $('zipSize').textContent = 'about ' + (state.bytes / 1e9).toFixed(1) + ' GB';
-  $('nowName').textContent = state.current || 'Starting...';
+  $('zipSize').textContent = t('zipSize', (state.bytes / 1e9).toFixed(1));
+  $('nowName').textContent = state.current || t('starting');
   if (state.current) $('nowImg').src = '/thumb/' + enc(state.current);
   for (const [k, v] of Object.entries(state.settings)) {
     const el = $(k);
@@ -237,9 +302,9 @@ async function load() {
   }
   paintSleep();
   if (![...$('slide').options].some(o => o.value == state.settings.slide))
-    $('slide').add(new Option(state.settings.slide + ' seconds', state.settings.slide), 0), $('slide').value = state.settings.slide;
+    $('slide').add(new Option(t('seconds', state.settings.slide), state.settings.slide), 0), $('slide').value = state.settings.slide;
   if (![...$('offThreshold').options].some(o => o.value == state.settings.offThreshold))
-    $('offThreshold').add(new Option('as set on the old app (' + state.settings.offThreshold + ')', state.settings.offThreshold)),
+    $('offThreshold').add(new Option(t('darkOld', state.settings.offThreshold), state.settings.offThreshold)),
     $('offThreshold').value = state.settings.offThreshold;
   render();
 }
@@ -247,9 +312,9 @@ async function load() {
 function render() {
   view = photos.filter(p => filter === 'all' || (filter === 'own' ? p.own : p.hidden));
   const own = photos.filter(p => p.own).length, hid = photos.filter(p => p.hidden).length;
-  $('count').textContent = photos.length + ' photos' + (own ? ', ' + own + ' added here' : '') + (hid ? ', ' + hid + ' skipped' : '');
+  $('count').textContent = t('count', photos.length) + (own ? t('countOwn', own) : '') + (hid ? t('countSkipped', hid) : '');
   const g = $('grid'); g.innerHTML = '';
-  view.forEach((p, i) => {
+  view.forEach(p => {
     const img = new Image();
     img.loading = 'lazy'; img.alt = p.n; img.src = src('/thumb/', p);
     if (p.hidden) img.className = 'hid';
@@ -269,9 +334,9 @@ function openViewer(i) { if (i < 0) return; at = i; $('viewer').classList.add('o
 function closeViewer() { $('viewer').classList.remove('open'); load(); }
 function paint() {
   const p = photos[at];
-  $('big').src = src('/photo/', p); $('bigName').textContent = p.n + (p.hidden ? ' (skipped in the slideshow)' : '');
+  $('big').src = src('/photo/', p); $('bigName').textContent = p.hidden ? t('skippedName', p.n) : p.n;
   $('dlBtn').href = '/photo/' + enc(p.n) + '?dl=1';
-  $('hideBtn').textContent = p.hidden ? 'Back in slideshow' : 'Skip in slideshow';
+  $('hideBtn').textContent = p.hidden ? t('unskip') : t('skip');
   $('confirmName').textContent = p.n;
   $('delBtn').style.display = p.own ? '' : 'none';
   $('rotBtn').style.display = p.own && /\.jpe?g$/i.test(p.n) ? '' : 'none';
@@ -282,16 +347,16 @@ function move(d) {
   if ($('follow').checked) showOnFrame(true);
 }
 function showOnFrame(quiet) {
-  post('/api/show', { n: photos[at].n }).then(() => { state.current = photos[at].n; if (!quiet) toast('Showing on the frame'); });
+  post('/api/show', { n: photos[at].n }).then(() => { state.current = photos[at].n; if (!quiet) toast(t('showing')); });
 }
 function toggleHide() {
   const p = photos[at];
-  post('/api/hide', { n: p.n, on: p.hidden ? 0 : 1 }).then(() => { p.hidden = !p.hidden; paint(); toast(p.hidden ? 'Skipped in the slideshow (still on the frame)' : 'Back in the slideshow'); });
+  post('/api/hide', { n: p.n, on: p.hidden ? 0 : 1 }).then(() => { p.hidden = !p.hidden; paint(); toast(p.hidden ? t('skippedToast') : t('backToast')); });
 }
 function del() {
   const p = photos[at];
   $('confirm').classList.remove('open');
-  post('/api/delete', { n: p.n }).then(() => { photos.splice(at, 1); toast('Deleted'); if (!photos.length) return closeViewer(); at %= photos.length; paint(); });
+  post('/api/delete', { n: p.n }).then(() => { photos.splice(at, 1); toast(t('deleted')); if (!photos.length) return closeViewer(); at %= photos.length; paint(); });
 }
 let x0 = null;
 $('pic').addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
@@ -311,7 +376,7 @@ $('files').onchange = async () => {
   const files = [...$('files').files]; if (!files.length) return;
   const bar = $('progress'); bar.style.display = 'block';
   for (let i = 0; i < files.length; i++) {
-    $('uploadNote').textContent = 'Sending ' + (i + 1) + ' of ' + files.length + '...';
+    $('uploadNote').textContent = t('sending', i + 1, files.length);
     await new Promise((ok, fail) => {
       const fd = new FormData(); fd.append('photo', files[i], files[i].name);
       const x = new XMLHttpRequest();
@@ -319,10 +384,10 @@ $('files').onchange = async () => {
       x.upload.onprogress = e => bar.firstChild.style.width = ((i + e.loaded / e.total) / files.length * 100) + '%';
       x.onload = () => x.status === 200 ? ok() : (toast(x.responseText), ok());
       x.onerror = fail; x.send(fd);
-    }).catch(() => toast('Upload failed: ' + files[i].name));
+    }).catch(() => toast(t('uploadFailed', files[i].name)));
   }
   bar.style.display = 'none'; bar.firstChild.style.width = 0; $('files').value = '';
-  $('uploadNote').textContent = files.length + ' photo' + (files.length > 1 ? 's' : '') + ' added.';
+  $('uploadNote').textContent = t('added', files.length);
   load();
 };
 
@@ -330,11 +395,15 @@ $('files').onchange = async () => {
 function paintSleep() { $('sleepHours').style.display = $('sleepOn').checked ? '' : 'none'; }
 $('sleepOn').addEventListener('change', paintSleep);
 
-// Settings: saved on every change.
+// Settings: saved on every change. The language changes the page and the frame's screen.
 for (let h = 0; h < 24; h++) for (const s of ['sleepFrom', 'sleepTo']) $(s).add(new Option(h + ':00', h));
-for (const id of ['slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo'])
-  $(id).onchange = () => post('/api/settings', { [id]: $(id).type === 'checkbox' ? ($(id).checked ? 1 : 0) : $(id).value }).then(() => toast('Saved'));
+for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo'])
+  $(id).onchange = () => post('/api/settings', { [id]: $(id).type === 'checkbox' ? ($(id).checked ? 1 : 0) : $(id).value }).then(() => {
+    if (id === 'lang') { lang = $(id).value; applyLang(); load(); }
+    toast(t('saved'));
+  });
 
+applyLang();
 post('/api/timezone', { id: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => {});
 load();
 setInterval(() => { if (!$('viewer').classList.contains('open')) fetch('/api/state', { cache: 'no-store' }).then(r => r.json()).then(s => {

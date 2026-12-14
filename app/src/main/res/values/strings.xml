@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts on the frame and in the web page's messages. French in values-fr. -->
+<resources>
+    <string name="by_author">by Shawn Mercier</string>
+    <string name="version">version %1$s</string>
+    <string name="connecting">Connecting to Wi-Fi...</string>
+    <string name="open_on_phone">On a phone or computer on the same Wi-Fi, open</string>
+    <string name="or_address">or %1$s</string>
+    <string name="access_code">Access code %1$s</string>
+    <string name="or_scan">or scan this code with a phone</string>
+    <plurals name="photos_in">
+        <item quantity="one">Photos in %d second</item>
+        <item quantity="other">Photos in %d seconds</item>
+    </plurals>
+    <string name="wifi_from_usb">Wi-Fi set from the USB key: %1$s</string>
+    <string name="err_code_needed">Access code needed</string>
+    <string name="err_locked">Too many wrong codes, try again in 10 minutes</string>
+    <string name="err_delete_own">Only photos added here can be deleted</string>
+    <string name="err_rotate_own">Only photos added here can be rotated</string>
+    <string name="err_rotate_jpeg">Only JPEG photos can be rotated</string>
+    <string name="err_no_photo">No photo</string>
+    <string name="err_not_photo">Not a photo: %1$s</string>
+    <string name="err_not_found">Not found</string>
+    <string name="upd_not_checked">Not checked yet</string>
+    <string name="upd_checking">Checking...</string>
+    <string name="upd_up_to_date">Up to date</string>
+    <string name="upd_no_release">Up to date (no release on GitHub yet)</string>
+    <string name="upd_no_apk">Version %1$s has no APK with a SHA-256 yet</string>
+    <string name="upd_ready">Version %1$s downloaded, waiting to be installed</string>
+    <string name="upd_downloading">Downloading version %1$s...</string>
+    <string name="upd_bad_sha">Version %1$s failed its SHA-256 check; will retry tomorrow</string>
+    <string name="upd_failed">Could not check: %1$s</string>
+</resources>

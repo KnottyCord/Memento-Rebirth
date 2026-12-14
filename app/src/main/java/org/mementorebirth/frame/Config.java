@@ -43,6 +43,8 @@ final class Config {
     }
 
     String code() { return p.getString("code", ""); }
+    /** "en" or "fr": the frame's screen and the web page. */
+    String lang() { return "fr".equals(p.getString("lang", "en")) ? "fr" : "en"; }
     int slideSeconds() { return p.getInt("slide", 30); }
     boolean shuffle() { return p.getBoolean("shuffle", true); }
     int brightnessOffset() { return p.getInt("brightnessOffset", 0); }

@@ -70,6 +70,11 @@ final class WebServer extends NanoHTTPD {
             return r;
         }
         if (onHotspot && uri.equals("/") && !q.containsKey("full")) return setup();
+        if (uri.startsWith("/weather/") && uri.matches("/weather/[a-z-]+\\.png")) {  // the page shows the same icons
+            Response r = asset(app.getAssets().open(uri.substring(1)), "image/png");
+            r.addHeader("Cache-Control", "max-age=604800");
+            return r;
+        }
         if (uri.equals("/logo.png")) return asset(app.getResources().openRawResource(R.drawable.logo), "image/png");
         if (uri.startsWith("/ui/")) return ui(uri.substring(4));
 
@@ -108,6 +113,9 @@ final class WebServer extends NanoHTTPD {
         switch (uri) {
             case "/api/upload": return upload(files.get("photo"), q.get("photo"), "1".equals(q.get("show")), q.get("album"));
             case "/api/album": return album(q);
+            case "/api/effect":  // the web page's "Try rain" and "Try snow"
+                app.overlay.test("snow".equals(q.get("kind")) ? Weather.SNOW : Weather.RAIN);
+                return ok();
             case "/api/show":
                 if (f == null) break;
                 app.showNow(f);
@@ -222,9 +230,23 @@ final class WebServer extends NanoHTTPD {
                         .put("brightnessOffset", c.brightnessOffset()).put("offThreshold", c.offThreshold())
                         .put("sleepOn", c.sleepOn()).put("sleepFrom", c.sleepFrom()).put("sleepTo", c.sleepTo())
                         .put("requireCode", c.requireCode()).put("code", c.code()).put("saveTo", c.saveTo())
-                        .put("hotspotOpen", c.hotspotOpen()).put("usbWhenFull", c.usbWhenFull()))
+                        .put("hotspotOpen", c.hotspotOpen()).put("usbWhenFull", c.usbWhenFull())
+                        .put("clock", c.clock()).put("clockFont", c.clockFont()).put("clock24", c.clock24())
+                        .put("clockDate", c.clockDate()).put("clockPos", c.clockPos()).put("weatherOn", c.weatherOn())
+                        .put("weatherPos", c.weatherPos()).put("forecast", c.forecast()).put("effects", c.effects())
+                        .put("units", c.fahrenheit() ? "f" : "c").put("widgetSize", c.widgetSize()))
+                .put("weather", weatherNow(c))
                 .put("storage", storage())
                 .put("status", status());
+    }
+
+    /** The place and the latest weather, for the page (temperature in the chosen units). */
+    private JSONObject weatherNow(Config c) throws JSONException {
+        JSONObject o = new JSONObject().put("place", c.place()).put("lat", c.lat()).put("lon", c.lon());
+        Weather.Now n = app.weather.now;
+        if (n != null) o.put("temp", Weather.degrees(n.temp, c.fahrenheit())).put("code", n.code).put("icon", Weather.icon(n.code, n.day))
+                .put("at", n.at);
+        return o;
     }
 
     private JSONObject wifi() throws JSONException {
@@ -302,8 +324,38 @@ final class WebServer extends NanoHTTPD {
         if (q.containsKey("usbWhenFull")) e.putBoolean("usbWhenFull", "1".equals(q.get("usbWhenFull")));
         if (q.containsKey("requireCode")) e.putBoolean("requireCode", "1".equals(q.get("requireCode")));
         if ("usb".equals(q.get("saveTo")) || "frame".equals(q.get("saveTo"))) e.putString("saveTo", q.get("saveTo"));
+        // On-screen widgets (Overlay)
+        pick(e, q, "clock", "off", "digital", "analog");
+        pick(e, q, "clockFont", "thin", "light", "regular", "bold", "condensed", "serif", "mono", "android", "classic");
+        pick(e, q, "clockPos", "tl", "tr", "bl", "br");
+        pick(e, q, "weatherPos", "tl", "tr", "bl", "br");
+        pick(e, q, "units", "c", "f");
+        pick(e, q, "widgetSize", "s", "m", "l");
+        for (String b : new String[]{"clock24", "clockDate", "weatherOn", "forecast", "effects"}) {
+            if (q.containsKey(b)) e.putBoolean(b, "1".equals(q.get(b)));
+        }
+        if ("".equals(q.get("lat"))) e.remove("lat").remove("lon").remove("place");  // place forgotten
+        else if (q.containsKey("lat") && q.containsKey("lon")) {  // a place picked on the page (Open-Meteo geocoding)
+            try {
+                double lat = Double.parseDouble(q.get("lat")), lon = Double.parseDouble(q.get("lon"));
+                if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+                    String name = q.get("place") == null ? "" : q.get("place").trim();
+                    e.putString("lat", String.valueOf(lat)).putString("lon", String.valueOf(lon))
+                            .putString("place", name.length() > 60 ? name.substring(0, 60) : name);
+                }
+            } catch (NumberFormatException ignored) {
+                // not a place
+            }
+        }
         e.apply();
+        if (q.containsKey("lat")) app.weather.now = null;  // another place (or none): not its old weather
+        app.weather.refreshSoon();
+        app.overlay.postInvalidate();
         return ok();
+    }
+
+    private static void pick(SharedPreferences.Editor e, Map<String, String> q, String key, String... allowed) {
+        for (String a : allowed) if (a.equals(q.get(key))) e.putString(key, a);
     }
 
     private static void putInt(SharedPreferences.Editor e, Map<String, String> q, String key, int min, int max) {

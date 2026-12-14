@@ -376,6 +376,7 @@ footer a { color: var(--ink-2); }
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M6 18l1.4-1.4M16.6 7.4L18 6"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M10 9.5v5l4-2.5z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-album" viewBox="0 0 24 24"><rect x="7" y="8" width="13.5" height="11.5" rx="2"/><path d="M3.5 15.5V7a2.5 2.5 0 0 1 2.5-2.5h10"/><path d="M10 16.5l2.5-2.8 2 2 1.5-1.5 2 2.3"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
 </svg>
@@ -501,6 +502,35 @@ footer a { color: var(--ink-2); }
         <label class="set"><span data-t="sleep"></span><input type="checkbox" id="sleepOn"></label>
         <div class="set" id="sleepHours"><span data-t="sleepFrom"></span>
           <span class="inline"><select id="sleepFrom" data-t-aria="sleepFrom"></select><span data-t="to"></span><select id="sleepTo" data-t-aria="to"></select></span></div>
+      </section>
+
+      <section class="card" aria-labelledby="hWidgets">
+        <h2 class="heading" id="hWidgets"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span data-t="widgetsTitle"></span></h2>
+        <label class="set"><span data-t="clock"></span>
+          <select id="clock"><option value="off" data-t="off"></option><option value="digital" data-t="digital"></option><option value="analog" data-t="analog"></option></select></label>
+        <label class="set wClock wDigital"><span data-t="clockFont"></span>
+          <select id="clockFont"><option value="thin" data-t="fThin"></option><option value="light" data-t="fLight"></option><option value="regular" data-t="fRegular"></option>
+            <option value="bold" data-t="fBold"></option><option value="condensed" data-t="fCondensed"></option><option value="serif" data-t="fSerif"></option>
+            <option value="mono" data-t="fMono"></option><option value="android" data-t="fAndroid"></option><option value="classic" data-t="fClassic"></option></select></label>
+        <label class="set wClock wDigital"><span data-t="clock24"></span><input type="checkbox" id="clock24"></label>
+        <label class="set wClock"><span data-t="clockDate"></span><input type="checkbox" id="clockDate"></label>
+        <label class="set wClock"><span data-t="where"></span><select id="clockPos" class="pos"></select></label>
+        <label class="set"><span data-t="weatherOn"></span><input type="checkbox" id="weatherOn"></label>
+        <div class="set wPlace"><span><span data-t="place"></span><br><span class="note" id="wxNow" style="margin:0"></span></span>
+          <button class="btn small" onclick="findPlace()"><span data-t="placeChange"></span></button></div>
+        <form class="set" id="placeForm" style="display:none" onsubmit="event.preventDefault(); searchPlace()">
+          <input type="text" id="placeQ" autocomplete="off" data-t-aria="placeAsk" style="flex:1">
+          <button class="btn primary small"><span data-t="placeFind"></span></button></form>
+        <div id="placeList" class="nets"></div>
+        <label class="set wWeather"><span data-t="forecast"></span><input type="checkbox" id="forecast"></label>
+        <label class="set wWeather"><span data-t="where"></span><select id="weatherPos" class="pos"></select></label>
+        <label class="set wPlace"><span data-t="units"></span><select id="units"><option value="c">°C</option><option value="f">°F</option></select></label>
+        <label class="set"><span data-t="effects"></span><input type="checkbox" id="effects"></label>
+        <div class="actions"><button class="btn small" onclick="tryEffect('rain')"><span data-t="tryRain"></span></button>
+          <button class="btn small" onclick="tryEffect('snow')"><span data-t="trySnow"></span></button></div>
+        <label class="set"><span data-t="widgetSize"></span>
+          <select id="widgetSize"><option value="s" data-t="sizeS"></option><option value="m" data-t="sizeM"></option><option value="l" data-t="sizeL"></option></select></label>
+        <p class="note" data-t="widgetsNote"></p>
       </section>
 
       <section class="card" id="wifiBox" aria-labelledby="hWifi">
@@ -630,6 +660,15 @@ const T = {
     seePhotos: 'See and choose photos', deleteAlbum: 'Delete', deleteAlbumAsk: 'The album is removed; its {0} photos stay on the frame.',
     allAlbums: 'All albums', select: 'Select', selected: '{0} selected', addToAlbum: 'Add to existing album', noAlbumYet: 'No album yet: name a new one for these photos.', removeFromAlbum: 'Remove from {0}',
     albumsOf: 'Albums for {0} photo(s)', create: 'Create', albumExample: 'Autumn', albumMade: 'Album {0} created', done: 'Done', putInAlbum: 'Put them in the album', noAlbum: 'none', addedTo: 'Added to {0}', removedFrom: 'Removed from {0}',
+    widgetsTitle: 'Clock and weather', clock: 'Clock', off: 'Off', digital: 'Digital', analog: 'With hands', clockFont: 'Clock font',
+    fThin: 'Thin', fLight: 'Light', fRegular: 'Regular', fBold: 'Bold', fCondensed: 'Condensed', fSerif: 'Serif', fMono: 'Typewriter', fAndroid: 'Tall (Android)', fClassic: 'Classic (Android)',
+    clock24: '24-hour time', clockDate: 'Date under the clock', where: 'Corner', tl: 'Top left', tr: 'Top right', bl: 'Bottom left', br: 'Bottom right',
+    weatherOn: 'Weather', place: 'Place', placeChange: 'Choose', placeAsk: 'Town or city', placeFind: 'Find', placeNone: 'No place chosen yet',
+    placeNoResult: 'Nothing found. Try another spelling.', placeNoNet: 'Can\'t reach the weather service from this phone.', forecast: 'Next 3 days',
+    units: 'Temperature in', effects: 'Rain and snow on the screen when it rains or snows outside', tryRain: 'Try rain', trySnow: 'Try snow',
+    widgetSize: 'Size', sizeS: 'Small', sizeM: 'Medium', sizeL: 'Large', wxIs: '{0} now in {1}',
+    widgetsNote: 'Weather from Open-Meteo (free, no account), checked every 30 minutes. Icons: Meteocons by Bas Milius.',
+    wx: { clear: 'Clear', partly: 'Partly cloudy', overcast: 'Cloudy', fog: 'Fog', drizzle: 'Drizzle', sleet: 'Freezing rain', rain: 'Rain', snow: 'Snow', thunder: 'Thunderstorm' },
     tapToSelect: 'Tap photos to select them.', holdTip: 'Tip: press and hold a photo to select several, then put them in an album or delete them.',
     selectAll: 'All', delManyTitle: 'Delete {0} photos?', delManyNote: 'They are removed from the frame for good. Download them first if you want to keep copies.',
     deletingN: 'Deleting {0} of {1}...', deletedN: '{0} photos deleted', partly: '{0} of {1} in it',
@@ -693,6 +732,15 @@ const T = {
     seePhotos: 'Voir et choisir les photos', deleteAlbum: 'Supprimer', deleteAlbumAsk: 'L’album est retiré; ses {0} photos restent sur le cadre.',
     allAlbums: 'Tous les albums', select: 'Sélectionner', selected: '{0} sélectionnée(s)', addToAlbum: 'Ajouter à un album existant', noAlbumYet: 'Aucun album pour l’instant : nommez-en un nouveau pour ces photos.', removeFromAlbum: 'Retirer de {0}',
     albumsOf: 'Albums pour {0} photo(s)', create: 'Créer', albumExample: 'Automne', albumMade: 'Album {0} créé', done: 'Terminé', putInAlbum: 'Les mettre dans l’album', noAlbum: 'aucun', addedTo: 'Ajoutée(s) à {0}', removedFrom: 'Retirée(s) de {0}',
+    widgetsTitle: 'Horloge et météo', clock: 'Horloge', off: 'Aucune', digital: 'Numérique', analog: 'À aiguilles', clockFont: 'Police de l’horloge',
+    fThin: 'Fine', fLight: 'Légère', fRegular: 'Normale', fBold: 'Grasse', fCondensed: 'Étroite', fSerif: 'Avec empattements', fMono: 'Machine à écrire', fAndroid: 'Haute (Android)', fClassic: 'Classique (Android)',
+    clock24: 'Format 24 heures', clockDate: 'Date sous l’horloge', where: 'Coin', tl: 'En haut à gauche', tr: 'En haut à droite', bl: 'En bas à gauche', br: 'En bas à droite',
+    weatherOn: 'Météo', place: 'Lieu', placeChange: 'Choisir', placeAsk: 'Ville ou village', placeFind: 'Chercher', placeNone: 'Aucun lieu choisi',
+    placeNoResult: 'Rien trouvé. Essayez une autre orthographe.', placeNoNet: 'Impossible de joindre le service météo depuis ce téléphone.', forecast: 'Les 3 prochains jours',
+    units: 'Température en', effects: 'Pluie et neige à l’écran quand il pleut ou neige dehors', tryRain: 'Essayer la pluie', trySnow: 'Essayer la neige',
+    widgetSize: 'Taille', sizeS: 'Petite', sizeM: 'Moyenne', sizeL: 'Grande', wxIs: '{0} en ce moment à {1}',
+    widgetsNote: 'Météo d’Open-Meteo (gratuit, sans compte), vérifiée toutes les 30 minutes. Icônes : Meteocons de Bas Milius.',
+    wx: { clear: 'Dégagé', partly: 'Partiellement nuageux', overcast: 'Nuageux', fog: 'Brouillard', drizzle: 'Bruine', sleet: 'Pluie verglaçante', rain: 'Pluie', snow: 'Neige', thunder: 'Orage' },
     tapToSelect: 'Touchez les photos pour les sélectionner.', holdTip: 'Astuce : gardez le doigt sur une photo pour en sélectionner plusieurs, puis mettez-les dans un album ou supprimez-les.',
     selectAll: 'Toutes', delManyTitle: 'Supprimer {0} photos?', delManyNote: 'Elles seront retirées du cadre pour de bon. Téléchargez-les d’abord si vous voulez en garder des copies.',
     deletingN: 'Suppression {0} sur {1}...', deletedN: '{0} photos supprimées', partly: '{0} sur {1} dedans',
@@ -858,6 +906,7 @@ async function load() {
     if (e.type === 'checkbox') e.checked = v; else e.value = typeof v === 'boolean' ? (v ? 1 : 0) : v;
   }
   paintSleep();
+  paintWidgets();
   paintSystem();
   if (![...$('slide').options].some(o => o.value == state.settings.slide))
     $('slide').add(new Option(t('seconds', state.settings.slide), state.settings.slide), 0), $('slide').value = state.settings.slide;
@@ -1302,16 +1351,56 @@ function checkUpdate() {
   }).catch(done);
 }
 
+// Clock and weather: rows show only for what is turned on; the place is looked up from this phone.
+function paintWidgets() {
+  const show = (cls, on) => document.querySelectorAll('.' + cls).forEach(e => e.style.display = on ? '' : 'none');
+  show('wClock', $('clock').value !== 'off'); show('wDigital', $('clock').value === 'digital');
+  show('wWeather', $('weatherOn').checked); show('wPlace', $('weatherOn').checked || $('effects').checked);
+  if (!$('weatherOn').checked && !$('effects').checked) { $('placeForm').style.display = 'none'; $('placeList').innerHTML = ''; }
+  const w = state.weather || {}, line = $('wxNow'); line.innerHTML = '';
+  if (!w.place) line.textContent = t('placeNone');
+  else if (w.temp) {
+    const img = el('img'); img.src = '/weather/' + w.icon + '.png'; img.alt = ''; img.width = img.height = 22; img.style.verticalAlign = 'middle';
+    line.append(img, ' ' + t('wxIs', w.temp + ' ' + wxWord(w.icon).toLowerCase(), w.place));
+  } else line.textContent = w.place;
+}
+function wxWord(icon) {
+  const k = /^clear/.test(icon) ? 'clear' : /rain|showers/.test(icon) && !/thunder/.test(icon) ? 'rain' : /snow/.test(icon) ? 'snow'
+    : /^partly/.test(icon) ? 'partly' : /thunder/.test(icon) ? 'thunder' : icon in { fog: 1, drizzle: 1, sleet: 1 } ? icon : 'overcast';
+  return (T[lang].wx || T.en.wx)[k];
+}
+function findPlace() { $('placeForm').style.display = ''; $('placeQ').value = ''; $('placeQ').placeholder = t('placeAsk'); $('placeQ').focus(); }
+async function searchPlace() {
+  const q = $('placeQ').value.trim(), list = $('placeList'); list.innerHTML = '';
+  if (!q) return;
+  try {
+    const r = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=' + lang + '&name=' + enc(q))).json();
+    if (!r.results || !r.results.length) { list.append(el('p', 'note', t('placeNoResult'))); return; }
+    r.results.forEach(p => {
+      const name = [p.name, p.admin1].filter(Boolean).join(', '), row = el('div', 'net'), b = el('button');
+      b.append(el('span', 'name', name), el('span', 'note', p.country || ''));
+      b.onclick = () => post('/api/settings', { place: name, lat: p.latitude, lon: p.longitude }).then(() => {
+        toast(t('saved')); list.innerHTML = ''; $('placeForm').style.display = 'none'; setTimeout(load, 4000);
+      });
+      row.append(b); list.append(row);
+    });
+  } catch (e) { list.append(el('p', 'note', t('placeNoNet'))); }
+}
+function tryEffect(kind) { post('/api/effect', { kind }).then(() => toast(t(kind === 'snow' ? 'trySnow' : 'tryRain'))); }
+
 // Sleep hours only show while "Sleep at night" is on.
 function paintSleep() { $('sleepHours').style.display = $('sleepOn').checked ? '' : 'none'; }
 $('sleepOn').addEventListener('change', paintSleep);
 
 // Settings: saved on every change. The language changes the page and the frame's screen.
 for (let h = 0; h < 24; h++) for (const s of ['sleepFrom', 'sleepTo']) $(s).add(new Option(h + ':00', h));
-for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo', 'requireCode', 'saveTo', 'usbWhenFull'])
+document.querySelectorAll('select.pos').forEach(s => ['tl', 'tr', 'bl', 'br'].forEach(p => { const o = new Option('', p); o.dataset.t = p; s.add(o); }));
+for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo', 'requireCode', 'saveTo', 'usbWhenFull',
+    'clock', 'clockFont', 'clock24', 'clockDate', 'clockPos', 'weatherOn', 'forecast', 'weatherPos', 'units', 'effects', 'widgetSize'])
   $(id).onchange = () => post('/api/settings', { [id]: $(id).type === 'checkbox' ? ($(id).checked ? 1 : 0) : $(id).value }).then(() => {
     if (id === 'lang') { lang = $(id).value; applyLang(); load(); }
     if (id === 'requireCode') load();
+    if (id in { clock: 1, weatherOn: 1, effects: 1, units: 1 }) { paintWidgets(); setTimeout(load, 3000); }
     toast(t('saved'));
   });
 

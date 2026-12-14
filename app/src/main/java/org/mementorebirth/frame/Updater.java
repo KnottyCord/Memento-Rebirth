@@ -176,7 +176,7 @@ final class Updater implements Runnable {
         return s.toString();
     }
 
-    private byte[] get(String url) throws Exception {
+    byte[] get(String url) throws Exception {  // also used by Weather
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         fetch(url, out);
         return out.toByteArray();

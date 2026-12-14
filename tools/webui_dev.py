@@ -37,7 +37,10 @@ S = {  # what the frame keeps in Config
     "lang": "en", "slide": 15, "shuffle": True, "brightnessOffset": 0, "offThreshold": 3, "sleepOn": False,
     "sleepFrom": 23, "sleepTo": 7, "requireCode": False, "code": "1234", "saveTo": "frame",
     "hotspotOpen": True, "usbWhenFull": False,
+    "clock": "off", "clockFont": "thin", "clock24": False, "clockDate": True, "clockPos": "br", "weatherOn": False,
+    "weatherPos": "bl", "forecast": False, "effects": False, "units": "c", "widgetSize": "m",
 }
+PLACE = {"place": "", "lat": "", "lon": ""}
 hidden, own = set(), set()
 ALBUMS, SHOW = [], set()  # Albums.java: labels, with optional yearly dates and daily hours
 
@@ -84,6 +87,7 @@ def state():
         "photos": [{"n": n, "own": n in own, "hidden": n in hidden, "t": int(os.path.getmtime(os.path.join(PHOTOS, n)))} for n in ns],
         "albums": [dict(a, on=in_season(a)) for a in ALBUMS], "showAlbums": sorted(SHOW),
         "settings": S,
+        "weather": dict(PLACE, **({"temp": "8\u00b0", "code": 51, "icon": "drizzle", "at": int(time.time() * 1000)} if PLACE["place"] else {})),
         "storage": {"free": du.free, "total": du.total, "usb": [], "job": "", "done": 0, "jobTotal": 0, "failed": 0, "error": ""},
         "status": {"cpu": 12, "appMb": 41, "freeMb": 870, "tempC": 52, "uptimeH": 5},
     }
@@ -125,6 +129,8 @@ class Handler(BaseHTTPRequestHandler):
         path, q = unquote(u.path), {k: v[0] for k, v in parse_qs(u.query).items()}
         if path == "/__setup":
             return self.page("setup.html")
+        if path.startswith("/weather/") and path.endswith(".png") and ".." not in path:
+            return self.file(os.path.join(ASSETS, path[1:]), "image/png")
         if path == "/logo.png":
             return self.file(LOGO, "image/png")
         if path.startswith("/ui/") and ".." not in path:
@@ -220,6 +226,8 @@ class Handler(BaseHTTPRequestHandler):
                 os.remove(os.path.join(PHOTOS, n))
             return ok()
         if path == "/api/settings":
+            if "lat" in q:
+                PLACE.update(place=q.get("place", ""), lat=q["lat"], lon=q.get("lon", ""))
             for k, v in q.items():
                 if k in S and k != "code":
                     S[k] = (v == "1") if isinstance(S[k], bool) else int(v) if isinstance(S[k], int) else v
@@ -231,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
             return ok()
         if path == "/api/storage":
             return self.send(409, "No USB key plugged in")
-        if path in ("/api/wifi/scan", "/api/update", "/api/info", "/api/timezone"):
+        if path in ("/api/wifi/scan", "/api/update", "/api/info", "/api/timezone", "/api/effect"):
             return ok()
         self.send(404, "Not found")
 

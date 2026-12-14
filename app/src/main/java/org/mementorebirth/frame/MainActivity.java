@@ -60,6 +60,8 @@ public class MainActivity extends Activity {
     Config config;
     Updater updater;
     Wifi wifi;
+    Weather weather;
+    Overlay overlay;
     private Mdns mdns;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private HandlerThread decoderThread;
@@ -99,6 +101,9 @@ public class MainActivity extends Activity {
         front = photoView();
         root.addView(back);
         root.addView(front);
+        weather = new Weather(this);
+        overlay = new Overlay(this);  // clock, weather, rain and snow: above the photos, dimmed with them
+        root.addView(overlay);
         dim = new View(this);
         dim.setBackgroundColor(Color.BLACK);
         dim.setAlpha(0f);
@@ -116,6 +121,7 @@ public class MainActivity extends Activity {
         light = new Light(this);
         updater = new Updater(this);
         updater.start();
+        weather.start();
 
         wifi = new Wifi(this, config);
         wifi.start();
@@ -320,6 +326,9 @@ public class MainActivity extends Activity {
     }
 
     /** Inside the sleep hours set on the web page. */
+    /** Screen off (dark room) or asleep: the overlay stops its rain and snow. */
+    boolean screenDark() { return light != null && light.isOff() || sleeping(); }
+
     boolean sleeping() {
         if (!config.sleepOn()) return false;
         int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY), from = config.sleepFrom(), to = config.sleepTo();
@@ -492,6 +501,7 @@ public class MainActivity extends Activity {
         next.setImageBitmap(b);
         next.setAlpha(0f);
         next.bringToFront();
+        overlay.bringToFront();  // keep the order: photo, widgets, night dimming, splash
         dim.bringToFront();
         splash.bringToFront();
         next.animate().alpha(1f).setDuration(FADE_MS);

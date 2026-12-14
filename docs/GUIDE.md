@@ -492,6 +492,31 @@ is skipped or gone, the frame shows everything rather than nothing. Albums follo
 when they move to a USB key, and forget them when they are deleted. They are stored in the app's
 settings (`Albums.java`).
 
+### Clock and weather
+
+Small widgets over the photos, all off until turned on in **Settings**, **Clock and weather**:
+
+- **Clock**: **Digital** (fonts: Thin, Light, Regular, Bold, Condensed, Serif, Typewriter, and
+  the tall and classic clock fonts of Android's own lock screens; 12 or 24 hours) or **With
+  hands**, with the date under it if wanted, in the corner of your choice.
+- **Weather**: choose the **Place** (type a town, pick it in the list), then the temperature and
+  an icon for now, and if wanted the **Next 3 days**, in their own corner (two widgets in the same
+  corner stack). **Temperature in** °C or °F.
+- **Rain and snow on the screen when it rains or snows outside**: light drops or flakes fall over
+  the photos, more when it pours. **Try rain** and **Try snow** show it for 20 seconds.
+- **Size**: small, medium or large.
+
+White with a soft shadow, dimmed with the photos at night, and the whole layer shifts a few
+pixels every minute so nothing stays in one place on the panel. Rain and snow stop while the
+screen is off. Measured on the frame: under 1 % of the processor for the clock and weather, about
+12 % (snow) to 19 % (heavy rain) while an effect falls.
+
+The weather comes from [Open-Meteo](https://open-meteo.com) (free for non-commercial use, no
+account or key; weather data by Open-Meteo.com, CC BY 4.0), checked every 30 minutes, only while
+a weather widget or the effect is on. The place search runs from the phone. Icons:
+[Meteocons](https://github.com/basmilius/weather-icons) by Bas Milius (MIT, "fill" style,
+converted to PNG for Android 4.4: `app/src/main/assets/weather/`, licence next to them).
+
 ### Settings
 
 Settings are saved as soon as you change them:

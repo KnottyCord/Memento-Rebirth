@@ -62,6 +62,7 @@ final class WebServer extends NanoHTTPD {
         String host = s.getHeaders().get("host");
         boolean onHotspot = host != null && host.startsWith(Wifi.AP_IP);
         if (host != null && !onHotspot && !host.startsWith(MainActivity.HOST) && !host.matches("[0-9.:]+|localhost.*")) {
+            Log.i(MainActivity.TAG, "hotspot: " + host + uri + " sent to the setup page");
             Response r = newFixedLengthResponse(Response.Status.FOUND, MIME_PLAINTEXT, "");
             r.addHeader("Location", "http://" + Wifi.AP_IP + "/");
             return r;

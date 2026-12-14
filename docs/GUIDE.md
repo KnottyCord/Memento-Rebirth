@@ -482,10 +482,11 @@ old network within a minute. The frame supports **2.4 GHz WPA2** only.
 #### The frame's own hotspot
 
 With no Wi-Fi for 2 minutes, the frame starts its own hotspot **Memento-Rebirth**. The startup
-screen shows its password and a QR code that joins it (or, with **Password on the frame's own
-hotspot** turned off in **Settings**, **Wi-Fi**, an open hotspot and a QR code without password):
+screen shows a QR code that joins it. It has no password by default: it is only a setup Wi-Fi,
+up only while the frame finds no Wi-Fi. **Password on the frame's own hotspot** in **Settings**,
+**Wi-Fi** adds one (shown on screen, and in the QR code).
 
-1. Scan the QR code (or join `Memento-Rebirth` with the password shown).
+1. Scan the QR code (or join `Memento-Rebirth`).
 2. The phone opens the frame's Wi-Fi setup page by itself (a "Sign in to network" page). If it
    does not, open **http://192.168.43.1** (the address shown on the frame).
 3. Choose your home network and type its password. The frame joins it, the phone goes back to

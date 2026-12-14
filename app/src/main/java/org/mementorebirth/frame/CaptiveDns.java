@@ -30,11 +30,22 @@ final class CaptiveDns extends Thread {
                 DatagramPacket p = new DatagramPacket(buf, buf.length);
                 socket.receive(p);
                 byte[] reply = reply(buf, p.getLength(), ip);
+                Log.i(MainActivity.TAG, "hotspot dns: " + (reply == null ? "ignored" : name(buf)));
                 if (reply != null) socket.send(new DatagramPacket(reply, reply.length, p.getAddress(), p.getPort()));
             }
         } catch (Exception e) {
             Log.w(MainActivity.TAG, "captive dns", e);
         }
+    }
+
+    /** The name asked, for the log. */
+    static String name(byte[] q) {
+        StringBuilder s = new StringBuilder();
+        for (int at = 12; at < q.length && q[at] > 0; at += 1 + q[at]) {
+            if (s.length() > 0) s.append('.');
+            s.append(new String(q, at + 1, Math.min(q[at], q.length - at - 1), java.nio.charset.Charset.forName("US-ASCII")));
+        }
+        return s.toString();
     }
 
     /** An A question gets {@code ip}; any other type an empty answer (so phones don't wait); junk null. */

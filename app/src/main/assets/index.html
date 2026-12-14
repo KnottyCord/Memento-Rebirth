@@ -145,6 +145,7 @@
     <div class="row"><span id="wifiNow" style="flex:1"></span>
       <button class="small" onclick="scanWifi()" data-t="wifiSearch"></button></div>
     <div id="wifiList"></div>
+    <label class="set"><span data-t="hotspotPw"></span> <input type="checkbox" id="hotspotPw"></label>
     <p class="note" id="wifiMsg"></p>
   </section>
 
@@ -153,11 +154,13 @@
     <div id="storageInfo"></div>
     <label class="set" id="saveToRow"><span data-t="saveTo"></span>
       <select id="saveTo"><option value="frame" data-t="onFrame"></option><option value="usb" data-t="onUsb"></option></select></label>
+    <label class="set" id="usbFullRow"><span data-t="usbWhenFull"></span> <input type="checkbox" id="usbWhenFull"></label>
     <div class="row" id="usbActions" style="margin-top:.6em">
       <button class="small" onclick="storageJob('copy')" data-t="copyUsb"></button>
       <button class="small" onclick="storageJob('move')" data-t="moveUsb"></button>
     </div>
     <p class="note" id="storageMsg"></p>
+    <div class="row" style="margin-top:.8em"><button class="small danger" onclick="deleteAll()" data-t="deleteAll"></button></div>
   </section>
 
   <section class="page" data-page="settings">
@@ -213,7 +216,7 @@ const T = {
     now: 'Now on the frame', open: 'Open', starting: 'Starting...',
     infoShow: 'Show connection info', infoHide: 'Hide connection info ({0})',
     addTitle: 'Add photos', choose: 'Choose photos', showFirst: 'Show the first one now',
-    addNote: "Photos you add here can be deleted again. The frame's original photos can only be skipped in the slideshow.",
+    addNote: 'Any photo can be skipped in the slideshow (it stays on the frame) or deleted.',
     sending: 'Sending {0} of {1}...', added: '{0} photo(s) added.', uploadFailed: 'Upload failed: {0}',
     all: 'All', own: 'Added here', skipped: 'Skipped',
     count: '{0} photos', countOwn: ', {0} added here', countSkipped: ', {0} skipped',
@@ -244,6 +247,11 @@ const T = {
     jobSpace: 'Not enough space on the USB key.', jobDone: 'Done.',
     statusTitle: 'Frame status', statusLine: 'Processor {0}% busy \u00b7 Memory: app {1} MB, {2} MB free \u00b7 {3} \u00b0C \u00b7 on for {4} h',
     accessTitle: 'Access', requireCode: 'Require an access code',
+    hotspotPw: 'Password on the frame\'s own hotspot (shown on screen with a QR code)',
+    usbWhenFull: 'Use the USB key when the frame is full',
+    deleteAll: 'Delete all photos on the frame',
+    deleteAllAsk: 'This deletes all {0} photos stored on the frame, for good (photos on a USB key stay). Download them first if you want a copy. Type DELETE to confirm.',
+    deleteAllWord: 'DELETE', deletedAll: 'All photos on the frame were deleted.',
     codeOn: 'Code {0}. It shows on the frame with the connection info; the QR code signs in directly.',
     codeOff: 'Anyone on this Wi-Fi can open this page. Turn this on if guests use your Wi-Fi.',
     delTitle: 'Delete this picture?', delNote: 'It is removed from the frame for good. Download it first if you want to keep a copy.', cancel: 'Cancel',
@@ -253,7 +261,7 @@ const T = {
     now: 'Sur le cadre en ce moment', open: 'Ouvrir', starting: 'D\u00e9marrage...',
     infoShow: 'Afficher la connexion', infoHide: 'Masquer la connexion ({0})',
     addTitle: 'Ajouter des photos', choose: 'Choisir des photos', showFirst: 'Afficher la premi\u00e8re tout de suite',
-    addNote: "Les photos ajout\u00e9es ici peuvent \u00eatre supprim\u00e9es. Les photos d'origine du cadre peuvent seulement \u00eatre retir\u00e9es du diaporama.",
+    addNote: 'Chaque photo peut \u00eatre retir\u00e9e du diaporama (elle reste sur le cadre) ou supprim\u00e9e.',
     sending: 'Envoi {0} de {1}...', added: '{0} photo(s) ajout\u00e9e(s).', uploadFailed: '\u00c9chec de l\u2019envoi : {0}',
     all: 'Toutes', own: 'Ajout\u00e9es ici', skipped: 'Retir\u00e9es',
     count: '{0} photos', countOwn: ', {0} ajout\u00e9es ici', countSkipped: ', {0} retir\u00e9es',
@@ -284,6 +292,11 @@ const T = {
     jobSpace: 'Pas assez d\u2019espace sur la cl\u00e9 USB.', jobDone: 'Termin\u00e9.',
     statusTitle: '\u00c9tat du cadre', statusLine: 'Processeur occup\u00e9 \u00e0 {0} % \u00b7 M\u00e9moire : appli {1} Mo, {2} Mo libres \u00b7 {3} \u00b0C \u00b7 allum\u00e9 depuis {4} h',
     accessTitle: 'Acc\u00e8s', requireCode: 'Exiger un code d\u2019acc\u00e8s',
+    hotspotPw: 'Mot de passe sur le Wi-Fi du cadre (affich\u00e9 \u00e0 l\u2019\u00e9cran avec un code QR)',
+    usbWhenFull: 'Utiliser la cl\u00e9 USB quand le cadre est plein',
+    deleteAll: 'Supprimer toutes les photos du cadre',
+    deleteAllAsk: 'Ceci supprime pour de bon les {0} photos enregistr\u00e9es sur le cadre (les photos d\u2019une cl\u00e9 USB restent). T\u00e9l\u00e9chargez-les d\u2019abord si vous voulez une copie. Tapez SUPPRIMER pour confirmer.',
+    deleteAllWord: 'SUPPRIMER', deletedAll: 'Toutes les photos du cadre ont \u00e9t\u00e9 supprim\u00e9es.',
     codeOn: 'Code {0}. Il s\u2019affiche sur le cadre avec l\u2019info de connexion; le code QR connecte directement.',
     codeOff: 'Toute personne sur ce Wi-Fi peut ouvrir cette page. Activez ceci si des invit\u00e9s utilisent votre Wi-Fi.',
     delTitle: 'Supprimer cette photo?', delNote: 'Elle sera retir\u00e9e du cadre pour de bon. T\u00e9l\u00e9chargez-la d\u2019abord si vous voulez en garder une copie.', cancel: 'Annuler',
@@ -399,8 +412,8 @@ function paint() {
   $('dlBtn').href = '/photo/' + enc(p.n) + '?dl=1';
   $('hideBtn').textContent = p.hidden ? t('unskip') : t('skip');
   $('confirmName').textContent = p.n;
-  $('delBtn').style.display = p.own ? '' : 'none';
-  $('rotBtn').style.display = p.own && /\.jpe?g$/i.test(p.n) ? '' : 'none';
+
+  $('rotBtn').style.display = /\.jpe?g$/i.test(p.n) ? '' : 'none';
   new Image().src = '/photo/' + enc(photos[(at + 1) % photos.length].n);  // preload the next one
 }
 function move(d) {
@@ -498,8 +511,18 @@ function paintSystem() {
     : st.error === 'space' ? t('jobSpace') : st.failed ? t('jobFailed', st.failed) : '';
   const s = state.status;
   $('statusInfo').textContent = t('statusLine', s.cpu < 0 ? '\u2026' : s.cpu, s.appMb, s.freeMb, s.tempC, s.uptimeH);
+  $('hotspotPw').checked = !state.settings.hotspotOpen;
+  $('usbFullRow').style.display = st.usb.length ? '' : 'none';
   $('codeNote').textContent = state.settings.requireCode ? t('codeOn', state.settings.code) : t('codeOff');
 }
+function deleteAll() {
+  const onFrame = photos.filter(p => !p.n.startsWith('usb/')).length;
+  const typed = prompt(t('deleteAllAsk', onFrame));
+  if (!typed || typed.trim().toUpperCase() !== t('deleteAllWord')) return;
+  post('/api/deleteAll', { confirm: 'all' }).then(() => { toast(t('deletedAll')); load(); });
+}
+// "Password on the hotspot" is the opposite of the stored hotspotOpen setting.
+$('hotspotPw').onchange = () => post('/api/settings', { hotspotOpen: $('hotspotPw').checked ? 0 : 1 }).then(() => toast(t('saved')));
 function storageJob(action) {
   if (action === 'move' && !confirm(t('moveConfirm'))) return;
   post('/api/storage', { action }).then(() => toast(t(action === 'move' ? 'jobMove' : 'jobCopy')));
@@ -511,7 +534,7 @@ $('sleepOn').addEventListener('change', paintSleep);
 
 // Settings: saved on every change. The language changes the page and the frame's screen.
 for (let h = 0; h < 24; h++) for (const s of ['sleepFrom', 'sleepTo']) $(s).add(new Option(h + ':00', h));
-for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo', 'requireCode', 'saveTo'])
+for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo', 'requireCode', 'saveTo', 'usbWhenFull'])
   $(id).onchange = () => post('/api/settings', { [id]: $(id).type === 'checkbox' ? ($(id).checked ? 1 : 0) : $(id).value }).then(() => {
     if (id === 'lang') { lang = $(id).value; applyLang(); load(); }
     if (id === 'requireCode') load();

@@ -45,6 +45,10 @@ final class Config {
     String code() { return p.getString("code", ""); }
     /** Off by default: the home Wi-Fi password is the protection; can be turned on in Settings. */
     boolean requireCode() { return p.getBoolean("requireCode", false); }
+    /** Hotspot without a password (Settings, Wi-Fi). Off by default: password and join QR on screen. */
+    boolean hotspotOpen() { return p.getBoolean("hotspotOpen", false); }
+    /** New photos go to a USB key when the frame is nearly full (Settings, Storage). */
+    boolean usbWhenFull() { return p.getBoolean("usbWhenFull", true); }
     /** Where new photos go: "frame" or "usb" (a USB key, when one is plugged in). */
     String saveTo() { return "usb".equals(p.getString("saveTo", "frame")) ? "usb" : "frame"; }
 

@@ -6,6 +6,7 @@
     <string name="open_on_phone">Scannez ce code avec un téléphone branché au même Wi-Fi, ou ouvrez</string>
     <string name="access_code">Code d’accès %1$s</string>
     <string name="hotspot">Pas de Wi-Fi. Scannez ce code pour rejoindre le Wi-Fi du cadre %1$s (mot de passe %2$s),</string>
+    <string name="hotspot_open">Pas de Wi-Fi. Scannez ce code pour rejoindre le Wi-Fi du cadre %1$s,</string>
     <string name="then_open">puis ouvrez %1$s pour choisir un réseau.</string>
     <plurals name="photos_in">
         <item quantity="one">Photos dans %d seconde</item>
@@ -14,8 +15,6 @@
     <string name="wifi_from_usb">Wi-Fi configuré depuis la clé USB : %1$s</string>
     <string name="err_code_needed">Code d’accès requis</string>
     <string name="err_locked">Trop de codes erronés, réessayez dans 10 minutes</string>
-    <string name="err_delete_own">Seules les photos ajoutées ici peuvent être supprimées</string>
-    <string name="err_rotate_own">Seules les photos ajoutées ici peuvent être pivotées</string>
     <string name="err_rotate_jpeg">Seules les photos JPEG peuvent être pivotées</string>
     <string name="err_no_photo">Aucune photo</string>
     <string name="err_not_photo">Ce n’est pas une photo : %1$s</string>

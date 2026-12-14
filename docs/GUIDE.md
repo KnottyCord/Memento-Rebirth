@@ -440,9 +440,9 @@ The page has a menu at the top: **Photos**, **Add**, **Save**, **Settings**.
 
 - **Photos:** a gallery of every photo, a viewer you swipe through, **Show on frame**, and
   **The frame follows my swipes** to pick photos on the frame from the phone.
-- **Skip in slideshow:** the photo stays on the frame but is not shown (original photos are
-  never deleted). **Delete** (with a confirmation) and **Rotate** work for photos added through
-  the page (rotate writes the JPEG's orientation tag).
+- **Skip in slideshow:** the photo stays on the frame but is not shown.
+- **Delete** any photo, the frame's original photos included, after a confirmation.
+- **Rotate** any JPEG photo: it writes the photo's orientation tag.
 - **Add photos** from the phone or computer, with progress; the first one can show at once.
 - **Download** any photo at full quality, or **every photo as one ZIP** from **Save** (the
   frame may hold the last copy of someone's pictures).
@@ -480,7 +480,8 @@ old network within a minute. The frame supports **2.4 GHz WPA2** only.
 #### The frame's own hotspot
 
 With no Wi-Fi for 2 minutes, the frame starts its own hotspot **Memento-Rebirth**. The startup
-screen shows its password and a QR code that joins it:
+screen shows its password and a QR code that joins it (or, with **Password on the frame's own
+hotspot** turned off in **Settings**, **Wi-Fi**, an open hotspot and a QR code without password):
 
 1. Scan the QR code (or join `Memento-Rebirth` with the password shown).
 2. Open **http://192.168.43.1** (the address shown on the frame).
@@ -500,11 +501,16 @@ at start or when the key is plugged in, like the stock app
 **Settings**, **Storage** shows the free space on the frame and on a USB key.
 
 - A **Photos** folder on a USB key joins the slideshow.
-- **Save new photos on** the frame or the USB key. New photos also go to the key
-  automatically when the frame is nearly full.
+- **Save new photos on** the frame or the USB key.
+- **Use the USB key when the frame is full** (on by default): new photos go to the key when the
+  frame has less than 300 MB left.
 - **Copy all photos to the USB key**, or **Move all photos to the USB key**: each photo is
   copied and checked before it is removed from the frame. Moved photos only show while the key
   stays plugged in.
+
+- **Delete all photos on the frame**, before giving the frame away: type DELETE (SUPPRIMER in
+  French) to confirm. Photos on a USB key stay. Download them first (**Save** in the menu) if you
+  want a copy.
 
 Writing to USB keys may need Rebirth installed as a system app (Android 4.4 limits apps to
 reading USB keys); this is being tested. When the frame cannot write on a key, the page says

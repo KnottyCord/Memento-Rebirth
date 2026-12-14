@@ -19,8 +19,9 @@ Read `README.md` and `docs/GUIDE.md` first ("How it works" and "Roadmap" at leas
 - Stock app: `com.adrenaline.cadre`, disabled with `pm disable` (2026-12-14), like the unused
   `com.example.android.home`. Rebirth (`org.mementorebirth.frame`) is the only HOME app: never
   enable a second HOME app without a default, the frame then stops at boot on a chooser (`docs/GUIDE.md`, "Make Rebirth the home screen").
-- Grandma's photos: `/sdcard/Photos/` (= `/storage/emulated/0/Photos/`). **Never delete or
-  modify them.** The new app must show this folder as-is.
+- Grandma's photos: `/sdcard/Photos/` (= `/storage/emulated/0/Photos/`). **You (the agent) never
+  delete or modify them**, not even to test: test with your own test files. The app itself may
+  delete, rotate or move them when the owner asks on the web page (decided 2026-12-14).
 
 ## Safety rules
 

@@ -7,6 +7,7 @@
     <string name="open_on_phone">Scan this code with a phone on the same Wi-Fi, or open</string>
     <string name="access_code">Access code %1$s</string>
     <string name="hotspot">No Wi-Fi. Scan this code to join the frame\'s Wi-Fi %1$s (password %2$s),</string>
+    <string name="hotspot_open">No Wi-Fi. Scan this code to join the frame\'s Wi-Fi %1$s,</string>
     <string name="then_open">then open %1$s to choose a network.</string>
     <plurals name="photos_in">
         <item quantity="one">Photos in %d second</item>
@@ -15,8 +16,6 @@
     <string name="wifi_from_usb">Wi-Fi set from the USB key: %1$s</string>
     <string name="err_code_needed">Access code needed</string>
     <string name="err_locked">Too many wrong codes, try again in 10 minutes</string>
-    <string name="err_delete_own">Only photos added here can be deleted</string>
-    <string name="err_rotate_own">Only photos added here can be rotated</string>
     <string name="err_rotate_jpeg">Only JPEG photos can be rotated</string>
     <string name="err_no_photo">No photo</string>
     <string name="err_not_photo">Not a photo: %1$s</string>

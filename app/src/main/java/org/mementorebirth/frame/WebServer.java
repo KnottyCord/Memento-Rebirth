@@ -103,18 +103,21 @@ final class WebServer extends NanoHTTPD {
                 app.config.edit().putStringSet("hidden", hidden).apply();
                 return ok();
             case "/api/rotate":
-                if (f == null || !app.config.uploaded().contains(name)) {
-                    return text(Response.Status.FORBIDDEN, app.str(R.string.err_rotate_own));
-                }
+                if (f == null) break;
                 if (!name.toLowerCase(java.util.Locale.US).matches(".*\\.jpe?g$")) {
                     return text(Response.Status.BAD_REQUEST, app.str(R.string.err_rotate_jpeg));
                 }
                 Photos.rotate(f, !"left".equals(q.get("dir")));
                 thumbFile(name).delete();
+                Storage.deleteStockExtras(f);  // the stock thumbnail would still show it the old way
                 if (name.equals(app.current())) app.showNow(f);
                 return ok();
             case "/api/delete":
                 return delete(f);
+            case "/api/deleteAll":  // giving the frame away: every photo stored on the frame
+                if (!"all".equals(q.get("confirm"))) break;
+                for (File p : Photos.listDir(Photos.DIR)) delete(p);
+                return ok();
             case "/api/settings":
                 return settings(q);
             case "/api/wifi/scan":
@@ -190,7 +193,8 @@ final class WebServer extends NanoHTTPD {
                         .put("slide", c.slideSeconds()).put("shuffle", c.shuffle())
                         .put("brightnessOffset", c.brightnessOffset()).put("offThreshold", c.offThreshold())
                         .put("sleepOn", c.sleepOn()).put("sleepFrom", c.sleepFrom()).put("sleepTo", c.sleepTo())
-                        .put("requireCode", c.requireCode()).put("code", c.code()).put("saveTo", c.saveTo()))
+                        .put("requireCode", c.requireCode()).put("code", c.code()).put("saveTo", c.saveTo())
+                        .put("hotspotOpen", c.hotspotOpen()).put("usbWhenFull", c.usbWhenFull()))
                 .put("storage", storage())
                 .put("status", status());
     }
@@ -266,6 +270,8 @@ final class WebServer extends NanoHTTPD {
         if ("en".equals(q.get("lang")) || "fr".equals(q.get("lang"))) e.putString("lang", q.get("lang"));
         if (q.containsKey("shuffle")) e.putBoolean("shuffle", "1".equals(q.get("shuffle")));
         if (q.containsKey("sleepOn")) e.putBoolean("sleepOn", "1".equals(q.get("sleepOn")));
+        if (q.containsKey("hotspotOpen")) e.putBoolean("hotspotOpen", "1".equals(q.get("hotspotOpen")));
+        if (q.containsKey("usbWhenFull")) e.putBoolean("usbWhenFull", "1".equals(q.get("usbWhenFull")));
         if (q.containsKey("requireCode")) e.putBoolean("requireCode", "1".equals(q.get("requireCode")));
         if ("usb".equals(q.get("saveTo")) || "frame".equals(q.get("saveTo"))) e.putString("saveTo", q.get("saveTo"));
         e.apply();
@@ -298,15 +304,17 @@ final class WebServer extends NanoHTTPD {
     }
 
     /** Deletes only photos added through this page; the frame's original photos can only be hidden. */
-    private Response delete(File f) {
-        Set<String> own = app.config.uploaded();
-        if (f == null || !own.contains(Photos.id(f))) return text(Response.Status.FORBIDDEN, app.str(R.string.err_delete_own));
+    /** Deletes a photo for good (asked to confirm on the page), with its thumbnails. */
+    private synchronized Response delete(File f) {
+        if (f == null) return text(Response.Status.NOT_FOUND, app.str(R.string.err_not_found));
         String n = Photos.id(f);
-        f.delete();
+        if (!f.delete()) return text(Response.Status.INTERNAL_ERROR, app.str(R.string.err_not_found));
         Storage.deleteStockExtras(f);
         thumbFile(n).delete();
+        Set<String> own = app.config.uploaded(), hidden = app.config.hidden();
         own.remove(n);
-        app.config.edit().putStringSet("uploaded", own).apply();
+        hidden.remove(n);
+        app.config.edit().putStringSet("uploaded", own).putStringSet("hidden", hidden).apply();
         return ok();
     }
 

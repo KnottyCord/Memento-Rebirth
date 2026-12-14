@@ -360,8 +360,10 @@ public class MainActivity extends Activity {
                 String link;
                 if (wifi.hotspotOn()) {  // no Wi-Fi: join the frame's own hotspot (the QR code joins it)
                     String pw = config.hotspotPassword();
-                    connect.setText(str(R.string.hotspot, Wifi.AP_SSID, pw) + "\n" + str(R.string.then_open, "http://" + Wifi.AP_IP + port()));
-                    link = "WIFI:T:WPA;S:" + Wifi.AP_SSID + ";P:" + pw + ";;";
+                    boolean open = config.hotspotOpen();
+                    connect.setText((open ? str(R.string.hotspot_open, Wifi.AP_SSID) : str(R.string.hotspot, Wifi.AP_SSID, pw))
+                            + "\n" + str(R.string.then_open, "http://" + Wifi.AP_IP + port()));
+                    link = open ? "WIFI:T:nopass;S:" + Wifi.AP_SSID + ";;" : "WIFI:T:WPA;S:" + Wifi.AP_SSID + ";P:" + pw + ";;";
                 } else if (ip == null) {
                     connect.setText(str(R.string.connecting));
                     link = null;

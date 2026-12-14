@@ -63,7 +63,8 @@ final class Storage {
     /** New photos: on the USB key if chosen or if the frame is nearly full, else on the frame. */
     static File uploadDir(Config cfg, long size) {
         File key = writableKey();
-        if (key != null && ("usb".equals(cfg.saveTo()) || free(Photos.DIR.getParentFile()) - size < LOW_SPACE)) {
+        boolean full = cfg.usbWhenFull() && free(Photos.DIR.getParentFile()) - size < LOW_SPACE;
+        if (key != null && ("usb".equals(cfg.saveTo()) || full)) {
             return new File(key, "Photos");
         }
         return Photos.DIR;

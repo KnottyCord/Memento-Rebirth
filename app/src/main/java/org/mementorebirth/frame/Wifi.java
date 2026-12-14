@@ -201,8 +201,12 @@ final class Wifi implements Runnable {
                 waitFor(15000, new Check() { public boolean ok() { return wm.getWifiState() == WifiManager.WIFI_STATE_DISABLED; } });
                 WifiConfiguration ap = new WifiConfiguration();
                 ap.SSID = AP_SSID;
-                ap.preSharedKey = cfg.hotspotPassword();
-                ap.allowedKeyManagement.set(4);  // KeyMgmt.WPA2_PSK, hidden on 4.4
+                if (cfg.hotspotOpen()) {
+                    ap.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE);
+                } else {
+                    ap.preSharedKey = cfg.hotspotPassword();
+                    ap.allowedKeyManagement.set(4);  // KeyMgmt.WPA2_PSK, hidden on 4.4
+                }
                 ap.allowedAuthAlgorithms.set(WifiConfiguration.AuthAlgorithm.OPEN);
                 WifiManager.class.getMethod("setWifiApEnabled", WifiConfiguration.class, boolean.class).invoke(wm, ap, true);
                 apSince = SystemClock.elapsedRealtime();

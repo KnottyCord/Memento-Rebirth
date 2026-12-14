@@ -10,8 +10,8 @@ android {
         applicationId 'org.mementorebirth.frame'
         minSdk 19          // the frame runs Android 4.4.2
         targetSdk 22       // no runtime permission prompts; nobody can tap "allow" on a frame
-        versionCode 7
-        versionName '2.4'
+        versionCode 8
+        versionName '2.5'
         ndk { abiFilters 'armeabi-v7a' }  // the frame's CPU; keeps Conscrypt's native library small
     }
 
@@ -48,4 +48,5 @@ dependencies {
     // Modern TLS for the GitHub updater: 4.4's own TLS has no cipher suite GitHub still accepts
     implementation 'org.conscrypt:conscrypt-android:2.5.3'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20231013'  // the real org.json for unit tests (Android's is a stub there)
 }

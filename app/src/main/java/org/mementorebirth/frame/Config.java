@@ -81,6 +81,23 @@ final class Config {
     Set<String> uploaded() { return new HashSet<>(p.getStringSet("uploaded", new HashSet<String>())); }
     /** Albums (see Albums), and the ones turned on for the frame. */
     String albumsJson() { return p.getString("albums", "[]"); }
+
+    // On-screen widgets (Overlay); all off by default. Positions: tl, tr, bl, br.
+    String clock() { return p.getString("clock", "off"); }            // off, digital, analog
+    String clockFont() { return p.getString("clockFont", "thin"); }
+    boolean clock24() { return p.getBoolean("clock24", "fr".equals(lang())); }
+    boolean clockDate() { return p.getBoolean("clockDate", true); }
+    String clockPos() { return p.getString("clockPos", "br"); }
+    boolean weatherOn() { return p.getBoolean("weatherOn", false); }
+    String weatherPos() { return p.getString("weatherPos", "bl"); }
+    boolean forecast() { return p.getBoolean("forecast", false); }
+    boolean effects() { return p.getBoolean("effects", false); }      // rain and snow on the screen
+    boolean fahrenheit() { return "f".equals(p.getString("units", "c")); }
+    String widgetSize() { return p.getString("widgetSize", "m"); }    // s, m, l
+    String place() { return p.getString("place", ""); }
+    String lat() { return p.getString("lat", ""); }
+    String lon() { return p.getString("lon", ""); }
+    boolean needsWeather() { return weatherOn() || effects(); }
     Set<String> showAlbums() { return new HashSet<>(p.getStringSet("showAlbums", new HashSet<String>())); }
 
     SharedPreferences.Editor edit() { return p.edit(); }

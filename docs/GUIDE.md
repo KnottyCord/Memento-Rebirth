@@ -467,6 +467,31 @@ curve, dark threshold) from its encrypted `SetupData.json`, so nothing changes. 
 (3:2) picture, vertical ones with blurred sides; those are shown as they are. Photos added
 from a phone that are not 3:2 get the same look when shown (the file itself is not changed).
 
+### Albums
+
+An album is a label: a photo can be in several albums (Autumn and Family at once), files never
+move, and deleting an album never deletes its photos. On the **Albums** page:
+
+- **New album**, then fill it: on **Photos**, press and hold a photo (or **Select**), tap more
+  photos (**All** takes every photo shown), then **Add to existing album** to switch albums on
+  (with no album yet, it asks for a new one's name), or **New album** for one made of these
+  photos. **Delete** deletes the selected photos (asked to confirm). One
+  photo: **Albums** in the photo viewer. New photos: **Put them in the album** on **Add**.
+- The album list above the photo grid shows one album's photos; with **Select**, **Remove from**
+  takes the selected ones out of it.
+- **Show on the frame** for some albums: the frame then shows only those, mixed. None turned on:
+  every photo.
+- **Schedule**, each part optional: **Every year, from** a date **to** a date (it may cross New
+  Year: December 1 to February 28), and **Every day, from** an hour **to** an hour (it may cross
+  midnight). While an album is in its dates and hours, it **takes over the frame**: only its
+  photos show (several in season are mixed). Outside every schedule, the frame goes back to the
+  albums turned on, or to every photo. The page says what the frame shows now.
+
+Photos skipped in the slideshow stay skipped inside albums. If every photo of the albums showing
+is skipped or gone, the frame shows everything rather than nothing. Albums follow their photos
+when they move to a USB key, and forget them when they are deleted. They are stored in the app's
+settings (`Albums.java`).
+
 ### Settings
 
 Settings are saved as soon as you change them:
@@ -534,8 +559,10 @@ at start or when the key is plugged in, like the stock app
 - **Use the USB key when the frame is full** (on by default): new photos go to the key when the
   frame has less than 300 MB left.
 - **Copy all photos to the USB key**, or **Move all photos to the USB key**: each photo is
-  copied and checked before it is removed from the frame. Moved photos only show while the key
-  stays plugged in.
+  copied and checked before it is removed from the frame, with a progress bar. Moved photos only
+  show while the key stays plugged in. A copy on the key (same name and size as a photo on the
+  frame) is listed and shown once. Tested on the frame with a 32 GB key: all 1589 photos (1.1 GB)
+  copied and checked in about 4 minutes.
 
 - **Delete all photos on the frame**, before giving the frame away: type DELETE (SUPPRIMER in
   French) to confirm. Photos on a USB key stay. Download them first (**Save** in the menu) if you

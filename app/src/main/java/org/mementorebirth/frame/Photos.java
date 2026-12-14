@@ -29,7 +29,16 @@ final class Photos {
     /** Every photo: the frame's folder, then each USB key's Photos folder, each sorted by name. */
     static List<File> list() {
         List<File> out = listDir(DIR);
-        for (File key : usbKeys()) out.addAll(listDir(new File(key, "Photos")));
+        for (File key : usbKeys()) out.addAll(withoutCopies(out, listDir(new File(key, "Photos"))));
+        return out;
+    }
+
+    /** USB photos minus copies of photos already listed (same name and size, as Copy to USB makes). */
+    static List<File> withoutCopies(List<File> listed, List<File> usb) {
+        java.util.Set<String> have = new java.util.HashSet<>();
+        for (File f : listed) have.add(f.getName() + "|" + f.length());
+        List<File> out = new ArrayList<>();
+        for (File f : usb) if (!have.contains(f.getName() + "|" + f.length())) out.add(f);
         return out;
     }
 

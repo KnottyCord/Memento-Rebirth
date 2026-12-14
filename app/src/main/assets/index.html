@@ -291,6 +291,28 @@ footer a { color: var(--ink-2); }
 }
 
 /* ---------- Responsive ---------- */
+/* ---------- Albums ---------- */
+.album-card .meta { color: var(--ink-3); font-size: .875rem; margin: calc(-1 * var(--s2)) 0 var(--s2); }
+.season { display: inline-flex; align-items: center; gap: 6px; margin-left: var(--s2); padding: 2px 9px; border-radius: var(--r-pill);
+  background: var(--accent-soft); color: var(--accent); font-size: .75rem; font-weight: 700; vertical-align: middle; }
+.tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.tile.sel { box-shadow: 0 0 0 3px var(--accent); }
+.selecting .tile { cursor: pointer; }
+.tile.sel::before { content: "\2713"; position: absolute; z-index: 1; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 14px; }
+#selBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--s5); z-index: 35; display: none; align-items: center; gap: var(--s2);
+  flex-wrap: wrap; justify-content: center; max-width: calc(100% - 2 * var(--s4)); padding: var(--s2) var(--s3);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-float); }
+#selBar.open { display: flex; }
+#selCount { font-weight: 700; padding: 0 var(--s2); }
+#picker { position: fixed; inset: 0; background: rgba(10, 12, 14, .55); display: none; align-items: center; justify-content: center; z-index: 60; padding: var(--s4); }
+#picker.open { display: flex; animation: fade var(--fast) ease both; }
+#picker .box { background: var(--surface); color: var(--ink); border-radius: var(--r-lg); padding: var(--s5); width: min(420px, 100%);
+  max-height: 80vh; overflow: auto; box-shadow: var(--shadow-float); }
+#pickList .switch { display: flex; justify-content: space-between; padding: var(--s3) 0; color: var(--ink); font-weight: 600; }
+#pickList .switch + .switch { border-top: 1px solid var(--line); }
+#picker .actions { justify-content: space-between; margin-top: var(--s4); }
+
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; gap: var(--s5); }
   .settings-grid { grid-template-columns: 1fr; }
@@ -300,7 +322,7 @@ footer a { color: var(--ink-2); }
   .bar .wrap { height: 60px; }
   .brand .mark { width: 32px; height: 32px; }
   .wordmark { font-size: 1.125rem; }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
     background: var(--surface); border-top: 1px solid var(--line); border-radius: 0; padding: 6px 4px max(6px, env(safe-area-inset-bottom)); }
   nav button { flex-direction: column; gap: 2px; min-height: 52px; padding: 0 2px; font-size: 11px; }
   nav button .icon { width: 22px; height: 22px; }
@@ -318,6 +340,7 @@ footer a { color: var(--ink-2); }
   .v-side { display: none; }
   .v-arrow { display: inline-grid; }
   .drop { min-height: 200px; }
+  #selBar { bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 380px) { .bar .pill span:last-child { display: none; } }
 </style>
@@ -353,6 +376,7 @@ footer a { color: var(--ink-2); }
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M6 18l1.4-1.4M16.6 7.4L18 6"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M10 9.5v5l4-2.5z"/></symbol>
+  <symbol id="i-album" viewBox="0 0 24 24"><rect x="7" y="8" width="13.5" height="11.5" rx="2"/><path d="M3.5 15.5V7a2.5 2.5 0 0 1 2.5-2.5h10"/><path d="M10 16.5l2.5-2.8 2 2 1.5-1.5 2 2.3"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
 </svg>
 
@@ -361,6 +385,7 @@ footer a { color: var(--ink-2); }
     <span class="brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="wordmark"><b>memento</b>rebirth</span></span>
     <nav aria-label="Menu">
       <button data-page="photos"><svg class="icon" aria-hidden="true"><use href="#i-photos"/></svg><span data-t="navPhotos"></span></button>
+      <button data-page="albums"><svg class="icon" aria-hidden="true"><use href="#i-album"/></svg><span data-t="navAlbums"></span></button>
       <button data-page="add"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg><span data-t="navAdd"></span></button>
       <button data-page="save"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg><span data-t="navSave"></span></button>
       <button data-page="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span data-t="navSettings"></span></button>
@@ -406,9 +431,22 @@ footer a { color: var(--ink-2); }
         <div class="tabs" role="group" data-t-aria="library">
           <button data-f="all" class="on" aria-pressed="true" data-t="all"></button><button data-f="own" aria-pressed="false" data-t="own"></button><button data-f="hidden" aria-pressed="false" data-t="skipped"></button>
         </div>
+        <div class="actions">
+          <select id="albumFilter" data-t-aria="navAlbums"></select>
+          <button class="btn small" id="selBtn" onclick="toggleSelect()"><span data-t="select"></span></button>
+        </div>
       </div>
+      <p class="note" data-t="holdTip" style="margin:0 0 var(--s3)"></p>
       <div id="grid"></div>
     </section>
+  </div>
+
+  <!-- Albums -->
+  <div class="page" data-page="albums">
+    <div class="page-head"><h1 class="display" data-t="navAlbums"></h1><p class="lede" id="albumsLede"></p>
+      <div class="actions" style="margin-top:var(--s4)"><button class="btn primary" onclick="newAlbum()"><svg class="icon" aria-hidden="true"><use href="#i-album"/></svg><span data-t="newAlbum"></span></button></div></div>
+    <div id="albumList" class="settings-grid"></div>
+    <p class="note" data-t="albumsNote" style="max-width:760px"></p>
   </div>
 
   <!-- Add -->
@@ -422,6 +460,7 @@ footer a { color: var(--ink-2); }
         <input id="files" type="file" accept="image/*" multiple class="sr-only">
       </label>
       <div id="progress"><div></div></div>
+      <label class="set" style="margin-top:var(--s3)" id="uploadAlbumRow"><span data-t="putInAlbum"></span><select id="uploadAlbum"></select></label>
       <div class="set" style="margin-top:var(--s3)"><label class="switch" for="showFirst"><input type="checkbox" id="showFirst" checked><span data-t="showFirst"></span></label></div>
       <p class="note" id="uploadNote" data-t="addNote" role="status"></p>
     </div>
@@ -483,6 +522,7 @@ footer a { color: var(--ink-2); }
           <button class="btn small" onclick="storageJob('copy')"><span data-t="copyUsb"></span></button>
           <button class="btn small" onclick="storageJob('move')"><span data-t="moveUsb"></span></button>
         </div>
+        <div class="meter" id="jobBar" style="display:none;margin-top:var(--s3)" role="progressbar" aria-valuemin="0"><span></span></div>
         <p class="note" id="storageMsg" role="status"></p>
       </section>
 
@@ -535,6 +575,7 @@ footer a { color: var(--ink-2); }
       <button class="icon-btn v-arrow" onclick="move(1)" data-t-aria="next"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
     </div>
     <div class="actions">
+      <button class="btn small" onclick="addToAlbum([photos[at].n])"><svg class="icon" aria-hidden="true"><use href="#i-album"/></svg><span data-t="navAlbums"></span></button>
       <button class="btn small" id="rotBtn" onclick="rotate()"><svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg><span data-t="rotate"></span></button>
       <button class="btn small" id="hideBtn" onclick="toggleHide()"><svg class="icon" aria-hidden="true"><use href="#i-skip"/></svg><span></span></button>
       <button class="btn small danger" id="delBtn" onclick="askDelete()"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span data-t="delete"></span></button>
@@ -555,13 +596,43 @@ footer a { color: var(--ink-2); }
     </div>
   </div>
 </div>
+<div id="picker" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="box">
+    <h2 class="heading" id="pickTitle"></h2>
+    <div id="pickList"></div>
+    <div class="actions">
+      <button class="btn small" id="pickNew"><span data-t="newAlbum"></span></button>
+      <button class="btn primary small" onclick="closePicker()"><span data-t="done"></span></button>
+    </div>
+  </div>
+</div>
+<div id="selBar" role="toolbar" data-t-aria="select">
+  <span id="selCount"></span>
+  <button class="btn primary small" onclick="addToAlbum([...picked])"><svg class="icon" aria-hidden="true"><use href="#i-album"/></svg><span data-t="addToAlbum"></span></button>
+  <button class="btn primary small" onclick="newAlbum([...picked]).then(ok => ok && endSelect())"><span data-t="newAlbum"></span></button>
+  <button class="btn small" id="selRemove" onclick="removeFromAlbum()"><span data-t="removeFromAlbum"></span></button>
+  <button class="btn danger small" id="selDelete" onclick="deletePicked()"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span data-t="delete"></span></button>
+  <button class="btn quiet small" onclick="selectAll()"><span data-t="selectAll"></span></button>
+  <button class="btn quiet small" onclick="endSelect()"><span data-t="cancel"></span></button>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 // Every text on the page, in each language. The frame's own screen uses res/values*/strings.xml.
 const T = {
   en: {
-    navPhotos: 'Photos', navAdd: 'Add', navSave: 'Save', navSettings: 'Settings',
+    navPhotos: 'Photos', navAdd: 'Add', navSave: 'Save', navSettings: 'Settings', navAlbums: 'Albums',
+    newAlbum: 'New album', albumName: 'Name of the new album (for example Autumn or Family)', renameAsk: 'New name for {0}', rename: 'Rename',
+    albumsNote: 'An album is a label: a photo can be in several albums, and deleting an album never deletes its photos. An album with dates or hours takes over the frame while it is in season (several in season are mixed).',
+    showsAll: 'The frame shows every photo. Turn on "Show on the frame" for some albums to show only those, mixed.', showsChosen: 'The frame shows the albums {0}, mixed.',
+    showsSeason: 'In season now, the frame shows only {0}.', noAlbums: 'No albums yet. Create one to group photos, like Autumn or Family.',
+    albumCount: '{0} photos', inSeason: 'In season now', albumShow: 'Show on the frame', albumDates: 'Every year, from', albumHours: 'Every day, from',
+    seePhotos: 'See and choose photos', deleteAlbum: 'Delete', deleteAlbumAsk: 'The album is removed; its {0} photos stay on the frame.',
+    allAlbums: 'All albums', select: 'Select', selected: '{0} selected', addToAlbum: 'Add to existing album', noAlbumYet: 'No album yet: name a new one for these photos.', removeFromAlbum: 'Remove from {0}',
+    albumsOf: 'Albums for {0} photo(s)', done: 'Done', putInAlbum: 'Put them in the album', noAlbum: 'none', addedTo: 'Added to {0}', removedFrom: 'Removed from {0}',
+    tapToSelect: 'Tap photos to select them.', holdTip: 'Tip: press and hold a photo to select several, then put them in an album or delete them.',
+    selectAll: 'All', delManyTitle: 'Delete {0} photos?', delManyNote: 'They are removed from the frame for good. Download them first if you want to keep copies.',
+    deletingN: 'Deleting {0} of {1}...', deletedN: '{0} photos deleted', partly: '{0} of {1} in it',
     now: 'Now on the frame', open: 'Open', starting: 'Starting...',
     installTitle: 'Put the frame on your home screen', installAdd: 'Add', installHide: 'Hide',
     installAndroid: 'Open the browser menu (⋮, at the top or bottom right in Chrome), tap "Add to Home screen", and choose "Create shortcut" if it asks. Next time, one tap opens the frame.',
@@ -613,7 +684,18 @@ const T = {
     online: 'Frame online', offline: 'Frame offline', unreachable: 'Can\'t reach the frame. Check that it is on and on this Wi-Fi.', about: 'About the project',
   },
   fr: {
-    navPhotos: 'Photos', navAdd: 'Ajouter', navSave: 'Sauvegarder', navSettings: 'Réglages',
+    navPhotos: 'Photos', navAdd: 'Ajouter', navSave: 'Sauvegarder', navSettings: 'Réglages', navAlbums: 'Albums',
+    newAlbum: 'Nouvel album', albumName: 'Nom du nouvel album (par exemple Automne ou Famille)', renameAsk: 'Nouveau nom pour {0}', rename: 'Renommer',
+    albumsNote: 'Un album est une étiquette : une photo peut être dans plusieurs albums, et supprimer un album ne supprime jamais ses photos. Un album avec des dates ou des heures prend le cadre pendant sa saison (plusieurs en saison sont mélangés).',
+    showsAll: 'Le cadre affiche toutes les photos. Activez « Afficher sur le cadre » pour certains albums pour n’afficher que ceux-là, mélangés.', showsChosen: 'Le cadre affiche les albums {0}, mélangés.',
+    showsSeason: 'En saison en ce moment, le cadre affiche seulement {0}.', noAlbums: 'Aucun album pour l’instant. Créez-en un pour regrouper des photos, comme Automne ou Famille.',
+    albumCount: '{0} photos', inSeason: 'En saison', albumShow: 'Afficher sur le cadre', albumDates: 'Chaque année, du', albumHours: 'Chaque jour, de',
+    seePhotos: 'Voir et choisir les photos', deleteAlbum: 'Supprimer', deleteAlbumAsk: 'L’album est retiré; ses {0} photos restent sur le cadre.',
+    allAlbums: 'Tous les albums', select: 'Sélectionner', selected: '{0} sélectionnée(s)', addToAlbum: 'Ajouter à un album existant', noAlbumYet: 'Aucun album pour l’instant : nommez-en un nouveau pour ces photos.', removeFromAlbum: 'Retirer de {0}',
+    albumsOf: 'Albums pour {0} photo(s)', done: 'Terminé', putInAlbum: 'Les mettre dans l’album', noAlbum: 'aucun', addedTo: 'Ajoutée(s) à {0}', removedFrom: 'Retirée(s) de {0}',
+    tapToSelect: 'Touchez les photos pour les sélectionner.', holdTip: 'Astuce : gardez le doigt sur une photo pour en sélectionner plusieurs, puis mettez-les dans un album ou supprimez-les.',
+    selectAll: 'Toutes', delManyTitle: 'Supprimer {0} photos?', delManyNote: 'Elles seront retirées du cadre pour de bon. Téléchargez-les d’abord si vous voulez en garder des copies.',
+    deletingN: 'Suppression {0} sur {1}...', deletedN: '{0} photos supprimées', partly: '{0} sur {1} dedans',
     now: 'Sur le cadre en ce moment', open: 'Ouvrir', starting: 'Démarrage...',
     installTitle: 'Mettre le cadre sur l’écran d’accueil', installAdd: 'Ajouter', installHide: 'Masquer',
     installAndroid: 'Ouvrez le menu du navigateur (⋮, en haut ou en bas à droite dans Chrome), touchez « Ajouter à l’écran d’accueil », puis « Créer un raccourci » s’il le demande. La prochaine fois, une touche ouvre le cadre.',
@@ -678,7 +760,7 @@ function applyLang() {
   paintInfo();
   paintInstall();
   paintConn();
-  if (state.photos) { render(); paintNow(); paintSystem(); loadWifi().catch(() => {}); }
+  if (state.photos) { paintAlbums(); render(); paintNow(); paintSystem(); loadWifi().catch(() => {}); }
 }
 
 // Home screen shortcut: offered until it is used from there or hidden. The browser's own install
@@ -782,6 +864,7 @@ async function load() {
   if (![...$('offThreshold').options].some(o => o.value == state.settings.offThreshold))
     $('offThreshold').add(new Option(t('darkOld', state.settings.offThreshold), state.settings.offThreshold)),
     $('offThreshold').value = state.settings.offThreshold;
+  paintAlbums();
   render();
 }
 
@@ -798,7 +881,9 @@ function paintNow() {
 }
 
 function render() {
-  view = photos.filter(p => filter === 'all' || (filter === 'own' ? p.own : p.hidden));
+  const inAlbum = albumFilter && albums.find(a => a.id === albumFilter);
+  const members = new Set(inAlbum ? inAlbum.photos : []);
+  view = photos.filter(p => (filter === 'all' || (filter === 'own' ? p.own : p.hidden)) && (!inAlbum || members.has(p.n)));
   const own = photos.filter(p => p.own).length, hid = photos.filter(p => p.hidden).length;
   $('count').textContent = t('count', photos.length) + (own ? t('countOwn', own) : '') + (hid ? t('countSkipped', hid) : '');
   const g = $('grid'); g.innerHTML = '';
@@ -816,7 +901,7 @@ function render() {
     return;
   }
   view.forEach(p => {
-    const b = el('button', 'tile' + (p.hidden ? ' hid' : '') + (p.n === state.current ? ' cur' : ''));
+    const b = el('button', 'tile' + (p.hidden ? ' hid' : '') + (p.n === state.current ? ' cur' : '') + (picked.has(p.n) ? ' sel' : ''));
     b.dataset.n = p.n;
     b.setAttribute('aria-label', p.hidden ? t('skippedName', p.n) : p.n);
     const img = new Image();
@@ -826,7 +911,9 @@ function render() {
     b.insertAdjacentHTML('beforeend', '<span class="badge on-frame"><span class="dot"></span></span><span class="badge skip">' + svg('i-skip') + '</span>');
     b.querySelector('.on-frame').append(t('onFrame1'));
     b.querySelector('.skip').append(t('skippedOne'));
-    b.onclick = () => openViewer(photos.indexOf(p));
+    holdToSelect(b, p.n);
+    b.onclick = () => { if (held) { held = false; return; } selecting ? pick(b, p.n) : openViewer(photos.indexOf(p)); };
+    if (selecting) b.setAttribute('aria-pressed', picked.has(p.n));
     g.appendChild(b);
   });
 }
@@ -892,6 +979,7 @@ $('pic').addEventListener('touchend', e => {
 });
 document.addEventListener('keydown', e => {
   if ($('confirm').classList.contains('open')) { if (e.key === 'Escape') answer(false); return; }
+  if ($('picker').classList.contains('open')) { if (e.key === 'Escape') closePicker(); else if (e.key === 'Tab') trap(e, $('picker')); return; }
   if (!$('viewer').classList.contains('open')) return;
   if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); else if (e.key === 'Escape') closeViewer();
   else if (e.key === 'Tab') trap(e, $('viewer'));
@@ -933,7 +1021,7 @@ async function upload(files) {
     await new Promise((ok, fail) => {
       const fd = new FormData(); fd.append('photo', files[i], files[i].name);
       const x = new XMLHttpRequest();
-      x.open('POST', '/api/upload?show=' + (i === 0 && $('showFirst').checked ? 1 : 0));
+      x.open('POST', '/api/upload?show=' + (i === 0 && $('showFirst').checked ? 1 : 0) + '&album=' + enc($('uploadAlbum').value));
       x.upload.onprogress = e => bar.firstChild.style.width = ((i + e.loaded / e.total) / files.length * 100) + '%';
       x.onload = () => x.status === 200 ? ok() : (toast(x.responseText), ok());
       x.onerror = fail; x.send(fd);
@@ -948,6 +1036,149 @@ const drop = $('drop');
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
 drop.addEventListener('drop', e => { e.preventDefault(); upload([...e.dataTransfer.files].filter(f => f.type.startsWith('image/'))); });
+
+// Albums are labels (a photo can be in several); one with dates or hours takes over the frame in season.
+let albums = [], albumFilter = '', selecting = false, picked = new Set(), pickIds = [], pickDirty = false;
+function albumPost(data, msg) { return post('/api/album', data).then(() => { if (msg) toast(msg); return refreshAlbums(); }); }
+function refreshAlbums() { return getState().then(s => { state.albums = s.albums; state.showAlbums = s.showAlbums; paintAlbums(); render(); }); }
+function newAlbum(ids) {
+  const name = prompt(t('albumName'));
+  if (!name || !name.trim()) return Promise.resolve(false);
+  return albumPost({ action: 'create', name: name.trim(), photos: (ids || []).join('\n') }, t('saved')).then(() => true);
+}
+function names(list) { return list.map(a => a.name).join(', '); }
+function opts(sel, items, value) { sel.innerHTML = ''; items.forEach(([v, label]) => sel.add(new Option(label, v))); sel.value = value; }
+function paintAlbums() {
+  albums = state.albums || [];
+  const season = albums.filter(a => a.on), chosen = albums.filter(a => state.showAlbums.includes(a.id) && a.photos.length);
+  $('albumsLede').textContent = season.length ? t('showsSeason', names(season)) : chosen.length ? t('showsChosen', names(chosen)) : t('showsAll');
+  if (albumFilter && !albums.some(a => a.id === albumFilter)) albumFilter = '';
+  const list = [['', t('allAlbums')]].concat(albums.map(a => [a.id, a.name + ' (' + a.photos.length + ')']));
+  opts($('albumFilter'), list, albumFilter);
+  $('albumFilter').style.display = albums.length ? '' : 'none';
+  opts($('uploadAlbum'), [['', t('noAlbum')]].concat(albums.map(a => [a.id, a.name])), $('uploadAlbum').value || '');
+  $('uploadAlbumRow').style.display = albums.length ? '' : 'none';
+  const box = $('albumList'); box.innerHTML = '';
+  if (!albums.length) box.append(el('p', 'note', t('noAlbums')));
+  const monthNames = [...Array(12)].map((_, i) => new Date(2001, i, 1).toLocaleString(lang, { month: 'long' }));
+  const months = monthNames.map((m, i) => [String(i + 1).padStart(2, '0'), m]);
+  const days = [...Array(31)].map((_, i) => [String(i + 1).padStart(2, '0'), String(i + 1)]);
+  const hours = [...Array(24)].map((_, h) => [h, h + ':00']);
+  albums.forEach(a => {
+    const c = el('section', 'card album-card'), h = el('h2', 'heading', a.name);
+    if (a.on) h.append(el('span', 'season', t('inSeason')));
+    c.append(h, el('p', 'meta', t('albumCount', a.photos.length)));
+    const row = (label, ...controls) => { const r = el('div', 'set'), s = el('span', 'inline'); r.append(el('span', '', label)); s.append(...controls); r.append(s); c.append(r); return r; };
+    const sw = (checked, onchange) => { const i = el('input'); i.type = 'checkbox'; i.checked = checked; i.onchange = onchange; return i; };
+    const show = sw(state.showAlbums.includes(a.id), () => albumPost({ action: 'show', id: a.id, on: show.checked ? 1 : 0 }, t('saved')));
+    show.setAttribute('aria-label', t('albumShow')); row(t('albumShow'), show);
+    // Schedule: yearly dates and daily hours, each optional; any change saves both.
+    const sel = (items, v, aria) => { const s = el('select'); opts(s, items, v); s.setAttribute('aria-label', aria); s.onchange = save; return s; };
+    const [fm, fd] = (a.from || '09-22').split('-'), [tm, td] = (a.to || '12-20').split('-');
+    const dOn = sw(!!a.from, save), mF = sel(months, fm, t('albumDates')), dF = sel(days, fd, t('albumDates')), mT = sel(months, tm, t('to')), dT = sel(days, td, t('to'));
+    const hOn = sw(a.hFrom >= 0, save), hF = sel(hours, a.hFrom >= 0 ? a.hFrom : 8, t('albumHours')), hT = sel(hours, a.hTo >= 0 ? a.hTo : 20, t('to'));
+    dOn.setAttribute('aria-label', t('albumDates')); hOn.setAttribute('aria-label', t('albumHours'));
+    const dRow = row(t('albumDates'), dF, mF, el('span', '', t('to')), dT, mT, dOn), hRow = row(t('albumHours'), hF, el('span', '', t('to')), hT, hOn);
+    const dim = () => { [mF, dF, mT, dT].forEach(x => x.disabled = !dOn.checked); [hF, hT].forEach(x => x.disabled = !hOn.checked); };
+    function save() {
+      dim();
+      albumPost({ action: 'schedule', id: a.id, from: dOn.checked ? mF.value + '-' + dF.value : '', to: dOn.checked ? mT.value + '-' + dT.value : '',
+        hFrom: hOn.checked ? hF.value : -1, hTo: hOn.checked ? hT.value : -1 }, t('saved'));
+    }
+    dim();
+    const acts = el('div', 'actions'); acts.style.marginTop = 'var(--s3)';
+    const see = el('button', 'btn small', t('seePhotos'));
+    see.onclick = () => { albumFilter = a.id; showPage('photos'); paintAlbums(); render(); $('libH').scrollIntoView(); };
+    const ren = el('button', 'btn quiet small', t('rename'));
+    ren.onclick = () => { const n = prompt(t('renameAsk', a.name), a.name); if (n && n.trim()) albumPost({ action: 'rename', id: a.id, name: n.trim() }, t('saved')); };
+    const del = el('button', 'btn danger small', t('deleteAlbum'));
+    del.onclick = () => ask({ title: t('deleteAlbum') + ' ' + a.name, text: t('deleteAlbumAsk', a.photos.length), yes: t('deleteAlbum') })
+      .then(ok => ok && albumPost({ action: 'delete', id: a.id }, t('deleted')));
+    acts.append(see, ren, del); c.append(acts); box.append(c);
+  });
+  paintSel();
+}
+$('albumFilter').onchange = () => { albumFilter = $('albumFilter').value; render(); paintSel(); };
+
+// Selecting several photos (press and hold one, or Select): albums, a new album, delete.
+function toggleSelect() { if (selecting) endSelect(); else { selecting = true; picked.clear(); toast(t('tapToSelect')); paintSel(); } }
+function endSelect() { selecting = false; picked.clear(); render(); paintSel(); }
+let held = false, holdT = null, hold0 = null;
+function holdToSelect(b, n) {
+  b.addEventListener('pointerdown', e => {
+    held = false; hold0 = [e.clientX, e.clientY]; clearTimeout(holdT);
+    holdT = setTimeout(() => {
+      held = true;
+      if (navigator.vibrate) navigator.vibrate(25);
+      if (!selecting) { selecting = true; picked.clear(); paintSel(); }
+      if (!picked.has(n)) pick(b, n);
+    }, 450);
+  });
+  b.addEventListener('pointermove', e => { if (hold0 && Math.hypot(e.clientX - hold0[0], e.clientY - hold0[1]) > 8) clearTimeout(holdT); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => clearTimeout(holdT)));
+  b.addEventListener('contextmenu', e => e.preventDefault());  // no "save image" menu on a long press
+}
+function selectAll() {
+  view.forEach(p => picked.add(p.n));
+  document.querySelectorAll('#grid .tile').forEach(b => { b.classList.add('sel'); b.setAttribute('aria-pressed', true); });
+  paintSel();
+}
+async function deletePicked() {
+  const ids = [...picked];
+  if (!ids.length || !await ask({ title: t('delManyTitle', ids.length), text: t('delManyNote'), yes: t('delete') })) return;
+  for (let i = 0; i < ids.length; i++) {
+    if (ids.length > 5) toast(t('deletingN', i + 1, ids.length));
+    await post('/api/delete', { n: ids[i] }).catch(() => {});
+  }
+  toast(t('deletedN', ids.length)); selecting = false; picked.clear(); paintSel(); load();
+}
+function pick(b, n) { if (picked.has(n)) picked.delete(n); else picked.add(n); b.classList.toggle('sel', picked.has(n)); b.setAttribute('aria-pressed', picked.has(n)); paintSel(); }
+function paintSel() {
+  $('selBar').classList.toggle('open', selecting);
+  $('selBtn').classList.toggle('primary', selecting);
+  $('selCount').textContent = t('selected', picked.size);
+  const a = albums.find(x => x.id === albumFilter);
+  $('selRemove').style.display = a && picked.size ? '' : 'none';
+  if (a) $('selRemove').lastChild.textContent = t('removeFromAlbum', a.name);
+  $('selBar').querySelectorAll('.btn.primary, .btn.danger').forEach(b => b.disabled = !picked.size);
+  $('grid').classList.toggle('selecting', selecting);
+}
+function removeFromAlbum() {
+  const a = albums.find(x => x.id === albumFilter);
+  albumPost({ action: 'remove', id: a.id, photos: [...picked].join('\n') }, t('removedFrom', a.name)).then(endSelect);
+}
+
+// Add to existing album: with no album yet, it offers a new one made of these photos.
+function addToAlbum(ids) {
+  if (albums.length) return openPicker(ids);
+  toast(t('noAlbumYet'));
+  newAlbum(ids).then(ok => ok && selecting && endSelect());
+}
+
+// Album choice for one photo (viewer) or the selected ones: each switch saves at once.
+function openPicker(ids) {
+  if (!ids.length) return;
+  pickIds = ids; pickDirty = false;
+  $('pickTitle').textContent = t('albumsOf', ids.length);
+  const list = $('pickList'); list.innerHTML = '';
+  if (!albums.length) list.append(el('p', 'note', t('noAlbums')));
+  albums.forEach(a => {
+    const has = ids.filter(n => a.photos.includes(n)).length, lab = el('label', 'switch'), cb = el('input');
+    cb.type = 'checkbox'; cb.checked = has === ids.length; cb.indeterminate = has > 0 && has < ids.length;
+    cb.onchange = () => post('/api/album', { action: cb.checked ? 'add' : 'remove', id: a.id, photos: ids.join('\n') })
+      .then(() => { pickDirty = true; toast(t(cb.checked ? 'addedTo' : 'removedFrom', a.name)); });
+    lab.append(el('span', '', a.name + ' (' + a.photos.length + ')' + (cb.indeterminate ? ' · ' + t('partly', has, ids.length) : '')), cb); list.append(lab);
+  });
+  $('pickNew').onclick = () => { closePicker(true); newAlbum(pickIds); };
+  $('picker').classList.add('open');
+  ($('pickList').querySelector('input') || $('pickNew')).focus();
+}
+function closePicker(quiet) {
+  $('picker').classList.remove('open');
+  if (pickDirty && selecting) { selecting = false; picked.clear(); paintSel(); }  // done with this selection
+  if (pickDirty || quiet) refreshAlbums();
+}
+$('picker').onclick = e => { if (e.target === $('picker')) closePicker(); };
 
 // Wi-Fi: current network, search, move the frame to another network.
 function bars(level) {
@@ -1009,7 +1240,11 @@ function paintSystem() {
   if (!st.usb.length) box.append(el('p', 'note', t('noUsb')));
   const canWrite = st.usb.some(k => k.writable);
   $('saveToRow').style.display = $('usbActions').style.display = canWrite ? '' : 'none';
-  $('storageMsg').textContent = st.job ? t('jobRunning', t(st.job === 'move' ? 'jobMove' : 'jobCopy'), st.done, st.jobTotal)
+  const bar = $('jobBar'), pct = st.jobTotal ? Math.round(100 * st.done / st.jobTotal) : 0;
+  bar.style.display = st.job ? '' : 'none';
+  bar.firstChild.style.width = pct + '%';
+  bar.setAttribute('aria-valuemax', st.jobTotal); bar.setAttribute('aria-valuenow', st.done);
+  $('storageMsg').textContent = st.job ? t('jobRunning', t(st.job === 'move' ? 'jobMove' : 'jobCopy'), st.done, st.jobTotal) + ' (' + pct + ' %)'
     : st.error === 'space' ? t('jobSpace') : st.failed ? t('jobFailed', st.failed) : '';
   const s = state.status, stats = $('statusInfo'); stats.innerHTML = '';
   [[t('statCpu'), s.cpu < 0 ? '…' : s.cpu + ' %', ''], [t('statMem'), t('mb', s.freeMb), t('appMb', s.appMb)],
@@ -1029,7 +1264,7 @@ function deleteAll() {
 // "Password on the hotspot" is the opposite of the stored hotspotOpen setting.
 $('hotspotPw').onchange = () => post('/api/settings', { hotspotOpen: $('hotspotPw').checked ? 0 : 1 }).then(() => toast(t('saved')));
 function storageJob(action) {
-  const go = () => post('/api/storage', { action }).then(() => toast(t(action === 'move' ? 'jobMove' : 'jobCopy')));
+  const go = () => post('/api/storage', { action }).then(() => { toast(t(action === 'move' ? 'jobMove' : 'jobCopy')); state.storage.job = action; });
   if (action !== 'move') return go();
   ask({ title: t('moveUsb'), text: t('moveConfirm'), yes: t('moveOk') }).then(ok => ok && go());
 }
@@ -1049,10 +1284,11 @@ for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold'
 
 applyLang();
 loadWifi().catch(() => {});
-setInterval(() => {  // Settings page: refresh storage, copy progress and frame status only
-  if (location.hash !== '#settings') return;
+let ticks = 0;
+setInterval(() => {  // Settings page: refresh storage, copy progress (every 2 s while copying) and frame status
+  if (location.hash !== '#settings' || !(state.storage && state.storage.job) && ++ticks % 5) return;
   getState().then(st => { state.storage = st.storage; state.status = st.status; paintSystem(); }).catch(() => {});
-}, 10000);
+}, 2000);
 post('/api/timezone', { id: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => {});
 load().catch(() => {});
 setInterval(() => { if (!$('viewer').classList.contains('open')) getState().then(s => {

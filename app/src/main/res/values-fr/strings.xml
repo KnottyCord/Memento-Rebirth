@@ -30,4 +30,5 @@
     <string name="upd_downloading">Téléchargement de la version %1$s...</string>
     <string name="upd_bad_sha">La version %1$s a échoué la vérification SHA-256; nouvel essai demain</string>
     <string name="upd_failed">Vérification impossible : %1$s</string>
+    <string name="err_album_name">Donnez un nom à l’album.</string>
 </resources>

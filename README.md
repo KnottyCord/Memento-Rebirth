@@ -28,6 +28,7 @@ Done on a 25" frame (model M25A012, firmware v6.02):
 - [x] English and French, for the web page and the frame's screen
 - [x] Memento Rebirth app 2.0: `http://memento-rebirth.local`, Wi-Fi settings and its own hotspot, USB key storage, frame status ([guide](docs/GUIDE.md#using-the-frame))
 - [x] Wi-Fi setup from a phone: with no Wi-Fi the frame opens a setup hotspot, the phone shows its sign-in page by itself, and the frame then shows a code that opens its page ([guide](docs/GUIDE.md#the-frames-own-hotspot))
+- [x] Albums (a photo can be in several), with yearly dates and daily hours: an album in season takes over the frame ([guide](docs/GUIDE.md#albums))
 - [x] Home screen shortcut to the frame's page, and a faster photo viewer ([guide](docs/GUIDE.md#photos-add-and-save))
 - [x] Rebirth is the home screen at boot; the stock app is disabled (reversible, [guide](docs/GUIDE.md#make-rebirth-the-home-screen))
 - [x] Updates: GitHub builds each release from a tag, signed with a shared public key, and frames install it by themselves ([guide](docs/GUIDE.md#releases-and-the-shared-signing-key))

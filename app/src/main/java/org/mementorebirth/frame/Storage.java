@@ -162,5 +162,6 @@ final class Storage {
         if (own.remove(from)) own.add(to);
         if (hidden.remove(from)) hidden.add(to);
         cfg.edit().putStringSet("uploaded", own).putStringSet("hidden", hidden).apply();
+        Albums.rename(cfg, from, to);
     }
 }

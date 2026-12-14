@@ -8,55 +8,49 @@ could never be reconnected. This project opens the frame up, keeps a full backup
 the cloud dependency with software we control.
 
 > **Unofficial.** Not affiliated with or endorsed by Memento Electronics. You work on your own
-> hardware at your own risk. Back up first (doc 4) and never flash the stock update.
+> hardware at your own risk. Back up first ([Full backup](docs/GUIDE.md#full-backup)) and never
+> flash the stock update.
 
 ## Status
 
 Done on a 25" frame (model M25A012, firmware v6.02):
 
-- [x] Hardware and firmware analyzed ([doc 1](docs/01-hardware-and-firmware.md))
-- [x] Hidden USB commands of the stock app documented, including Wi-Fi setup from a text file ([doc 2](docs/02-usb-commands.md))
-- [x] Root shell on the serial port, with board photos and the DEBUG pinout ([doc 3](docs/03-serial-console.md))
-- [x] Full, verified eMMC backup ([doc 4](docs/04-backup.md))
-- [x] ADB over Wi-Fi with full root, surviving reboots, no serial cable needed ([doc 5](docs/05-adb-wifi-root.md))
-- [x] Stock behavior documented: light sensor and backlight, sleep in the dark, no buttons ([doc 8](docs/08-stock-behavior.md))
-- [ ] Memento Rebirth app ([doc 7](docs/07-app.md)): written (slideshow, IP on screen,
-      read-only web app with its own brand, [doc 9](docs/09-web-app.md)), waiting for its first
-      test on the frame; uploads and settings next ([doc 6](docs/06-roadmap.md))
-- [ ] Remote updates through an outbound tunnel
+- [x] Hardware and firmware analyzed ([guide](docs/GUIDE.md#hardware-and-firmware))
+- [x] Hidden USB commands of the stock app documented, including Wi-Fi setup from a text file ([guide](docs/GUIDE.md#hidden-usb-commands-of-the-stock-app))
+- [x] Root shell on the serial port, with board photos and the DEBUG pinout ([guide](docs/GUIDE.md#serial-console))
+- [x] Full, verified eMMC backup ([guide](docs/GUIDE.md#full-backup))
+- [x] ADB over Wi-Fi with full root, surviving reboots, no serial cable needed ([guide](docs/GUIDE.md#root-over-wi-fi))
+- [x] Stock behavior documented: light sensor and backlight, sleep in the dark, no buttons ([guide](docs/GUIDE.md#what-the-stock-frame-does))
+- [x] Memento Rebirth app 1.0 ([guide](docs/GUIDE.md#using-the-frame)), tested on the frame: splash with logo,
+      address and QR code, slideshow, backlight from the light sensor like the stock app, web page
+      to browse, add, hide, download (one or all) and show photos, settings, GitHub update check
+- [x] Root hook for the network name `memento-rebirth`, port 80 and installing updates (`tools/boot.sh`, installed and checked after a reboot, [guide](docs/GUIDE.md#the-boot-hook))
+- [x] English and French, for the web page and the frame's screen
+- [x] Memento Rebirth app 2.0: `http://memento-rebirth.local`, Wi-Fi settings and its own hotspot, USB key storage, frame status ([guide](docs/GUIDE.md#using-the-frame))
+- [x] Rebirth is the home screen at boot; the stock app is disabled (reversible, [guide](docs/GUIDE.md#make-rebirth-the-home-screen))
+- [ ] Remote updates through an outbound tunnel ([roadmap](docs/GUIDE.md#roadmap))
 - [ ] Boot animation and logo
 
 ## Start here
 
-Pick the first line that matches your situation:
+Everything is in one guide: **[docs/GUIDE.md](docs/GUIDE.md)**.
 
-1. **My frame lost its Wi-Fi and I just want it back online:** the quick fix below. No tools,
-   no opening the frame.
-2. **I want my frame to work without Memento's dead servers:** follow docs 3, 4 and 5 in order
-   (open the back, plug a 3.3 V serial adapter, make a backup, set up Wi-Fi root access),
-   then install the app from doc 7. You do the serial part only once.
-3. **I only want to read how it works:** start with [doc 1](docs/01-hardware-and-firmware.md).
-
-Each doc is written as a recipe: copy the commands one line at a time and check the expected
-result before going on. Stuck? Open an issue with what you typed and what the frame answered.
-
-## Quick fix for a stock frame that lost its Wi-Fi
-
-No hacking needed: create `WifiSetup.txt` on a FAT32 USB key with your network name on line 1
-and the password on line 2, plug it in and power-cycle the frame. 2.4 GHz WPA2 only.
-This reconnects the frame, but the photo service itself is gone; that's what the rest of this
-project is for.
+1. **Frame lost its Wi-Fi, stock app is fine:** [Quick fix](docs/GUIDE.md#quick-fix-for-a-stock-frame), no tools.
+2. **Frame without Memento's dead servers:** [What you need](docs/GUIDE.md#what-you-need), then [Automatic setup](docs/GUIDE.md#automatic-setup) (or [Manual setup](docs/GUIDE.md#manual-setup)).
+3. **Already set up:** [Using the frame](docs/GUIDE.md#using-the-frame), [Troubleshooting and undo](docs/GUIDE.md#troubleshooting-and-undo).
+4. **Only curious:** [How it works](docs/GUIDE.md#how-it-works).
 
 ## Repository
 
 ```
-docs/                        step-by-step notes, in the order we did things
-app/                         the Memento Rebirth Android app (Gradle, see doc 7)
-app/src/main/assets/web/     its web app: one HTML file, fonts, icons (doc 9)
+docs/GUIDE.md                the complete guide: setup, use, troubleshooting, how it works
+docs/img/                    board photos and screenshots used by the guide
+app/                         the Memento Rebirth Android app (Gradle, see docs/GUIDE.md, "Build the app")
+tools/setup.ps1              automatic setup from a Windows PC
+tools/webui_dev.py           serves the web pages from a PC photo folder, no frame needed
+tools/test_webui.js          browser check of every web page (Playwright)
 tools/su.c                   su with a root daemon (KitKat adbd strips capabilities)
 tools/test_su.sh             host self-check for su.c
-tools/webui_dev.py           serves the web app from a PC photo folder, no frame needed
-tools/test_webui.js          browser check of every web app screen (Playwright)
 tools/boot.sh                boot hook, called from /system/etc/install-recovery.sh
 tools/make_frame_adbkey.py   converts an ADB key to the frame's 1036-byte format
 tools/esp32s3_uart_bridge/   ESP32-S3 sketch used as a 3.3 V serial adapter
@@ -64,18 +58,11 @@ tools/research/              firmware analysis helpers (.NET IL dump, IMGDIFF2 p
 firmware/                    where to find the stock firmware (not redistributed)
 ```
 
-## What you need
-
-- A 3.3 V serial adapter (an ESP32-S3 or Raspberry Pi works; **not** a 5 V CH340 board)
-- A FAT32 USB key with ~3 GB free for the backup
-- A PC with ADB (`winget install Google.PlatformTools`) and OpenSSL
-- Linux or WSL with `gcc-arm-linux-gnueabi` to build `su`
-
 ## Security notes
 
 - Never commit or share your **private** ADB key (`adbkey`). Anyone holding it gets root on any
   frame that trusts it. Public keys are safe to share.
-- Don't expose port 5555 to the internet; use an outbound tunnel (doc 6).
+- Don't expose port 5555 to the internet; use an outbound tunnel ([roadmap](docs/GUIDE.md#roadmap)).
 
 ## Credits
 

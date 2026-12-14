@@ -1,7 +1,7 @@
 # CLAUDE.md: Memento Rebirth
 
 Unofficial, source-available (noncommercial) revival of the Memento Smart Frame (4K Android photo frame whose cloud died).
-Read `README.md` and `docs/01` to `docs/06` first: they record everything already done and why.
+Read `README.md` and `docs/GUIDE.md` first ("How it works" and "Roadmap" at least): they record everything already done and why.
 
 ## The device (reachable now)
 
@@ -16,9 +16,12 @@ Read `README.md` and `docs/01` to `docs/06` first: they record everything alread
     they are the only way in without opening the frame and using the serial console.
 - `/system` is read-only; remount with `su -c "/system/xbin/busybox mount -o remount,rw /system"`
   and back to `ro` when done.
-- Stock app: `com.adrenaline.cadre` (still installed and running; it is the HOME app for now).
-- Grandma's photos: `/sdcard/Photos/` (= `/storage/emulated/0/Photos/`). **Never delete or
-  modify them.** The new app must show this folder as-is.
+- Stock app: `com.adrenaline.cadre`, disabled with `pm disable` (2026-12-14), like the unused
+  `com.example.android.home`. Rebirth (`org.mementorebirth.frame`) is the only HOME app: never
+  enable a second HOME app without a default, the frame then stops at boot on a chooser (`docs/GUIDE.md`, "Make Rebirth the home screen").
+- Grandma's photos: `/sdcard/Photos/` (= `/storage/emulated/0/Photos/`). **You (the agent) never
+  delete or modify them**, not even to test: test with your own test files. The app itself may
+  delete, rotate or move them when the owner asks on the web page (decided 2026-12-14).
 
 ## Safety rules
 
@@ -39,7 +42,7 @@ Read `README.md` and `docs/01` to `docs/06` first: they record everything alread
 - Native binaries: `arm-linux-gnueabi-gcc -static -Os -march=armv7-a` (see `tools/su.c`).
 - Busybox on the frame is v1.21 with 32-bit file sizes: keep files under 2 GiB.
 
-## Next milestone: the Memento Rebirth app (see docs/06-roadmap.md)
+## Next milestone: the Memento Rebirth app (see `docs/GUIDE.md`, "Roadmap")
 
 1. HOME launcher app with a fullscreen slideshow of `/sdcard/Photos/` (decode efficiently for
    4K on 2 GB RAM: sample to screen size, recycle bitmaps).
@@ -53,8 +56,8 @@ Read `README.md` and `docs/01` to `docs/06` first: they record everything alread
 
 ## Conventions
 
-- Docs in English, in `docs/` with numbered files; update the README status checklist as
-  milestones land.
+- Docs in English, in the single guide `docs/GUIDE.md` (images in `docs/img/`); update the
+  README status checklist as milestones land.
 - Never use the en dash character in any text.
 - Every non-trivial script or tool gets one small runnable check (like `tools/test_su.sh`).
 - Commit messages: short imperative summary.

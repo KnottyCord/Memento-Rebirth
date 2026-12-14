@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F3F4F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C0E11" media="(prefers-color-scheme: dark)">
+<title>Memento Rebirth</title>
+<link rel="icon" href="/ui/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/logo.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="preload" href="/ui/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* ==========================================================================
+   Memento Rebirth design system (also used by login.html and setup.html)
+   Brand "Album corners": cool gallery neutrals so photos carry the color,
+   lagoon teal for everything you can act on, warm amber only for the sun in
+   the logo and the "on the frame" marker. One typeface: Manrope.
+   ========================================================================== */
+@font-face { font-family: "Manrope"; src: url(/ui/manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+
+:root {
+  --bg: #F3F4F6; --surface: #FFFFFF; --surface-2: #E8EBEE; --line: #E0E3E7; --line-strong: #C8CDD3;
+  --ink: #0F1419; --ink-2: #4A535C; --ink-3: #626B75;
+  --accent: #0B7A75; --accent-hover: #08625E; --accent-ink: #FFFFFF; --accent-soft: #DCEFEE;
+  --sun: #F2A33A;
+  --ok: #1F6B45; --ok-soft: #DCF0E4; --err: #B42318; --err-hover: #921C13; --err-soft: #FBE3E1;
+  --scrim: #0A0C0E;
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  --font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --gutter: clamp(16px, 4vw, 40px);
+  --r-sm: 6px; --r-ctl: 10px; --r-md: 12px; --r-lg: 14px; --r-pill: 999px;
+  --shadow-float: 0 12px 32px -8px rgba(15, 20, 25, .28), 0 2px 6px rgba(15, 20, 25, .08);
+  --shadow-frame: 0 36px 60px -24px rgba(15, 20, 25, .45), 0 10px 18px -10px rgba(15, 20, 25, .3);
+  --shadow-lift: 0 1px 2px rgba(15, 20, 25, .08), 0 1px 1px rgba(15, 20, 25, .04);
+  --ease: cubic-bezier(.2, .7, .2, 1); --fast: 140ms; --slow: 420ms;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0C0E11; --surface: #14171B; --surface-2: #1C2025; --line: #252A30; --line-strong: #343A42;
+    --ink: #ECEFF2; --ink-2: #A9B1BA; --ink-3: #8A939D;
+    --accent: #3CC2B6; --accent-hover: #5AD3C8; --accent-ink: #0C0E11; --accent-soft: #0F2E2C;
+    --ok: #5BC98C; --ok-soft: #13301F; --err: #F2847B; --err-hover: #F6A098; --err-soft: #3A1B19;
+    --shadow-float: 0 12px 32px -8px rgba(0, 0, 0, .7), 0 2px 6px rgba(0, 0, 0, .4);
+    --shadow-frame: 0 36px 60px -24px rgba(0, 0, 0, .9), 0 10px 18px -10px rgba(0, 0, 0, .7);
+    --shadow-lift: 0 1px 2px rgba(0, 0, 0, .5);
+  }
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 .9375rem/1.55 var(--font); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+img { display: block; max-width: 100%; }
+button, select, input { font: inherit; color: inherit; }
+a { color: var(--accent); }
+:focus-visible { outline: none; box-shadow: var(--focus); }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Type ---------- */
+.display { font: 800 clamp(2rem, 1.5rem + 2.2vw, 3rem)/1.05 var(--font); letter-spacing: -.035em; margin: 0; }
+.title { font: 700 clamp(1.375rem, 1.2rem + .8vw, 1.875rem)/1.15 var(--font); letter-spacing: -.025em; margin: 0; overflow-wrap: anywhere; }
+.heading { font: 700 1.125rem/1.3 var(--font); letter-spacing: -.015em; margin: 0; }
+.lede { color: var(--ink-2); font-size: 1.0625rem; margin: var(--s2) 0 0; }
+.label { font: 700 .75rem/1.3 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 0; }
+.note { color: var(--ink-3); font-size: .8125rem; margin: var(--s3) 0 0; }
+.note:empty { display: none; }
+
+/* ---------- Layout ---------- */
+.wrap { width: 100%; max-width: calc(1180px + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter); }
+main { padding-bottom: var(--s8); }
+.page { display: none; }
+.page.on { display: block; animation: rise var(--slow) var(--ease) both; }
+.page-head { padding: var(--s7) 0 var(--s5); }
+.section { margin-top: var(--s7); }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); flex-wrap: wrap; }
+.stack > * + * { margin-top: var(--s4); }
+
+/* ---------- Header and navigation ---------- */
+.bar { position: sticky; top: 0; z-index: 20; background: var(--bg); transition: box-shadow var(--fast); }
+.bar.scrolled { box-shadow: 0 1px 0 var(--line); }
+.bar .wrap { height: 68px; display: flex; align-items: center; gap: var(--s4); }
+.brand { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; color: var(--ink); }
+.brand .mark { width: 36px; height: 36px; }
+.wordmark { font: 400 1.25rem/1 var(--font); letter-spacing: -.03em; white-space: nowrap; color: var(--ink-3); }
+.wordmark b { font-weight: 800; color: var(--ink); margin-right: .22em; }
+nav { display: flex; gap: 2px; padding: 4px; border-radius: var(--r-md); background: var(--surface-2); }
+nav button {
+  display: inline-flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 0 var(--s4);
+  border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font-weight: 650; cursor: pointer;
+  transition: color var(--fast), background var(--fast), box-shadow var(--fast);
+}
+nav button:hover { color: var(--ink); }
+nav button.on { color: var(--ink); background: var(--surface); box-shadow: var(--shadow-lift); }
+nav button.on .icon { color: var(--accent); }
+
+/* ---------- Pills ---------- */
+.pill { display: inline-flex; align-items: center; gap: var(--s2); height: 28px; padding: 0 var(--s3); border-radius: var(--r-pill);
+  font: 650 .8125rem/1 var(--font); white-space: nowrap; background: var(--surface-2); color: var(--ink-2); }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill[data-tone="ok"] { background: var(--ok-soft); color: var(--ok); }
+.pill[data-tone="err"] { background: var(--err-soft); color: var(--err); }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s5);
+  border-radius: var(--r-ctl); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  font-weight: 650; text-decoration: none; cursor: pointer; white-space: nowrap;
+  transition: background var(--fast), color var(--fast), border-color var(--fast), transform var(--fast);
+}
+.btn:hover { border-color: var(--ink-3); color: var(--ink); }
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+.btn.primary:hover { background: var(--accent-hover); color: var(--accent-ink); }
+.btn.danger { background: transparent; border-color: color-mix(in srgb, var(--err) 45%, transparent); color: var(--err); }
+.btn.danger:hover { background: var(--err-soft); }
+.btn.danger.solid { background: var(--err); border-color: transparent; color: #fff; }
+.btn.danger.solid:hover { background: var(--err-hover); }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--ink-2); padding: 0 var(--s3); }
+.btn.quiet:hover { background: var(--surface-2); color: var(--ink); }
+.btn.small { min-height: 36px; padding: 0 var(--s4); font-size: .875rem; }
+.btn[disabled] { opacity: .45; pointer-events: none; }
+.icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-pill);
+  background: transparent; color: inherit; cursor: pointer; text-decoration: none; transition: background var(--fast); }
+.icon-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.actions { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; }
+
+/* ---------- Form controls ---------- */
+select, input[type=number], input[type=text], input[type=password] {
+  min-height: 40px; padding: 0 var(--s3); border: 1px solid var(--line-strong); border-radius: var(--r-ctl);
+  background: var(--surface); color: var(--ink); font-weight: 600; max-width: 100%;
+}
+select {
+  appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23626B75' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+}
+select:hover, input:hover { border-color: var(--ink-3); }
+input[type=text]:focus-visible, input[type=password]:focus-visible { border-color: var(--accent); }
+input[type=range] { width: min(240px, 50%); accent-color: var(--accent); cursor: pointer; }
+/* Switches instead of check boxes */
+input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 44px; height: 26px; border-radius: var(--r-pill);
+  background: var(--line-strong); position: relative; cursor: pointer; flex: none; margin: 0; transition: background var(--fast); }
+input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; transition: transform var(--fast) var(--ease); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+input[type=checkbox]:checked { background: var(--accent); }
+input[type=checkbox]:checked::after { transform: translateX(18px); }
+.switch { display: inline-flex; align-items: center; gap: var(--s3); color: var(--ink-2); cursor: pointer; }
+
+/* ---------- Cards and setting rows ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s5); }
+.card > .heading { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s3); }
+.card > .heading .icon { color: var(--accent); }
+.set { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); padding: var(--s3) 0; min-height: 56px; }
+.card .set + .set, .card .set + .rule, .rule + .set { border-top: 1px solid var(--line); }
+.set > span:first-child { color: var(--ink); font-weight: 600; flex: 1 1 auto; min-width: 0; }
+.set .inline { display: inline-flex; align-items: center; gap: var(--s2); flex-wrap: wrap; justify-content: flex-end; }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); align-items: start; }
+.settings-grid .wide { grid-column: 1 / -1; }
+
+.meter { height: 8px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; margin: var(--s2) 0 var(--s1); }
+.meter span { display: block; height: 100%; min-width: 4px; background: var(--accent); border-radius: inherit; transition: width var(--slow) var(--ease); }
+.space { padding: var(--s3) 0; }
+.space + .space { border-top: 1px solid var(--line); }
+.space .row { display: flex; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.space strong { font-weight: 650; }
+.space .meta { color: var(--ink-3); font-size: .8125rem; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
+.stat { background: var(--surface-2); border-radius: var(--r-md); padding: var(--s3) var(--s4); }
+.stat .label { font-size: .6875rem; }
+.stat b { display: block; font-size: 1.25rem; font-weight: 750; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Wi-Fi list ---------- */
+.nets { margin-top: var(--s2); }
+.net { border-top: 1px solid var(--line); }
+.net > button { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 52px; padding: 0 var(--s1); border: 0;
+  background: transparent; text-align: left; cursor: pointer; font-weight: 600; border-radius: var(--r-sm); }
+.net > button:hover { color: var(--accent); }
+.net > button .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.net .icon { color: var(--ink-3); width: 18px; height: 18px; }
+.net form { display: flex; gap: var(--s2); padding: 0 0 var(--s3); flex-wrap: wrap; }
+.net form input { flex: 1; min-width: 160px; }
+.sig { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.sig i { width: 3px; border-radius: 1px; background: var(--line-strong); }
+.sig i.on { background: var(--ink-2); }
+
+/* ---------- Hero: the frame on the wall ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--s7); align-items: center; }
+.wall { background: var(--surface-2); border-radius: var(--r-lg); padding: clamp(24px, 5vw, 64px) clamp(20px, 5vw, 72px);
+  background-image: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--surface) 55%, transparent), transparent 70%); }
+.device { aspect-ratio: 16 / 9; padding: 2.4%; border-radius: 5px; background: linear-gradient(160deg, #2B3036, #0E1013 55%);
+  box-shadow: var(--shadow-frame), inset 0 1px 0 rgba(255, 255, 255, .08); }
+.screen { position: relative; width: 100%; height: 100%; background: #050505; overflow: hidden; display: grid; place-items: center; }
+.screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.screen .mark { width: 18%; height: auto; color: rgba(236, 239, 242, .5); }
+.now .label { display: inline-flex; align-items: center; gap: var(--s2); }
+.live { width: 7px; height: 7px; border-radius: 50%; background: var(--sun); color: var(--sun); animation: pulse 2.4s var(--ease) infinite; }
+.now .title { margin: var(--s3) 0 var(--s5); }
+
+/* ---------- Install card ---------- */
+.install { display: flex; gap: var(--s4); align-items: flex-start; margin-top: var(--s5); background: var(--accent-soft); border-color: transparent; }
+.install > .icon { color: var(--accent); margin-top: 2px; }
+.install p { margin: var(--s1) 0 var(--s3); color: var(--ink-2); }
+
+/* ---------- Filters and grid ---------- */
+.tabs { display: inline-flex; gap: 2px; padding: 4px; border-radius: var(--r-md); background: var(--surface-2); }
+.tabs button { min-height: 34px; padding: 0 var(--s4); border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font-weight: 650; cursor: pointer; }
+.tabs button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-lift); }
+#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 6px; }
+.tile { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; cursor: zoom-in;
+  background: var(--surface-2); border-radius: var(--r-sm); overflow: hidden; }
+.tile img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease); }
+.tile img.in { opacity: 1; }
+.tile:hover img { transform: scale(1.04); }
+.tile.hid img { opacity: .35; filter: grayscale(1); }
+.tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); pointer-events: none; }
+.badge { position: absolute; left: 8px; bottom: 8px; display: none; align-items: center; gap: 6px; padding: 4px 9px 4px 7px;
+  border-radius: var(--r-pill); background: rgba(12, 14, 17, .78); color: #ECEFF2; font: 650 11px/1 var(--font); }
+.badge .icon { width: 12px; height: 12px; }
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--sun); }
+.tile.cur .badge.on-frame, .tile.hid .badge.skip { display: inline-flex; }
+.tile.cur { box-shadow: 0 0 0 2px var(--sun); }
+.empty { text-align: center; padding: var(--s8) var(--s5); }
+.empty .art { width: 104px; height: 104px; display: grid; place-items: center; margin: 0 auto var(--s5); border-radius: 50%; background: var(--surface-2); color: var(--ink-2); }
+.empty .art .mark { width: 60px; height: 60px; }
+.empty p { color: var(--ink-2); max-width: 44ch; margin: var(--s2) auto var(--s5); }
+
+/* ---------- Add photos ---------- */
+.drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); text-align: center;
+  min-height: 260px; padding: var(--s6); border: 2px dashed var(--line-strong); border-radius: var(--r-lg); background: var(--surface);
+  cursor: pointer; transition: border-color var(--fast), background var(--fast); }
+.drop:hover, .drop.over, .drop:focus-within { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
+.drop:focus-within { box-shadow: var(--focus); }
+.drop .art { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); margin-bottom: var(--s2); }
+.drop .art .icon { width: 28px; height: 28px; }
+.drop strong { font-size: 1.125rem; font-weight: 750; letter-spacing: -.015em; }
+.drop span { color: var(--ink-3); }
+#progress { height: 8px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; margin-top: var(--s4); display: none; }
+#progress div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+
+/* ---------- Viewer ---------- */
+#viewer { position: fixed; inset: 0; background: var(--scrim); color: #ECEFF2; display: none; grid-template-rows: auto 1fr auto; z-index: 50; }
+#viewer.open { display: grid; animation: fade var(--fast) ease both; }
+.v-top { display: flex; align-items: center; gap: var(--s3); padding: max(var(--s2), env(safe-area-inset-top)) var(--s3) var(--s2); }
+#bigName { flex: 1; min-width: 0; text-align: center; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#viewer .pic { position: relative; min-height: 0; overflow: hidden; touch-action: pan-y; }
+#big { position: absolute; inset: 0 72px; width: calc(100% - 144px); height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; transition: transform .2s; }
+.v-side { position: absolute; top: 50%; translate: 0 -50%; background: rgba(236, 239, 242, .08); }
+.v-side.prev { left: var(--s3); } .v-side.next { right: var(--s3); }
+.v-bar { display: flex; flex-direction: column; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4) max(var(--s4), env(safe-area-inset-bottom)); }
+.v-bar .actions { justify-content: center; }
+#viewer .btn { background: rgba(236, 239, 242, .08); border-color: transparent; color: #ECEFF2; }
+#viewer .btn:hover { background: rgba(236, 239, 242, .16); }
+#viewer .btn.primary { background: #3CC2B6; color: #0C0E11; }
+#viewer .btn.primary:hover { background: #5AD3C8; }
+#viewer .btn.danger { color: #F2847B; }
+#viewer .switch { color: rgba(236, 239, 242, .7); font-size: .875rem; }
+.v-arrow { display: none; }
+
+/* ---------- Dialog ---------- */
+#confirm { position: fixed; inset: 0; background: rgba(10, 12, 14, .55); display: none; align-items: center; justify-content: center; z-index: 60; padding: var(--s4); }
+#confirm.open { display: flex; animation: fade var(--fast) ease both; }
+#confirm .box { background: var(--surface); color: var(--ink); border-radius: var(--r-lg); padding: var(--s5); width: min(420px, 100%); box-shadow: var(--shadow-float); animation: pop var(--slow) var(--ease) both; }
+#confirm .heading { font-size: 1.25rem; }
+#confirmName { color: var(--ink-3); font-size: .8125rem; margin: var(--s1) 0 0; overflow-wrap: anywhere; }
+#confirmText { color: var(--ink-2); margin: var(--s3) 0 var(--s4); }
+#confirmWord { width: 100%; margin-bottom: var(--s4); }
+#confirm .actions { justify-content: flex-end; }
+
+/* ---------- Toast ---------- */
+#toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50% 8px; z-index: 70; max-width: calc(100vw - 32px);
+  padding: 12px 18px; border-radius: var(--r-md); background: var(--ink); color: var(--bg); box-shadow: var(--shadow-float); font-weight: 650;
+  opacity: 0; pointer-events: none; transition: opacity .25s, translate .25s var(--ease); }
+#toast.show { opacity: 1; translate: -50% 0; }
+
+/* ---------- Footer ---------- */
+footer { border-top: 1px solid var(--line); padding: var(--s5) 0; color: var(--ink-3); font-size: .8125rem; }
+footer .wrap { display: flex; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+footer a { color: var(--ink-2); }
+
+/* ---------- Motion ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(.97); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; gap: var(--s5); }
+  .settings-grid { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .bar .wrap { height: 60px; }
+  .brand .mark { width: 32px; height: 32px; }
+  .wordmark { font-size: 1.125rem; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    background: var(--surface); border-top: 1px solid var(--line); border-radius: 0; padding: 6px 4px max(6px, env(safe-area-inset-bottom)); }
+  nav button { flex-direction: column; gap: 2px; min-height: 52px; padding: 0 2px; font-size: 11px; }
+  nav button .icon { width: 22px; height: 22px; }
+  nav button.on { background: transparent; box-shadow: none; color: var(--accent); }
+  body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  #toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .page-head { padding: var(--s6) 0 var(--s4); }
+  .wall { border-radius: var(--r-md); }
+  #grid { grid-template-columns: repeat(3, 1fr); gap: 3px; }
+  .tile { border-radius: 2px; }
+  .badge { left: 4px; bottom: 4px; font-size: 10px; padding: 3px 7px 3px 5px; }
+  .card { padding: var(--s4); }
+  .set:has(select) { flex-wrap: wrap; }
+  #big { inset: 0; width: 100%; }
+  .v-side { display: none; }
+  .v-arrow { display: inline-grid; }
+  .drop { min-height: 200px; }
+}
+@media (max-width: 380px) { .bar .pill span:last-child { display: none; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Logo mark: four photo-album corner mounts holding a sun on the water. The sun is always amber. -->
+  <symbol id="mark" viewBox="0 0 64 64">
+    <g fill="currentColor"><path d="M5 17a5 5 0 0 1 5-5h11L5 27z"/><path d="M59 17a5 5 0 0 0-5-5H43l16 15z"/><path d="M5 47a5 5 0 0 0 5 5h11L5 37z"/><path d="M59 47a5 5 0 0 1-5 5H43l16-15z"/></g>
+    <g fill="var(--sun)"><path d="M21.5 34a10.5 10.5 0 0 1 21 0z"/><rect x="24.5" y="36.9" width="15" height="2.2" rx="1.1"/><rect x="28.5" y="40.9" width="7" height="2.2" rx="1.1"/></g>
+  </symbol>
+  <!-- Icons: 24 px grid, round joins, stroke follows the text color -->
+  <symbol id="i-photos" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5l-4.6-4.6a1 1 0 0 0-1.4 0L6.5 19"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 15V4.5M7.5 9L12 4.5 16.5 9M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4.5V15M7.5 10.5L12 15l4.5-4.5M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4.5 7h9M17.5 7h2M4.5 17h2M10.5 17h9"/><circle cx="15.5" cy="7" r="2"/><circle cx="8.5" cy="17" r="2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M3.5 12s3-6 8.5-6c1.6 0 3 .5 4.2 1.2M20.5 12s-3 6-8.5 6c-1.6 0-3-.5-4.2-1.2M4.5 19.5l15-15"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M6.5 7l.8 11.2a2 2 0 0 0 2 1.8h5.4a2 2 0 0 0 2-1.8L17.5 7M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="13" rx="1.5"/><path d="M9 21h6M12 17.5V21"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5L13.5 10.5M4.5 19.5l6-6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1"/><rect x="13.5" y="4.5" width="6" height="6" rx="1"/><rect x="4.5" y="13.5" width="6" height="6" rx="1"/><path d="M13.5 13.5h2.5v2.5M19.5 13.5v.01M13.5 19.5h6v-3"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 15.9a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19" r=".9" fill="currentColor"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="11" rx="2"/><path d="M7 14h4"/><circle cx="16.5" cy="14" r=".9" fill="currentColor"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5l8-8M16 7l2.5 2.5M13.5 9.5l2 2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3.5 12h4l2.5-6 4 12 2.5-6h4"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M6 18l1.4-1.4M16.6 7.4L18 6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M10 9.5v5l4-2.5z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
+</svg>
+
+<header class="bar" id="bar">
+  <div class="wrap">
+    <span class="brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="wordmark"><b>memento</b>rebirth</span></span>
+    <nav aria-label="Menu">
+      <button data-page="photos"><svg class="icon" aria-hidden="true"><use href="#i-photos"/></svg><span data-t="navPhotos"></span></button>
+      <button data-page="add"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg><span data-t="navAdd"></span></button>
+      <button data-page="save"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg><span data-t="navSave"></span></button>
+      <button data-page="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span data-t="navSettings"></span></button>
+    </nav>
+    <span class="pill" id="conn" role="status"><span class="dot"></span><span></span></span>
+  </div>
+</header>
+
+<main id="main"><div class="wrap">
+
+  <!-- Photos -->
+  <div class="page" data-page="photos">
+    <div class="page-head">
+      <h1 class="display" data-t="navPhotos"></h1>
+      <p class="lede" id="count"></p>
+      <section class="card install" id="install" style="display:none" aria-labelledby="installH">
+        <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>
+        <div><h2 class="heading" id="installH" data-t="installTitle"></h2>
+          <p id="installHow"></p>
+          <div class="actions"><button class="btn primary small" id="installAdd" onclick="addToHome()" style="display:none"><span data-t="installAdd"></span></button>
+            <button class="btn quiet small" onclick="localStorage.installHidden = 1; paintInstall()"><span data-t="installHide"></span></button></div></div>
+      </section>
+    </div>
+
+    <section class="hero" aria-labelledby="nowName">
+      <div class="wall"><div class="device"><div class="screen">
+        <svg class="mark" id="nowIdle" aria-hidden="true"><use href="#mark"/></svg>
+        <img id="nowImg" alt="" hidden>
+      </div></div></div>
+      <div class="now">
+        <p class="label"><span class="live" aria-hidden="true"></span><span data-t="now"></span></p>
+        <h2 class="title" id="nowName"></h2>
+        <div class="actions">
+          <button class="btn primary" id="nowOpen" onclick="openViewer(photos.findIndex(p => p.n === state.current))"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg><span data-t="open"></span></button>
+          <button class="btn" id="infoBtn" onclick="toggleInfo()"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span id="infoTxt"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="libH">
+      <div class="section-head">
+        <h2 class="heading" id="libH" data-t="library"></h2>
+        <div class="tabs" role="group" data-t-aria="library">
+          <button data-f="all" class="on" aria-pressed="true" data-t="all"></button><button data-f="own" aria-pressed="false" data-t="own"></button><button data-f="hidden" aria-pressed="false" data-t="skipped"></button>
+        </div>
+      </div>
+      <div id="grid"></div>
+    </section>
+  </div>
+
+  <!-- Add -->
+  <div class="page" data-page="add">
+    <div class="page-head"><h1 class="display" data-t="addTitle"></h1></div>
+    <div style="max-width:760px">
+      <label class="drop" id="drop">
+        <span class="art"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg></span>
+        <strong data-t="choose"></strong>
+        <span data-t="dropHint"></span>
+        <input id="files" type="file" accept="image/*" multiple class="sr-only">
+      </label>
+      <div id="progress"><div></div></div>
+      <div class="set" style="margin-top:var(--s3)"><label class="switch" for="showFirst"><input type="checkbox" id="showFirst" checked><span data-t="showFirst"></span></label></div>
+      <p class="note" id="uploadNote" data-t="addNote" role="status"></p>
+    </div>
+  </div>
+
+  <!-- Save -->
+  <div class="page" data-page="save">
+    <div class="page-head"><h1 class="display" data-t="saveTitle"></h1></div>
+    <section class="card" style="max-width:760px">
+      <p style="margin:0;color:var(--ink-2)" data-t="saveNote"></p>
+      <div class="actions" style="margin-top:var(--s5)"><a class="btn primary" href="/photos.zip"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg><span data-t="zip"></span></a>
+        <span class="note" id="zipSize" style="margin:0"></span></div>
+      <p class="note" data-t="zipNote"></p>
+    </section>
+  </div>
+
+  <!-- Settings -->
+  <div class="page" data-page="settings">
+    <div class="page-head"><h1 class="display" data-t="navSettings"></h1><p class="lede" data-t="settingsNote"></p></div>
+    <div class="settings-grid">
+      <section class="card" aria-labelledby="hSlides">
+        <h2 class="heading" id="hSlides"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span data-t="slideshowTitle"></span></h2>
+        <label class="set"><span data-t="slide"></span><select id="slide"></select></label>
+        <label class="set"><span data-t="order"></span>
+          <select id="shuffle"><option value="1" data-t="random"></option><option value="0" data-t="byName"></option></select></label>
+        <label class="set"><span data-t="language"></span>
+          <select id="lang"><option value="en">English</option><option value="fr">Fran&ccedil;ais</option></select></label>
+      </section>
+
+      <section class="card" aria-labelledby="hScreen">
+        <h2 class="heading" id="hScreen"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span data-t="screenTitle"></span></h2>
+        <label class="set"><span data-t="brightness"></span><input type="range" id="brightnessOffset" min="-60" max="60" step="5"></label>
+        <label class="set"><span data-t="offWhen"></span>
+          <select id="offThreshold">
+            <option value="0" data-t="dark0"></option><option value="3" data-t="dark3"></option>
+            <option value="5" data-t="dark5"></option><option value="7" data-t="dark7"></option>
+          </select></label>
+        <label class="set"><span data-t="sleep"></span><input type="checkbox" id="sleepOn"></label>
+        <div class="set" id="sleepHours"><span data-t="sleepFrom"></span>
+          <span class="inline"><select id="sleepFrom" data-t-aria="sleepFrom"></select><span data-t="to"></span><select id="sleepTo" data-t-aria="to"></select></span></div>
+      </section>
+
+      <section class="card" id="wifiBox" aria-labelledby="hWifi">
+        <h2 class="heading" id="hWifi"><svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg><span data-t="wifiTitle"></span></h2>
+        <div class="set"><span id="wifiNow"></span>
+          <button class="btn small" onclick="scanWifi()"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span data-t="wifiSearch"></span></button></div>
+        <div id="wifiList" class="nets"></div>
+        <label class="set" style="border-top:1px solid var(--line)"><span data-t="hotspotPw"></span><input type="checkbox" id="hotspotPw"></label>
+        <p class="note" id="wifiMsg" role="status"></p>
+      </section>
+
+      <section class="card" aria-labelledby="hStorage">
+        <h2 class="heading" id="hStorage"><svg class="icon" aria-hidden="true"><use href="#i-disk"/></svg><span data-t="storageTitle"></span></h2>
+        <div id="storageInfo"></div>
+        <label class="set" id="saveToRow"><span data-t="saveTo"></span>
+          <select id="saveTo"><option value="frame" data-t="onFrame"></option><option value="usb" data-t="onUsb"></option></select></label>
+        <label class="set" id="usbFullRow"><span data-t="usbWhenFull"></span><input type="checkbox" id="usbWhenFull"></label>
+        <div class="actions" id="usbActions" style="margin-top:var(--s3)">
+          <button class="btn small" onclick="storageJob('copy')"><span data-t="copyUsb"></span></button>
+          <button class="btn small" onclick="storageJob('move')"><span data-t="moveUsb"></span></button>
+        </div>
+        <p class="note" id="storageMsg" role="status"></p>
+      </section>
+
+      <section class="card" aria-labelledby="hAccess">
+        <h2 class="heading" id="hAccess"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span data-t="accessTitle"></span></h2>
+        <label class="set"><span data-t="requireCode"></span><input type="checkbox" id="requireCode"></label>
+        <p class="note" id="codeNote"></p>
+      </section>
+
+      <section class="card" aria-labelledby="hUpdates">
+        <h2 class="heading" id="hUpdates"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span data-t="updates"></span></h2>
+        <div class="set"><span><span id="version"></span><br><span class="note" id="updateStatus" style="margin:0"></span></span>
+          <button class="btn small" onclick="post('/api/update').then(() => { toast(t('checking')); setTimeout(load, 8000); })"><span data-t="checkNow"></span></button></div>
+        <p class="note" data-t="updatesNote"></p>
+      </section>
+
+      <section class="card wide" aria-labelledby="hStatus">
+        <h2 class="heading" id="hStatus"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><span data-t="statusTitle"></span></h2>
+        <div class="stats" id="statusInfo"></div>
+      </section>
+
+      <section class="card wide" aria-labelledby="hDanger">
+        <div class="set" style="min-height:0;padding:0">
+          <span><h2 class="heading" id="hDanger" data-t="deleteAll"></h2><span class="note" data-t="deleteAllNote" style="display:block;margin-top:var(--s1)"></span></span>
+          <button class="btn danger small" onclick="deleteAll()"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span data-t="deleteAllBtn"></span></button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+</div></main>
+
+<footer><div class="wrap"><span><b>Memento Rebirth</b> <span id="footVersion"></span></span><a href="https://github.com/KnottyCord/Memento-Rebirth" target="_blank" rel="noopener" data-t="about"></a></div></footer>
+
+<div id="viewer" role="dialog" aria-modal="true" aria-labelledby="bigName">
+  <div class="v-top">
+    <button class="icon-btn x" onclick="closeViewer()" data-t-aria="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <div id="bigName"></div>
+    <a class="icon-btn" id="dlBtn" download data-t-aria="download"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg></a>
+  </div>
+  <div class="pic" id="pic">
+    <img id="big" alt="">
+    <button class="icon-btn v-side prev" onclick="move(-1)" data-t-aria="previous"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+    <button class="icon-btn v-side next" onclick="move(1)" data-t-aria="next"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+  </div>
+  <div class="v-bar">
+    <div class="actions">
+      <button class="icon-btn v-arrow" onclick="move(-1)" data-t-aria="previous"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+      <button class="btn primary" onclick="showOnFrame()"><svg class="icon" aria-hidden="true"><use href="#i-frame"/></svg><span data-t="showOnFrame"></span></button>
+      <button class="icon-btn v-arrow" onclick="move(1)" data-t-aria="next"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+    </div>
+    <div class="actions">
+      <button class="btn small" id="rotBtn" onclick="rotate()"><svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg><span data-t="rotate"></span></button>
+      <button class="btn small" id="hideBtn" onclick="toggleHide()"><svg class="icon" aria-hidden="true"><use href="#i-skip"/></svg><span></span></button>
+      <button class="btn small danger" id="delBtn" onclick="askDelete()"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span data-t="delete"></span></button>
+    </div>
+    <label class="switch"><input type="checkbox" id="follow"><span data-t="follow"></span></label>
+  </div>
+</div>
+
+<div id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+  <div class="box">
+    <h2 class="heading" id="confirmTitle"></h2>
+    <p id="confirmName"></p>
+    <p id="confirmText"></p>
+    <input type="text" id="confirmWord" autocomplete="off" autocapitalize="characters" hidden>
+    <div class="actions">
+      <button class="btn" id="confirmNo"></button>
+      <button class="btn danger solid" id="confirmYes"></button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// Every text on the page, in each language. The frame's own screen uses res/values*/strings.xml.
+const T = {
+  en: {
+    navPhotos: 'Photos', navAdd: 'Add', navSave: 'Save', navSettings: 'Settings',
+    now: 'Now on the frame', open: 'Open', starting: 'Starting...',
+    installTitle: 'Put the frame on your home screen', installAdd: 'Add', installHide: 'Hide',
+    installAndroid: 'In your browser\'s menu (⋮ at the top right in Chrome), choose "Add to Home screen". Next time, one tap opens the frame.',
+    installIos: 'Tap Share, then "Add to Home Screen". Next time, one tap opens the frame.',
+    infoShow: 'Show connection info', infoHide: 'Hide connection info ({0})',
+    addTitle: 'Add photos', choose: 'Choose photos', showFirst: 'Show the first one now', dropHint: 'or drop them here',
+    addNote: 'Any photo can be skipped in the slideshow (it stays on the frame) or deleted.',
+    sending: 'Sending {0} of {1}...', added: '{0} photo(s) added.', uploadFailed: 'Upload failed: {0}',
+    library: 'Library', all: 'All', own: 'Added here', skipped: 'Skipped', skippedOne: 'Skipped', onFrame1: 'On frame',
+    emptyTitle: 'No photos yet', emptyText: 'Add photos from this phone or computer, or plug in a USB key with a Photos folder.', emptyFilter: 'Nothing here yet.',
+    count: '{0} photos', countOwn: ', {0} added here', countSkipped: ', {0} skipped',
+    saveTitle: 'Save the photos', saveNote: 'Open any photo and tap Download for the original, full quality file. Or get every photo on the frame at once:',
+    zip: 'Download all photos (ZIP)', zipSize: 'about {0} GB', zipNote: 'It can take a while over Wi-Fi; keep this page open until it is done.',
+    slideshowTitle: 'Slideshow', screenTitle: 'Screen',
+    language: 'Language', slide: 'Each photo stays', order: 'Order', random: 'Random', byName: 'By file name',
+    brightness: 'Brightness', offWhen: 'Turn the screen off when the room is',
+    dark0: 'completely dark (2 min)', dark3: 'very dark', dark5: 'dim', dark7: 'quite dim', darkOld: 'as set before ({0})',
+    sleep: 'Sleep at night', sleepFrom: 'Screen off from', to: 'to',
+    settingsNote: "The frame uses this phone's time zone. Settings are saved as soon as you change them.",
+    updates: 'Updates', checkNow: 'Check now', checking: 'Checking GitHub...', version: 'Version {0}',
+    updatesNote: "The frame checks the project's GitHub page once a day and installs new versions by itself.",
+    seconds: '{0} seconds', minute: '1 minute', minutes: '{0} minutes', saved: 'Saved',
+    close: 'Close', previous: 'Previous', next: 'Next', showOnFrame: 'Show on frame', rotate: 'Rotate', rotated: 'Rotated',
+    download: 'Download', skip: 'Skip in slideshow', unskip: 'Back in slideshow', delete: 'Delete',
+    skippedName: '{0} (skipped in the slideshow)', skippedToast: 'Skipped in the slideshow (still on the frame)', backToast: 'Back in the slideshow',
+    follow: 'The frame follows my swipes', showing: 'Showing on the frame', deleted: 'Deleted',
+    wifiTitle: 'Wi-Fi', wifiSearch: 'Search', wifiOn: 'Connected to {0}', wifiNone: 'Not connected',
+    wifiHotspot: 'The frame is running its own hotspot (no Wi-Fi found).', wifiPass: 'Password for {0}', wifiJoin: 'Connect',
+    wifiJoining: 'The frame is moving to {0}. If it works, connect this phone to {0} and open http://memento-rebirth.local. If the password is wrong, the frame comes back to this network within a minute.',
+    wifiFailed: 'Could not connect to {0}: check the password. The frame stayed on its network.', wifiOk: 'Connected.', secured: 'password protected',
+    storageTitle: 'Storage', frameName: 'Frame', usbName: 'USB key {0}', spaceFree: '{0} GB free of {1} GB', usbPhotos: '{0} photos',
+    usbReadOnly: 'Read only: the frame can show these photos but not write here.', noUsb: 'No USB key plugged in. Photos in a "Photos" folder on a USB key join the slideshow.',
+    saveTo: 'Save new photos on', onFrame: 'the frame', onUsb: 'the USB key',
+    copyUsb: 'Copy all photos to the USB key', moveUsb: 'Move all photos to the USB key', moveOk: 'Move',
+    moveConfirm: 'Move every photo from the frame to the USB key? Each photo is copied and checked, then removed from the frame. The USB key must stay plugged in for these photos to show.',
+    jobRunning: '{0}: {1} of {2} photos', jobCopy: 'Copying', jobMove: 'Moving', jobFailed: '{0} could not be copied',
+    jobSpace: 'Not enough space on the USB key.', jobDone: 'Done.',
+    statusTitle: 'Frame status', statCpu: 'Processor', statMem: 'Free memory', statTemp: 'Temperature', statUp: 'On for',
+    mb: '{0} MB', appMb: 'app {0} MB', hours: '{0} h',
+    accessTitle: 'Access', requireCode: 'Require an access code',
+    hotspotPw: 'Password on the frame\'s own hotspot (shown on screen with a QR code)',
+    usbWhenFull: 'Use the USB key when the frame is full',
+    deleteAll: 'Delete all photos on the frame', deleteAllBtn: 'Delete all', deleteAllNote: 'For giving the frame away. Photos on a USB key stay.',
+    deleteAllAsk: 'This deletes all {0} photos stored on the frame, for good (photos on a USB key stay). Download them first if you want a copy. Type DELETE to confirm.',
+    deleteAllWord: 'DELETE', deletedAll: 'All photos on the frame were deleted.',
+    codeOn: 'Code {0}. It shows on the frame with the connection info; the QR code signs in directly.',
+    codeOff: 'Anyone on this Wi-Fi can open this page. Turn this on if guests use your Wi-Fi.',
+    delTitle: 'Delete this picture?', delNote: 'It is removed from the frame for good. Download it first if you want to keep a copy.', cancel: 'Cancel',
+    online: 'Frame online', offline: 'Frame offline', unreachable: 'Can\'t reach the frame. Check that it is on and on this Wi-Fi.', about: 'About the project',
+  },
+  fr: {
+    navPhotos: 'Photos', navAdd: 'Ajouter', navSave: 'Sauvegarder', navSettings: 'Réglages',
+    now: 'Sur le cadre en ce moment', open: 'Ouvrir', starting: 'Démarrage...',
+    installTitle: 'Mettre le cadre sur l’écran d’accueil', installAdd: 'Ajouter', installHide: 'Masquer',
+    installAndroid: 'Dans le menu du navigateur (⋮ en haut à droite dans Chrome), choisissez « Ajouter à l’écran d’accueil ». La prochaine fois, une touche ouvre le cadre.',
+    installIos: 'Touchez Partager, puis « Sur l’écran d’accueil ». La prochaine fois, une touche ouvre le cadre.',
+    infoShow: 'Afficher la connexion', infoHide: 'Masquer la connexion ({0})',
+    addTitle: 'Ajouter des photos', choose: 'Choisir des photos', showFirst: 'Afficher la première tout de suite', dropHint: 'ou déposez-les ici',
+    addNote: 'Chaque photo peut être retirée du diaporama (elle reste sur le cadre) ou supprimée.',
+    sending: 'Envoi {0} de {1}...', added: '{0} photo(s) ajoutée(s).', uploadFailed: 'Échec de l’envoi : {0}',
+    library: 'Bibliothèque', all: 'Toutes', own: 'Ajoutées ici', skipped: 'Retirées', skippedOne: 'Retirée', onFrame1: 'Sur le cadre',
+    emptyTitle: 'Aucune photo pour l’instant', emptyText: 'Ajoutez des photos depuis ce téléphone ou cet ordinateur, ou branchez une clé USB avec un dossier Photos.', emptyFilter: 'Rien ici pour l’instant.',
+    count: '{0} photos', countOwn: ', {0} ajoutées ici', countSkipped: ', {0} retirées',
+    saveTitle: 'Sauvegarder les photos', saveNote: 'Ouvrez une photo et touchez Télécharger pour obtenir le fichier original, en pleine qualité. Ou récupérez toutes les photos du cadre d’un coup :',
+    zip: 'Télécharger toutes les photos (ZIP)', zipSize: 'environ {0} Go', zipNote: 'Cela peut prendre un moment par Wi-Fi; gardez cette page ouverte jusqu’à la fin.',
+    slideshowTitle: 'Diaporama', screenTitle: 'Écran',
+    language: 'Langue', slide: 'Chaque photo reste', order: 'Ordre', random: 'Aléatoire', byName: 'Par nom de fichier',
+    brightness: 'Luminosité', offWhen: 'Éteindre l’écran quand la pièce est',
+    dark0: 'complètement noire (2 min)', dark3: 'très sombre', dark5: 'sombre', dark7: 'assez sombre', darkOld: 'comme avant ({0})',
+    sleep: 'Veille la nuit', sleepFrom: 'Écran éteint de', to: 'à',
+    settingsNote: 'Le cadre utilise le fuseau horaire de ce téléphone. Les réglages sont enregistrés dès que vous les changez.',
+    updates: 'Mises à jour', checkNow: 'Vérifier', checking: 'Vérification sur GitHub...', version: 'Version {0}',
+    updatesNote: 'Le cadre consulte la page GitHub du projet une fois par jour et installe lui-même les nouvelles versions.',
+    seconds: '{0} secondes', minute: '1 minute', minutes: '{0} minutes', saved: 'Enregistré',
+    close: 'Fermer', previous: 'Précédente', next: 'Suivante', showOnFrame: 'Afficher sur le cadre', rotate: 'Pivoter', rotated: 'Pivotée',
+    download: 'Télécharger', skip: 'Retirer du diaporama', unskip: 'Remettre dans le diaporama', delete: 'Supprimer',
+    skippedName: '{0} (retirée du diaporama)', skippedToast: 'Retirée du diaporama (toujours sur le cadre)', backToast: 'De retour dans le diaporama',
+    follow: 'Le cadre suit mes glissements', showing: 'Affichée sur le cadre', deleted: 'Supprimée',
+    wifiTitle: 'Wi-Fi', wifiSearch: 'Rechercher', wifiOn: 'Connecté à {0}', wifiNone: 'Pas connecté',
+    wifiHotspot: 'Le cadre diffuse son propre Wi-Fi (aucun réseau trouvé).', wifiPass: 'Mot de passe pour {0}', wifiJoin: 'Connecter',
+    wifiJoining: 'Le cadre passe à {0}. Si ça fonctionne, connectez ce téléphone à {0} et ouvrez http://memento-rebirth.local. Si le mot de passe est erroné, le cadre revient sur ce réseau en moins d’une minute.',
+    wifiFailed: 'Connexion à {0} impossible : vérifiez le mot de passe. Le cadre est resté sur son réseau.', wifiOk: 'Connecté.', secured: 'protégé par mot de passe',
+    storageTitle: 'Stockage', frameName: 'Cadre', usbName: 'Clé USB {0}', spaceFree: '{0} Go libres sur {1} Go', usbPhotos: '{0} photos',
+    usbReadOnly: 'Lecture seule : le cadre affiche ces photos mais ne peut pas écrire ici.', noUsb: 'Aucune clé USB branchée. Les photos d’un dossier « Photos » sur une clé USB s’ajoutent au diaporama.',
+    saveTo: 'Enregistrer les nouvelles photos sur', onFrame: 'le cadre', onUsb: 'la clé USB',
+    copyUsb: 'Copier toutes les photos sur la clé USB', moveUsb: 'Déplacer toutes les photos sur la clé USB', moveOk: 'Déplacer',
+    moveConfirm: 'Déplacer toutes les photos du cadre vers la clé USB? Chaque photo est copiée et vérifiée, puis retirée du cadre. La clé doit rester branchée pour que ces photos s’affichent.',
+    jobRunning: '{0} : {1} sur {2} photos', jobCopy: 'Copie', jobMove: 'Déplacement', jobFailed: '{0} n’ont pas pu être copiées',
+    jobSpace: 'Pas assez d’espace sur la clé USB.', jobDone: 'Terminé.',
+    statusTitle: 'État du cadre', statCpu: 'Processeur', statMem: 'Mémoire libre', statTemp: 'Température', statUp: 'Allumé depuis',
+    mb: '{0} Mo', appMb: 'appli {0} Mo', hours: '{0} h',
+    accessTitle: 'Accès', requireCode: 'Exiger un code d’accès',
+    hotspotPw: 'Mot de passe sur le Wi-Fi du cadre (affiché à l’écran avec un code QR)',
+    usbWhenFull: 'Utiliser la clé USB quand le cadre est plein',
+    deleteAll: 'Supprimer toutes les photos du cadre', deleteAllBtn: 'Tout supprimer', deleteAllNote: 'Pour donner le cadre. Les photos d’une clé USB restent.',
+    deleteAllAsk: 'Ceci supprime pour de bon les {0} photos enregistrées sur le cadre (les photos d’une clé USB restent). Téléchargez-les d’abord si vous voulez une copie. Tapez SUPPRIMER pour confirmer.',
+    deleteAllWord: 'SUPPRIMER', deletedAll: 'Toutes les photos du cadre ont été supprimées.',
+    codeOn: 'Code {0}. Il s’affiche sur le cadre avec l’info de connexion; le code QR connecte directement.',
+    codeOff: 'Toute personne sur ce Wi-Fi peut ouvrir cette page. Activez ceci si des invités utilisent votre Wi-Fi.',
+    delTitle: 'Supprimer cette photo?', delNote: 'Elle sera retirée du cadre pour de bon. Téléchargez-la d’abord si vous voulez en garder une copie.', cancel: 'Annuler',
+    online: 'Cadre en ligne', offline: 'Cadre hors ligne', unreachable: 'Impossible de joindre le cadre. Vérifiez qu’il est allumé et sur ce Wi-Fi.', about: 'À propos du projet',
+  },
+};
+let lang = 'en';
+function t(key, ...a) { return (T[lang][key] || T.en[key] || key).replace(/\{(\d)\}/g, (_, i) => a[i]); }
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
+  document.querySelectorAll('[data-t-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.tAria)));
+  const sel = $('slide'), cur = sel.value;
+  sel.innerHTML = '';
+  for (const v of [5, 10, 15, 20, 25, 30, 60, 300, 900]) sel.add(new Option(v < 60 ? t('seconds', v) : v === 60 ? t('minute') : t('minutes', v / 60), v));
+  if (cur) sel.value = cur;
+  paintInfo();
+  paintInstall();
+  paintConn();
+  if (state.photos) { render(); paintNow(); paintSystem(); loadWifi().catch(() => {}); }
+}
+
+// Home screen shortcut: offered until it is used from there or hidden. The browser's own install
+// button (beforeinstallprompt) only comes on HTTPS, so the card mostly explains the menu.
+let installEvt;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; paintInstall(); });
+function paintInstall() {
+  const fromHome = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  $('install').style.display = fromHome || localStorage.installHidden ? 'none' : '';
+  $('installHow').textContent = t(/iPhone|iPad/.test(navigator.userAgent) ? 'installIos' : 'installAndroid');
+  $('installAdd').style.display = installEvt ? '' : 'none';
+}
+function addToHome() { installEvt.prompt(); installEvt = null; paintInstall(); }
+
+let state = {}, photos = [], filter = 'all', view = [], at = -1;
+const $ = id => document.getElementById(id);
+const enc = encodeURIComponent;
+const svg = (id, cls) => '<svg class="icon ' + (cls || '') + '" aria-hidden="true"><use href="#' + id + '"/></svg>';
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+// Menu: one page at a time, remembered in the address (#photos, #add, ...).
+function showPage(name) {
+  if (!document.querySelector('nav [data-page="' + name + '"]')) name = 'photos';
+  document.querySelectorAll('nav button').forEach(b => {
+    b.classList.toggle('on', b.dataset.page === name);
+    if (b.dataset.page === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.dataset.page === name));
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showPage(b.dataset.page));
+showPage(location.hash.slice(1));
+addEventListener('hashchange', () => showPage(location.hash.slice(1)));  // links and the back button
+addEventListener('scroll', () => $('bar').classList.toggle('scrolled', scrollY > 4), { passive: true });
+
+// Connection info on the frame: 10 s with a countdown here and on the frame; tap again to hide it.
+let infoLeft = 0;
+function paintInfo() { $('infoTxt').textContent = infoLeft > 0 ? t('infoHide', infoLeft) : t('infoShow'); }
+function toggleInfo() {
+  const on = infoLeft <= 0;
+  post('/api/info', { on: on ? 1 : 0 }).then(() => { infoLeft = on ? 10 : 0; paintInfo(); });
+}
+setInterval(() => { if (infoLeft > 0) { infoLeft--; paintInfo(); } }, 1000);
+
+// Photo URLs carry the file's time, so a rotated photo is fetched again.
+function src(path, p) { return path + enc(p.n) + '?t=' + (p.t || 0); }
+function rotate() {
+  const p = photos[at];
+  post('/api/rotate', { n: p.n, dir: 'right' }).then(() => { p.t = Date.now(); paint(); toast(t('rotated')); });
+}
+
+function toast(msg) {
+  $('toast').textContent = msg; $('toast').classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('show'), 2400);
+}
+function post(url, data) {
+  return fetch(url, { method: 'POST', body: new URLSearchParams(data || {}) }).then(r => {
+    if (!r.ok) return r.text().then(m => { toast(m); throw new Error(m); });
+    return r;
+  });
+}
+
+// Online pill: green while /api/state answers, red when it stops.
+let online = null;
+function paintConn() {
+  $('conn').hidden = online === null;
+  $('conn').dataset.tone = online ? 'ok' : 'err';
+  $('conn').lastChild.textContent = t(online ? 'online' : 'offline');
+}
+function setOnline(on) {
+  if (online === on) return;
+  if (online !== null || !on) toast(on ? t('online') : t('unreachable'));
+  online = on; paintConn();
+}
+function getState() {
+  return fetch('/api/state', { cache: 'no-store' }).then(r => r.json()).then(s => { setOnline(true); return s; }, e => { setOnline(false); throw e; });
+}
+
+async function load() {
+  state = await getState();
+  if (!state.photos) { location.reload(); return; }
+  photos = state.photos;
+  if (state.settings.lang !== lang) { lang = state.settings.lang in T ? state.settings.lang : 'en'; applyLang(); }
+  $('version').textContent = $('footVersion').textContent = t('version', state.version);
+  infoLeft = state.info; paintInfo();
+  $('updateStatus').textContent = state.update.status;
+  $('zipSize').textContent = t('zipSize', (state.bytes / 1e9).toFixed(1));
+  paintNow();
+  for (const [k, v] of Object.entries(state.settings)) {
+    const e = $(k);
+    if (!e) continue;
+    if (e.type === 'checkbox') e.checked = v; else e.value = typeof v === 'boolean' ? (v ? 1 : 0) : v;
+  }
+  paintSleep();
+  paintSystem();
+  if (![...$('slide').options].some(o => o.value == state.settings.slide))
+    $('slide').add(new Option(t('seconds', state.settings.slide), state.settings.slide), 0), $('slide').value = state.settings.slide;
+  if (![...$('offThreshold').options].some(o => o.value == state.settings.offThreshold))
+    $('offThreshold').add(new Option(t('darkOld', state.settings.offThreshold), state.settings.offThreshold)),
+    $('offThreshold').value = state.settings.offThreshold;
+  render();
+}
+
+// "Now on the frame": the photo inside a drawing of the frame.
+function paintNow() {
+  const p = photos.find(x => x.n === state.current);
+  $('nowName').textContent = state.current ? state.current.replace(/^usb\//, '') : t('starting');
+  $('nowOpen').disabled = !p;
+  if (p) {
+    const img = $('nowImg'), url = src('/thumb/', p);
+    if (img.dataset.src !== url) { img.dataset.src = url; img.alt = state.current; img.src = url; }
+    img.hidden = false; $('nowIdle').hidden = true;
+  }
+}
+
+function render() {
+  view = photos.filter(p => filter === 'all' || (filter === 'own' ? p.own : p.hidden));
+  const own = photos.filter(p => p.own).length, hid = photos.filter(p => p.hidden).length;
+  $('count').textContent = t('count', photos.length) + (own ? t('countOwn', own) : '') + (hid ? t('countSkipped', hid) : '');
+  const g = $('grid'); g.innerHTML = '';
+  g.style.display = view.length ? '' : 'block';
+  if (!view.length) {
+    const box = el('div', 'card empty');
+    box.innerHTML = '<div class="art"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></div>';
+    box.append(el('h3', 'title', photos.length ? t('emptyFilter') : t('emptyTitle')));
+    if (!photos.length) {
+      box.append(el('p', '', t('emptyText')));
+      const b = el('button', 'btn primary'); b.innerHTML = svg('i-add') + '<span></span>'; b.lastChild.textContent = t('addTitle');
+      b.onclick = () => showPage('add'); box.append(b);
+    }
+    g.append(box);
+    return;
+  }
+  view.forEach(p => {
+    const b = el('button', 'tile' + (p.hidden ? ' hid' : '') + (p.n === state.current ? ' cur' : ''));
+    b.dataset.n = p.n;
+    b.setAttribute('aria-label', p.hidden ? t('skippedName', p.n) : p.n);
+    const img = new Image();
+    img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = src('/thumb/', p);
+    img.onload = () => img.classList.add('in');
+    b.append(img);
+    b.insertAdjacentHTML('beforeend', '<span class="badge on-frame"><span class="dot"></span></span><span class="badge skip">' + svg('i-skip') + '</span>');
+    b.querySelector('.on-frame').append(t('onFrame1'));
+    b.querySelector('.skip').append(t('skippedOne'));
+    b.onclick = () => openViewer(photos.indexOf(p));
+    g.appendChild(b);
+  });
+}
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+  filter = b.dataset.f; render();
+});
+
+// Viewer: swipe left and right; with "follows", every swipe changes the frame too.
+let opener = null;
+function openViewer(i) {
+  if (i < 0) return;
+  at = i; opener = document.activeElement;
+  $('viewer').classList.add('open'); document.body.style.overflow = 'hidden';
+  paint(); $('viewer').querySelector('.x').focus();
+}
+function closeViewer() {
+  $('viewer').classList.remove('open'); document.body.style.overflow = '';
+  load().catch(() => {}).then(() => {  // the grid was redrawn: focus the same photo again
+    const back = opener && opener.dataset && opener.dataset.n && document.querySelector('.tile[data-n="' + CSS.escape(opener.dataset.n) + '"]');
+    (back || opener || document.body).focus();
+  });
+}
+function paint() {
+  const p = photos[at];
+  // The thumbnail (already loaded by the grid) at once, then the phone-sized copy when it arrives.
+  $('big').src = src('/thumb/', p); $('big').alt = p.n;
+  const full = new Image();
+  full.onload = () => { if (photos[at] === p) $('big').src = full.src; };
+  full.src = src('/view/', p);
+  $('bigName').textContent = p.hidden ? t('skippedName', p.n) : p.n;
+  $('dlBtn').href = '/photo/' + enc(p.n) + '?dl=1';
+  $('hideBtn').lastChild.textContent = p.hidden ? t('unskip') : t('skip');
+  $('rotBtn').style.display = /\.jpe?g$/i.test(p.n) ? '' : 'none';
+  new Image().src = src('/view/', photos[(at + 1) % photos.length]);  // preload the next one
+}
+function move(d) {
+  at = (at + d + photos.length) % photos.length; paint();
+  if ($('follow').checked) showOnFrame(true);
+}
+function showOnFrame(quiet) {
+  post('/api/show', { n: photos[at].n }).then(() => { state.current = photos[at].n; paintNow(); if (!quiet) toast(t('showing')); });
+}
+function toggleHide() {
+  const p = photos[at];
+  post('/api/hide', { n: p.n, on: p.hidden ? 0 : 1 }).then(() => { p.hidden = !p.hidden; paint(); toast(p.hidden ? t('skippedToast') : t('backToast')); });
+}
+function askDelete() {
+  const p = photos[at];
+  ask({ title: t('delTitle'), name: p.n, text: t('delNote'), yes: t('delete') }).then(ok => ok && del());
+}
+function del() {
+  const p = photos[at];
+  post('/api/delete', { n: p.n }).then(() => { photos.splice(at, 1); toast(t('deleted')); if (!photos.length) return closeViewer(); at %= photos.length; paint(); });
+}
+let x0 = null;
+$('pic').addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
+$('pic').addEventListener('touchmove', e => { if (x0 !== null) $('big').style.transform = 'translateX(' + (e.touches[0].clientX - x0) + 'px)'; }, { passive: true });
+$('pic').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - x0; x0 = null; $('big').style.transform = '';
+  if (Math.abs(dx) > 50) move(dx < 0 ? 1 : -1);
+});
+document.addEventListener('keydown', e => {
+  if ($('confirm').classList.contains('open')) { if (e.key === 'Escape') answer(false); return; }
+  if (!$('viewer').classList.contains('open')) return;
+  if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); else if (e.key === 'Escape') closeViewer();
+  else if (e.key === 'Tab') trap(e, $('viewer'));
+});
+
+// Confirmation dialog for anything that deletes or moves photos. With `word`, the button only
+// works once that word is typed.
+let answer = () => {};
+function ask({ title, name, text, yes, word }) {
+  const box = $('confirm'), w = $('confirmWord'), back = document.activeElement;
+  $('confirmTitle').textContent = title; $('confirmName').textContent = name || ''; $('confirmName').hidden = !name;
+  $('confirmText').textContent = text;
+  $('confirmYes').textContent = yes; $('confirmNo').textContent = t('cancel');
+  w.hidden = !word; w.value = ''; w.setAttribute('aria-label', word || '');
+  $('confirmYes').disabled = !!word;
+  w.oninput = () => $('confirmYes').disabled = w.value.trim().toUpperCase() !== word;
+  box.classList.add('open'); (word ? w : $('confirmNo')).focus();
+  return new Promise(res => {
+    answer = ok => { box.classList.remove('open'); answer = () => {}; if (back) back.focus(); res(ok); };
+  });
+}
+$('confirmYes').onclick = () => answer(true);
+$('confirmNo').onclick = () => answer(false);
+$('confirm').onclick = e => { if (e.target === $('confirm')) answer(false); };
+$('confirm').addEventListener('keydown', e => { if (e.key === 'Tab') trap(e, $('confirm')); });
+function trap(e, box) {  // keep Tab inside an open dialog
+  const f = [...box.querySelectorAll('button, a[href], input, select')].filter(x => !x.disabled && !x.hidden && x.offsetParent);
+  if (!f.length) return;
+  if (e.shiftKey && document.activeElement === f[0]) { f[f.length - 1].focus(); e.preventDefault(); }
+  else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { f[0].focus(); e.preventDefault(); }
+}
+
+// Uploads: one request per photo, so each one shows its progress.
+async function upload(files) {
+  if (!files.length) return;
+  const bar = $('progress'); bar.style.display = 'block';
+  for (let i = 0; i < files.length; i++) {
+    $('uploadNote').textContent = t('sending', i + 1, files.length);
+    await new Promise((ok, fail) => {
+      const fd = new FormData(); fd.append('photo', files[i], files[i].name);
+      const x = new XMLHttpRequest();
+      x.open('POST', '/api/upload?show=' + (i === 0 && $('showFirst').checked ? 1 : 0));
+      x.upload.onprogress = e => bar.firstChild.style.width = ((i + e.loaded / e.total) / files.length * 100) + '%';
+      x.onload = () => x.status === 200 ? ok() : (toast(x.responseText), ok());
+      x.onerror = fail; x.send(fd);
+    }).catch(() => toast(t('uploadFailed', files[i].name)));
+  }
+  bar.style.display = 'none'; bar.firstChild.style.width = 0; $('files').value = '';
+  $('uploadNote').textContent = t('added', files.length);
+  load();
+}
+$('files').onchange = () => upload([...$('files').files]);
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
+drop.addEventListener('drop', e => { e.preventDefault(); upload([...e.dataTransfer.files].filter(f => f.type.startsWith('image/'))); });
+
+// Wi-Fi: current network, search, move the frame to another network.
+function bars(level) {
+  let h = '<span class="sig" aria-hidden="true">';
+  for (let i = 1; i <= 4; i++) h += '<i class="' + (i <= Math.max(1, level) ? 'on' : '') + '" style="height:' + (i * 25) + '%"></i>';
+  return h + '</span>';
+}
+let wifiState = {}, joiningSsid = '';
+async function loadWifi() {
+  wifiState = await (await fetch('/api/wifi', { cache: 'no-store' })).json();
+  const now = $('wifiNow');
+  now.textContent = wifiState.hotspot ? t('wifiHotspot') : wifiState.ssid ? t('wifiOn', wifiState.ssid) + ' ' : t('wifiNone');
+  if (!wifiState.hotspot && wifiState.ssid) now.insertAdjacentHTML('beforeend', bars(wifiState.level));
+  if (joiningSsid && wifiState.result) { $('wifiMsg').textContent = wifiState.result === 'ok' ? t('wifiOk') : t('wifiFailed', joiningSsid); joiningSsid = ''; }
+  const list = $('wifiList'); list.innerHTML = '';
+  wifiState.networks.forEach(n => {
+    const row = el('div', 'net'), b = el('button');
+    b.append(el('span', 'name', n.ssid));
+    if (n.secure) { b.insertAdjacentHTML('beforeend', svg('i-lock')); b.lastChild.setAttribute('aria-label', t('secured')); b.lastChild.removeAttribute('aria-hidden'); b.lastChild.setAttribute('role', 'img'); }
+    b.insertAdjacentHTML('beforeend', bars(n.level));
+    b.onclick = () => askPassword(row, n);
+    row.appendChild(b); list.appendChild(row);
+  });
+}
+function askPassword(row, n) {
+  if (row.querySelector('form')) return;
+  const box = el('form');
+  const pw = el('input'); pw.type = 'password'; pw.autocomplete = 'off';
+  pw.setAttribute('aria-label', t('wifiPass', n.ssid)); pw.placeholder = t('wifiPass', n.ssid);
+  if (!n.secure) pw.style.display = 'none';
+  const go = el('button', 'btn primary small', t('wifiJoin'));
+  box.onsubmit = e => {
+    e.preventDefault();
+    post('/api/wifi/join', { ssid: n.ssid, password: pw.value }).then(() => {
+      joiningSsid = n.ssid; $('wifiMsg').textContent = t('wifiJoining', n.ssid); box.remove();
+      const poll = setInterval(() => loadWifi().then(() => { if (!joiningSsid) clearInterval(poll); }).catch(() => clearInterval(poll)), 5000);
+    });
+  };
+  box.append(pw, go); row.appendChild(box); (n.secure ? pw : go).focus();
+}
+function scanWifi() { post('/api/wifi/scan').then(() => setTimeout(loadWifi, 4000)); }
+
+// Storage, frame status and access code: refreshed with the rest of the state.
+const gb = b => (b / 1e9).toFixed(1);
+function space(name, free, total, extra) {
+  const d = el('div', 'space'), r = el('div', 'row');
+  r.append(el('strong', '', name), el('span', 'meta', t('spaceFree', gb(free), gb(total))));
+  const m = el('div', 'meter'), fill = el('span');
+  fill.style.width = total ? (100 * (total - free) / total).toFixed(1) + '%' : '0';
+  m.setAttribute('role', 'img'); m.setAttribute('aria-label', name + ': ' + t('spaceFree', gb(free), gb(total)));
+  m.append(fill); d.append(r, m);
+  if (extra) d.append(el('div', 'meta', extra));
+  return d;
+}
+function paintSystem() {
+  const st = state.storage, box = $('storageInfo'); box.innerHTML = '';
+  box.append(space(t('frameName'), st.free, st.total));
+  st.usb.forEach(k => box.append(space(t('usbName', k.name), k.free, k.total, t('usbPhotos', k.photos) + (k.writable ? '' : ' · ' + t('usbReadOnly')))));
+  if (!st.usb.length) box.append(el('p', 'note', t('noUsb')));
+  const canWrite = st.usb.some(k => k.writable);
+  $('saveToRow').style.display = $('usbActions').style.display = canWrite ? '' : 'none';
+  $('storageMsg').textContent = st.job ? t('jobRunning', t(st.job === 'move' ? 'jobMove' : 'jobCopy'), st.done, st.jobTotal)
+    : st.error === 'space' ? t('jobSpace') : st.failed ? t('jobFailed', st.failed) : '';
+  const s = state.status, stats = $('statusInfo'); stats.innerHTML = '';
+  [[t('statCpu'), s.cpu < 0 ? '…' : s.cpu + ' %', ''], [t('statMem'), t('mb', s.freeMb), t('appMb', s.appMb)],
+   [t('statTemp'), s.tempC < 0 ? '…' : s.tempC + ' °C', ''], [t('statUp'), t('hours', s.uptimeH), '']].forEach(([k, v, sub]) => {
+    const d = el('div', 'stat'); d.append(el('p', 'label', k), el('b', '', v)); if (sub) d.append(el('span', 'note', sub)); stats.append(d);
+  });
+  $('hotspotPw').checked = !state.settings.hotspotOpen;
+  $('usbFullRow').style.display = st.usb.length ? '' : 'none';
+  $('codeNote').textContent = state.settings.requireCode ? t('codeOn', state.settings.code) : t('codeOff');
+}
+function deleteAll() {
+  const onFrame = photos.filter(p => !p.n.startsWith('usb/')).length;
+  ask({ title: t('deleteAll'), text: t('deleteAllAsk', onFrame), yes: t('deleteAllBtn'), word: t('deleteAllWord') }).then(ok => {
+    if (ok) post('/api/deleteAll', { confirm: 'all' }).then(() => { toast(t('deletedAll')); load(); });
+  });
+}
+// "Password on the hotspot" is the opposite of the stored hotspotOpen setting.
+$('hotspotPw').onchange = () => post('/api/settings', { hotspotOpen: $('hotspotPw').checked ? 0 : 1 }).then(() => toast(t('saved')));
+function storageJob(action) {
+  const go = () => post('/api/storage', { action }).then(() => toast(t(action === 'move' ? 'jobMove' : 'jobCopy')));
+  if (action !== 'move') return go();
+  ask({ title: t('moveUsb'), text: t('moveConfirm'), yes: t('moveOk') }).then(ok => ok && go());
+}
+
+// Sleep hours only show while "Sleep at night" is on.
+function paintSleep() { $('sleepHours').style.display = $('sleepOn').checked ? '' : 'none'; }
+$('sleepOn').addEventListener('change', paintSleep);
+
+// Settings: saved on every change. The language changes the page and the frame's screen.
+for (let h = 0; h < 24; h++) for (const s of ['sleepFrom', 'sleepTo']) $(s).add(new Option(h + ':00', h));
+for (const id of ['lang', 'slide', 'shuffle', 'brightnessOffset', 'offThreshold', 'sleepOn', 'sleepFrom', 'sleepTo', 'requireCode', 'saveTo', 'usbWhenFull'])
+  $(id).onchange = () => post('/api/settings', { [id]: $(id).type === 'checkbox' ? ($(id).checked ? 1 : 0) : $(id).value }).then(() => {
+    if (id === 'lang') { lang = $(id).value; applyLang(); load(); }
+    if (id === 'requireCode') load();
+    toast(t('saved'));
+  });
+
+applyLang();
+loadWifi().catch(() => {});
+setInterval(() => {  // Settings page: refresh storage, copy progress and frame status only
+  if (location.hash !== '#settings') return;
+  getState().then(st => { state.storage = st.storage; state.status = st.status; paintSystem(); }).catch(() => {});
+}, 10000);
+post('/api/timezone', { id: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => {});
+load().catch(() => {});
+setInterval(() => { if (!$('viewer').classList.contains('open')) getState().then(s => {
+  if (!photos.length && s.photos) return load();
+  if (s.current !== state.current) { state.current = s.current; paintNow();
+    document.querySelectorAll('#grid .tile').forEach(b => b.classList.toggle('cur', b.dataset.n === s.current)); }
+}).catch(() => {}); }, 15000);
+</script>
+</body>
+</html>

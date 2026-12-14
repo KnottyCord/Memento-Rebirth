@@ -1,9 +1,17 @@
 package org.mementorebirth.frame;
 
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Point;
+import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
@@ -19,7 +27,13 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 
 import java.io.File;
 import java.io.IOException;
@@ -28,77 +42,93 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
-/** HOME screen: fullscreen slideshow of /sdcard/Photos, IP overlay, LAN web server. */
+/** HOME screen: splash, fullscreen slideshow, backlight from the light sensor, LAN web server. */
 public class MainActivity extends Activity {
     static final String TAG = "MementoRebirth";
+    static final String HOST = "memento-rebirth";  // the frame's network name, set by boot.sh
     static final int PORT = 8080;
-    // ponytail: fixed timings; they become settings with the web UI in version 2
-    static final long SLIDE_MS = 15000, FADE_MS = 1000;
-    private static final long OVERLAY_MS = 10000;
+    private static final long FADE_MS = 1000, INFO_MS = 10000;
     private static final long BOOT_MAX_MS = 60000;  // give up waiting for Wi-Fi after this
 
-    /** Name of the photo on screen now, for the web app. */
-    static volatile String showing;
-
+    Config config;
+    Updater updater;
+    Wifi wifi;
+    private Mdns mdns;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private HandlerThread decoderThread;
     private Handler decoder;
     private WebServer web;
+    private Light light;
 
     private ImageView front, back;   // two stacked views so photos cross-fade
-    private TextView overlay;
-    private long overlayUntil;
+    private View dim;                // black layer: dims below the lowest backlight level
+    private View splash;
+    private ImageView qr;
+    private TextView connect, countdown, byline, version;
+    private String usbNote = "";
+    private String qrText;
+    private volatile long splashUntil;  // read by the light thread too
     private boolean waitingForIp = true;
     private int screenW, screenH;
     private volatile boolean resumed;
-    private volatile int photoCount;
+    private volatile String current = "";
     private List<File> queue = new ArrayList<>();  // decoder thread only
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Fullscreen theme only: immersive mode pops a "swipe down to exit" hint nobody can tap.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        config = new Config(this);
 
         Point size = new Point();
         getWindowManager().getDefaultDisplay().getRealSize(size);  // 1920x1080 on the frame
         screenW = size.x;
         screenH = size.y;
 
-        FrameLayout stage = new FrameLayout(this);
-        back = photoView();
-        front = photoView();
-        stage.addView(back);
-        stage.addView(front);
-
-        overlay = new TextView(this);
-        overlay.setTextColor(Color.WHITE);
-        overlay.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
-        overlay.setBackgroundColor(0xB0000000);
-        int pad = screenH / 40;
-        overlay.setPadding(pad * 2, pad, pad * 2, pad);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.LEFT);
-        lp.setMargins(pad * 2, pad * 2, pad * 2, pad * 2);
-
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
-        root.addView(stage);
-        root.addView(overlay, lp);
+        back = photoView();
+        front = photoView();
+        root.addView(back);
+        root.addView(front);
+        dim = new View(this);
+        dim.setBackgroundColor(Color.BLACK);
+        dim.setAlpha(0f);
+        root.addView(dim);
+        splash = buildSplash();
+        root.addView(splash);
         setContentView(root);
 
-        // Boot screen: stays up until Wi-Fi has an IP (at most BOOT_MAX_MS), then the photos.
-        overlayUntil = SystemClock.uptimeMillis() + BOOT_MAX_MS;
+        // Splash: stays up until Wi-Fi has an IP (at most BOOT_MAX_MS), plus INFO_MS, then photos.
+        splashUntil = SystemClock.uptimeMillis() + BOOT_MAX_MS;
 
         decoderThread = new HandlerThread("decoder");
         decoderThread.start();
         decoder = new Handler(decoderThread.getLooper());
+        light = new Light(this);
+        updater = new Updater(this);
+        updater.start();
 
-        web = new WebServer(this, PORT);
+        wifi = new Wifi(this, config);
+        wifi.start();
+        mdns = new Mdns(this);
+        mdns.start();
+        new CaptiveDns().start();
+        // Wi-Fi rescue from a USB key, like the stock app (GUIDE.md, Wi-Fi from a USB key): at start and when a key is plugged in.
+        checkUsbKey();
+        IntentFilter usb = new IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
+        usb.addDataScheme("file");
+        registerReceiver(usbReceiver, usb);
+
+        web = new WebServer(PORT, this);
         try {
             web.start(5000, true);
         } catch (IOException e) {
@@ -113,14 +143,108 @@ public class MainActivity extends Activity {
         return v;
     }
 
+    private TextView text(String s, float sizePx, int color) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextColor(color);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx);
+        t.setGravity(Gravity.CENTER);
+        return t;
+    }
+
+    /** Logo, name, author, version, and how to reach the frame from a phone. */
+    private View buildSplash() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackgroundColor(0xF00C0E11);  // brand colors: see the tokens in assets/index.html
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.logo);
+        box.addView(logo, new LinearLayout.LayoutParams(screenH / 4, screenH / 4));
+        TextView title = text("Memento Rebirth", screenH / 13f, 0xFFECEFF2);
+        title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        box.addView(title);
+        byline = text("", screenH / 34f, 0xFF3CC2B6);
+        box.addView(byline);
+        version = text("", screenH / 44f, 0xFF8A939D);
+        box.addView(version);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int q = screenH / 4;
+        qr = new ImageView(this);
+        LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(q, q);
+        qp.rightMargin = screenH / 30;
+        row.addView(qr, qp);
+        connect = text("", screenH / 30f, Color.WHITE);
+        connect.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        connect.setMaxWidth(screenW * 2 / 3);  // long hotspot text wraps instead of running off the screen
+        row.addView(connect);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rp.topMargin = screenH / 18;
+        box.addView(row, rp);
+        countdown = text("", screenH / 40f, 0xFF8A939D);
+        countdown.setPadding(0, screenH / 30, 0, 0);
+        box.addView(countdown);
+        return box;
+    }
+
+    private final BroadcastReceiver usbReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            checkUsbKey();
+        }
+    };
+
+    private void checkUsbKey() {
+        new Thread("usb") {
+            @Override
+            public void run() {
+                String ssid = wifi.setupFromUsb();
+                if (ssid != null) {
+                    usbNote = str(R.string.wifi_from_usb, ssid);
+                    showInfo();
+                }
+            }
+        }.start();
+    }
+
+    private Resources res;
+    private String resLang;
+
+    /** Text in the language chosen on the web page. Any thread. */
+    synchronized String str(int id, Object... args) {
+        return localized().getString(id, args);
+    }
+
+    private synchronized Resources localized() {
+        String lang = config.lang();
+        if (!lang.equals(resLang)) {
+            Configuration c = new Configuration(getResources().getConfiguration());
+            c.locale = new Locale(lang);
+            res = createConfigurationContext(c).getResources();
+            resLang = lang;
+        }
+        return res;
+    }
+
+    String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         resumed = true;
         ui.post(tick);
         decoder.post(nextSlide);
+        light.resume();
     }
 
     @Override
@@ -128,12 +252,16 @@ public class MainActivity extends Activity {
         resumed = false;
         ui.removeCallbacks(tick);
         decoder.removeCallbacks(nextSlide);
+        light.pause();
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
         web.stop();
+        mdns.shutdown();
+        unregisterReceiver(usbReceiver);
+        light.stop();
         decoderThread.quit();
         super.onDestroy();
     }
@@ -141,66 +269,206 @@ public class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
-            Log.i(TAG, "key " + e.getKeyCode());  // tells us which keycodes the frame's buttons send
-            overlayUntil = SystemClock.uptimeMillis() + OVERLAY_MS;
-            ui.removeCallbacks(tick);
-            ui.post(tick);
+            Log.i(TAG, "key " + e.getKeyCode());  // a USB keyboard or IR remote, if one is plugged in
+            showInfo();
         }
         // Back would close the home screen; swallow it. Everything else goes on as usual.
         return e.getKeyCode() == KeyEvent.KEYCODE_BACK || super.dispatchKeyEvent(e);
     }
 
-    /** Once a second: refresh the overlay while it is up. Only a key press brings it back. */
+    /** Shows the splash (with the address and code) for 10 seconds. Any thread. */
+    void showInfo() { showInfo(INFO_MS); }
+
+    void showInfo(final long ms) {
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                splashUntil = SystemClock.uptimeMillis() + ms;
+                ui.removeCallbacks(tick);
+                ui.post(tick);
+            }
+        });
+    }
+
+    /** Hides the splash now (the web page's "Hide info on frame"). Any thread. */
+    void hideInfo() {
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                splashUntil = 0;
+                waitingForIp = false;
+                ui.removeCallbacks(tick);
+                ui.post(tick);
+            }
+        });
+    }
+
+    /** Seconds the splash stays up, 0 when hidden. While the frame runs its hotspot it stays up. */
+    int infoSeconds() {
+        if (wifi != null && wifi.hotspotOn()) return 3600;
+        return (int) Math.max(0, (splashUntil - SystemClock.uptimeMillis() + 999) / 1000);
+    }
+
+    /** Black layer over the photos, 0 (none) to 1 (black). Any thread. */
+    void setDim(final float alpha) {
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                dim.setAlpha(alpha);
+            }
+        });
+    }
+
+    /** Inside the sleep hours set on the web page. */
+    boolean sleeping() {
+        if (!config.sleepOn()) return false;
+        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY), from = config.sleepFrom(), to = config.sleepTo();
+        return from <= to ? h >= from && h < to : h >= from || h < to;
+    }
+
+    void setTimeZone(String id) {
+        if (!id.equals(java.util.TimeZone.getDefault().getID())) {
+            ((AlarmManager) getSystemService(ALARM_SERVICE)).setTimeZone(id);
+            Log.i(TAG, "time zone " + id);
+        }
+    }
+
+    String current() { return current; }
+
+    /** No port in the address once boot.sh redirects port 80 (GUIDE.md, The boot hook). */
+    static String port() {
+        return "1".equals(sysprop("rebirth.port80")) ? "" : ":" + PORT;
+    }
+
+    static String sysprop(String key) {
+        try {
+            return (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class).invoke(null, key);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Once a second: refresh the splash while it is up. */
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
             String ip = ipAddress();
             if (waitingForIp && ip != null) {
                 waitingForIp = false;
-                overlayUntil = Math.min(overlayUntil, SystemClock.uptimeMillis() + OVERLAY_MS);
+                splashUntil = Math.min(splashUntil, SystemClock.uptimeMillis() + INFO_MS);
             }
-            boolean visible = SystemClock.uptimeMillis() < overlayUntil;
+            boolean visible = infoSeconds() > 0;  // always while the hotspot is on: the only way to reach the frame
             if (visible) {
-                overlay.setText("Memento Rebirth\n"
-                        + (ip == null ? "No network" : "IP " + ip + "    http://" + ip + ":" + PORT)
-                        + "\n" + photoCount + " photos");
+                byline.setText(str(R.string.by_author));
+                version.setText(str(R.string.version, versionName()));
+                String link;
+                if (wifi.hotspotOn()) {  // no Wi-Fi: join the frame's own hotspot (the QR code joins it)
+                    String pw = config.hotspotPassword();
+                    boolean open = config.hotspotOpen();
+                    connect.setText((open ? str(R.string.hotspot_open, Wifi.AP_SSID) : str(R.string.hotspot, Wifi.AP_SSID, pw))
+                            + "\n" + str(R.string.then_open, "http://" + Wifi.AP_IP + port()));
+                    link = open ? "WIFI:T:nopass;S:" + Wifi.AP_SSID + ";;" : "WIFI:T:WPA;S:" + Wifi.AP_SSID + ";P:" + pw + ";;";
+                } else if (ip == null) {
+                    connect.setText(str(R.string.connecting));
+                    link = null;
+                } else if (wifi.joinedRecently() != null) {  // just set up from a phone: scan to open
+                    connect.setText(str(R.string.joined, wifi.joinedRecently()));
+                    link = "http://" + ip + port() + "/" + (config.requireCode() ? "?k=" + config.code() : "");
+                } else {
+                    connect.setText(str(R.string.open_on_phone) + "\n" + "http://" + Mdns.NAME + port()
+                            + (config.requireCode() ? "\n\n" + str(R.string.access_code, config.code()) : "")
+                            + (usbNote.isEmpty() ? "" : "\n\n" + usbNote));
+                    link = "http://" + ip + port() + "/" + (config.requireCode() ? "?k=" + config.code() : "");
+                }
+                if (link == null) {
+                    qr.setVisibility(View.GONE);
+                } else {
+                    if (!link.equals(qrText)) {
+                        qr.setImageBitmap(qrCode(link, qr.getLayoutParams().width));
+                        qrText = link;
+                    }
+                    qr.setVisibility(View.VISIBLE);
+                }
+                long left = (splashUntil - SystemClock.uptimeMillis() + 999) / 1000;
+                countdown.setText(waitingForIp || wifi.hotspotOn() ? "" : localized().getQuantityString(R.plurals.photos_in, (int) left, (int) left));
             }
-            overlay.setVisibility(visible ? View.VISIBLE : View.GONE);
+            splash.setVisibility(visible ? View.VISIBLE : View.GONE);
             ui.postDelayed(this, 1000);
         }
     };
+
+    static Bitmap qrCode(String text, int size) {
+        try {
+            BitMatrix m = new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size);
+            Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565);
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++) b.setPixel(x, y, m.get(x, y) ? Color.BLACK : Color.WHITE);
+            return b;
+        } catch (WriterException e) {
+            return null;
+        }
+    }
+
+    /** Photos for the slideshow: the folder minus the ones hidden on the web page. */
+    List<File> slideshowPhotos() {
+        List<File> all = Photos.list();
+        Set<String> hidden = config.hidden();
+        List<File> out = new ArrayList<>(all.size());
+        for (File f : all) if (!hidden.contains(Photos.id(f))) out.add(f);
+        return out;
+    }
 
     /** Decoder thread: decode the next photo, hand it to the UI, schedule the one after. */
     private final Runnable nextSlide = new Runnable() {
         @Override
         public void run() {
             if (!resumed) return;
-            if (queue.isEmpty()) {
-                queue = Photos.list();  // re-read each round so new photos show up
-                photoCount = queue.size();
-                Collections.shuffle(queue);
-            }
-            if (queue.isEmpty()) {
-                decoder.postDelayed(this, SLIDE_MS);  // no photos yet: look again later
+            long slideMs = Math.max(5, config.slideSeconds()) * 1000L;
+            if (light.isOff() && !current.isEmpty()) {  // screen off: pause, like the stock app
+                decoder.postDelayed(this, 1000);
                 return;
             }
-            final File f = queue.remove(queue.size() - 1);
-            try {
-                final Bitmap b = Photos.decode(f, screenW, screenH);
-                ui.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        show(b);
-                        showing = f.getName();
-                    }
-                });
-                decoder.postDelayed(this, SLIDE_MS);
-            } catch (IOException | OutOfMemoryError e) {
-                Log.w(TAG, "skipping " + f, e);
-                decoder.postDelayed(this, 1000);
+            if (queue.isEmpty()) {
+                queue = slideshowPhotos();  // re-read each round so new photos show up
+                if (config.shuffle()) Collections.shuffle(queue);
+                else Collections.reverse(queue);  // taken from the end: in name order
             }
+            if (queue.isEmpty()) {
+                decoder.postDelayed(this, slideMs);  // no photos yet: look again later
+                return;
+            }
+            display(queue.remove(queue.size() - 1));
+            decoder.postDelayed(this, slideMs);
         }
     };
+
+    /** Shows this photo now (from the web page), then the slideshow goes on from there. */
+    void showNow(final File f) {
+        decoder.post(new Runnable() {
+            @Override
+            public void run() {
+                decoder.removeCallbacks(nextSlide);
+                display(f);
+                decoder.postDelayed(nextSlide, Math.max(5, config.slideSeconds()) * 1000L);
+            }
+        });
+    }
+
+    private void display(File f) {
+        try {
+            Bitmap d = Photos.decode(f, screenW, screenH);
+            final Bitmap b = Photos.needsFill(d.getWidth(), d.getHeight()) ? Photos.fill(d, screenW, screenH) : d;
+            current = Photos.id(f);
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    show(b);
+                }
+            });
+        } catch (IOException | OutOfMemoryError e) {
+            Log.w(TAG, "skipping " + f, e);
+        }
+    }
 
     private void show(Bitmap b) {
         ImageView next = back;
@@ -210,6 +478,8 @@ public class MainActivity extends Activity {
         next.setImageBitmap(b);
         next.setAlpha(0f);
         next.bringToFront();
+        dim.bringToFront();
+        splash.bringToFront();
         next.animate().alpha(1f).setDuration(FADE_MS);
         if (old instanceof BitmapDrawable) {
             final Bitmap oldBitmap = ((BitmapDrawable) old).getBitmap();

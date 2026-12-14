@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="__LANG__">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Memento Rebirth</title>
+<link rel="icon" href="/ui/icon.svg" type="image/svg+xml">
+<style>
+  /* Same tokens as index.html */
+  @font-face { font-family: "Manrope"; src: url(/ui/manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+  :root { --bg: #F3F4F6; --surface: #FFFFFF; --surface-2: #E8EBEE; --line: #E0E3E7; --line-strong: #C8CDD3; --ink: #0F1419; --ink-2: #4A535C;
+          --ink-3: #626B75; --accent: #0B7A75; --accent-hover: #08625E; --accent-ink: #FFFFFF; --err: #B42318; --err-soft: #FBE3E1;
+          --font: "Manrope", system-ui, sans-serif; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0C0E11; --surface: #14171B; --surface-2: #1C2025; --line: #252A30; --line-strong: #343A42; --ink: #ECEFF2;
+            --ink-2: #A9B1BA; --ink-3: #8A939D; --accent: #3CC2B6; --accent-hover: #5AD3C8; --accent-ink: #0C0E11; --err: #F2847B; --err-soft: #3A1B19; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 500 1rem/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+  main { max-width: 440px; margin: 0 auto; padding: 40px 20px 48px; }
+  .head { text-align: center; margin-bottom: 24px; }
+  .head img { width: 64px; height: 64px; display: block; margin: 0 auto 20px; }
+  h1 { font: 800 1.75rem/1.15 var(--font); letter-spacing: -.03em; margin: 0; }
+  p { color: var(--ink-2); margin: 8px 0 0; }
+  #msg { background: var(--err-soft); color: var(--err); border-radius: 10px; padding: 12px 14px; margin: 16px 0 0; font-weight: 600; }
+  #msg:empty { display: none; }
+  .list { background: var(--surface); border-radius: 14px; overflow: hidden; margin-top: 16px; border: 1px solid var(--line); }
+  .net { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; text-align: left; padding: 0 16px; border: 0;
+         background: transparent; color: var(--ink); font: 650 1rem var(--font); cursor: pointer; }
+  .net + .net, form + .net { border-top: 1px solid var(--line); }
+  .net:hover { background: var(--surface-2); }
+  .net .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .net svg { width: 18px; height: 18px; fill: none; stroke: var(--ink-3); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .sig { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+  .sig i { width: 3px; border-radius: 1px; background: var(--line-strong); }
+  .sig i.on { background: var(--ink-2); }
+  #other { color: var(--accent); }
+  form { padding: 4px 16px 16px; background: var(--surface); }
+  label { display: block; color: var(--ink-2); font-weight: 600; font-size: .875rem; margin: 8px 0 6px; }
+  input { width: 100%; font: 600 1rem var(--font); min-height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong);
+          background: var(--bg); color: var(--ink); margin-bottom: 12px; }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .go { width: 100%; font: 650 1rem var(--font); min-height: 48px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+  .go:hover { background: var(--accent-hover); }
+  :focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+  .link { display: block; text-align: center; color: var(--ink-2); margin-top: 24px; font-size: .9375rem; }
+  #wait { display: none; text-align: center; background: var(--surface); border-radius: 14px; padding: 32px 24px; border: 1px solid var(--line); }
+  .spin { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--surface-2); border-top-color: var(--accent); margin: 0 auto 16px; animation: spin .9s linear infinite; }
+  #waitText { color: var(--ink); font-weight: 650; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+</style>
+<main>
+  <div class="head">
+    <img src="/ui/icon.svg" alt="">
+    <h1 data-t="title"></h1>
+  </div>
+  <div id="pick">
+    <p data-t="intro" style="text-align:center"></p>
+    <p id="msg" role="alert"></p>
+    <div class="list">
+      <div id="list"></div>
+      <button class="net" id="other"><span class="name" data-t="other"></span></button>
+    </div>
+    <a class="link" href="/?full=1" data-t="full"></a>
+  </div>
+  <div id="wait" role="status">
+    <div class="spin" aria-hidden="true"></div>
+    <p id="waitText"></p>
+    <p data-t="waitHelp"></p>
+  </div>
+</main>
+<script>
+const T = {
+  en: { title: 'Connect the frame to Wi-Fi', intro: 'Choose your home Wi-Fi network.', other: 'Other network (hidden name)',
+        name: 'Network name', pass: 'Password', go: 'Connect', none: 'No network found nearby. Use "Other network".',
+        joining: 'The frame is connecting to {0}. Your phone goes back to its usual Wi-Fi by itself.',
+        waitHelp: 'Then scan the new code on the frame: it opens the frame on your phone.',
+        failed: 'The frame could not connect to {0}. Check the password and try again.',
+        full: 'Use the frame without home Wi-Fi', secured: 'password protected' },
+  fr: { title: 'Connecter le cadre au Wi-Fi', intro: 'Choisissez le réseau Wi-Fi de la maison.', other: 'Autre réseau (nom masqué)',
+        name: 'Nom du réseau', pass: 'Mot de passe', go: 'Connecter', none: 'Aucun réseau trouvé. Utilisez « Autre réseau ».',
+        joining: 'Le cadre se connecte à {0}. Votre téléphone revient seul sur son Wi-Fi habituel.',
+        waitHelp: 'Scannez ensuite le nouveau code sur le cadre : il ouvre le cadre sur votre téléphone.',
+        failed: 'Le cadre n’a pas pu se connecter à {0}. Vérifiez le mot de passe et réessayez.',
+        full: 'Utiliser le cadre sans Wi-Fi de la maison', secured: 'protégé par mot de passe' },
+};
+const L = T[document.documentElement.lang] || T.en, HOME = '__HOME__', PORT = '__PORT__';
+const t = (k, a) => L[k].replace(/\{0\}/g, a || '');
+const $ = id => document.getElementById(id);
+document.querySelectorAll('[data-t]').forEach(e => e.textContent = L[e.dataset.t]);
+const LOCK = '<svg viewBox="0 0 24 24" role="img" aria-label="' + t('secured') + '"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
+function bars(level) {
+  let h = '<span class="sig" aria-hidden="true">';
+  for (let i = 1; i <= 4; i++) h += '<i class="' + (i <= Math.max(1, level) ? 'on' : '') + '" style="height:' + (i * 25) + '%"></i>';
+  return h + '</span>';
+}
+
+let form;
+function ask(ssid, secure, ip) {
+  if (form) form.remove();
+  form = document.createElement('form');
+  form.innerHTML = (ssid === null ? '<label for="fs">' + t('name') + '</label><input id="fs" name="ssid" required>' : '') +
+    (secure ? '<label for="fp">' + t('pass') + '</label><input id="fp" name="password" type="password" autocomplete="off">' : '') +
+    '<button class="go">' + t('go') + '</button>';
+  form.onsubmit = e => {
+    e.preventDefault();
+    const f = new FormData(form), name = ssid === null ? f.get('ssid') : ssid;
+    join(name, f.get('password') || '', ip);
+  };
+  (ssid === null ? $('other') : document.querySelector('[data-ssid="' + CSS.escape(ssid) + '"]')).after(form);
+  const first = form.querySelector('input'); (first || form.querySelector('button')).focus();
+}
+$('other').onclick = () => ask(null, true);
+
+fetch('/api/wifi', { cache: 'no-store' }).then(r => r.json()).then(w => {
+  if (!w.networks.length) $('msg').textContent = t('none');
+  w.networks.forEach(n => {
+    const b = document.createElement('button'); b.className = 'net'; b.dataset.ssid = n.ssid;
+    const s = document.createElement('span'); s.className = 'name'; s.textContent = n.ssid;
+    b.appendChild(s);
+    b.insertAdjacentHTML('beforeend', (n.secure ? LOCK : '') + bars(n.level));
+    b.onclick = () => ask(n.ssid, n.secure, n.ip); $('list').appendChild(b);
+  });
+});
+
+function join(ssid, password, ip) {
+  fetch('/api/wifi/join', { method: 'POST', body: new URLSearchParams({ ssid, password }) });
+  $('pick').style.display = 'none'; $('wait').style.display = 'block';
+  $('waitText').textContent = t('joining', ssid);
+  document.querySelector('[data-t="waitHelp"]').textContent = t('waitHelp', ssid);
+  // Done when the frame answers on the home Wi-Fi (an image loads across networks without permission);
+  // from 20 s on, once the hotspot is surely gone (on it, the frame's name could answer too early).
+  let poll;
+  setTimeout(() => poll = setInterval(() => {
+    // By name (phones that know .local names) and at the frame's last address on that network.
+    [HOME].concat(ip ? ['http://' + ip + PORT] : []).forEach(home => {
+      const img = new Image();
+      img.onload = () => { clearInterval(poll); location.href = home + '/'; };
+      img.src = home + '/logo.png?' + Date.now();
+    });
+    // Wrong password: the frame comes back with its hotspot and says so.
+    fetch('/api/wifi', { cache: 'no-store' }).then(r => r.json()).then(w => {
+      if (w.hotspot && w.result.startsWith('failed:')) {
+        clearInterval(poll);
+        $('wait').style.display = 'none'; $('pick').style.display = 'block';
+        $('msg').textContent = t('failed', ssid); if (form) form.remove();
+      }
+    }).catch(() => {});
+  }, 3000), 20000);
+}
+</script>

@@ -9,6 +9,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Log;
@@ -39,7 +40,7 @@ public class MainActivity extends Activity {
     // ponytail: fixed timings; they become settings with the web UI in version 2
     private static final long SLIDE_MS = 15000, FADE_MS = 1000, OVERLAY_MS = 10000;
 
-    private final Handler ui = new Handler();
+    private final Handler ui = new Handler(Looper.getMainLooper());
     private HandlerThread decoderThread;
     private Handler decoder;
     private WebServer web;

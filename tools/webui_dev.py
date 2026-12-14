@@ -80,7 +80,7 @@ def state():
     return {
         "version": "dev", "current": current[0], "info": 0,
         "bytes": sum(os.path.getsize(os.path.join(PHOTOS, n)) for n in ns),
-        "update": {"latest": "", "status": "Up to date (dev server)"},
+        "update": {"latest": "", "status": "You have the latest version (dev)", "busy": False},
         "photos": [{"n": n, "own": n in own, "hidden": n in hidden, "t": int(os.path.getmtime(os.path.join(PHOTOS, n)))} for n in ns],
         "albums": [dict(a, on=in_season(a)) for a in ALBUMS], "showAlbums": sorted(SHOW),
         "settings": S,

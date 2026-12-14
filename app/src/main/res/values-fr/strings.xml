@@ -23,8 +23,8 @@
     <string name="err_no_usb">Aucune clé USB où le cadre peut écrire, ou une copie est déjà en cours</string>
     <string name="upd_not_checked">Pas encore vérifié</string>
     <string name="upd_checking">Vérification...</string>
-    <string name="upd_up_to_date">À jour</string>
-    <string name="upd_no_release">À jour (aucune version publiée sur GitHub)</string>
+    <string name="upd_up_to_date">Vous avez la dernière version (%1$s)</string>
+    <string name="upd_no_release">Vous avez la dernière version (%1$s); aucune publiée sur GitHub pour l’instant</string>
     <string name="upd_no_apk">La version %1$s n’a pas encore d’APK avec SHA-256</string>
     <string name="upd_ready">Version %1$s téléchargée, en attente d’installation</string>
     <string name="upd_downloading">Téléchargement de la version %1$s...</string>

@@ -47,6 +47,9 @@ final class Updater implements Runnable {
     /** The last result, in the frame's current language. */
     String status() { return app.str(statusId, statusArg); }
 
+    /** True while checking or downloading: the page waits for the result. */
+    boolean busy() { return statusId == R.string.upd_checking || statusId == R.string.upd_downloading; }
+
     private void set(int id, String arg) {
         statusArg = arg;
         statusId = id;
@@ -93,7 +96,7 @@ final class Updater implements Runnable {
             String tag = rel.getString("tag_name");
             latest = tag.replaceFirst("^[vV]", "");
             if (compare(latest, app.versionName()) <= 0) {
-                set(R.string.upd_up_to_date, "");
+                set(R.string.upd_up_to_date, app.versionName());
                 return true;
             }
             JSONArray assets = rel.getJSONArray("assets");
@@ -134,7 +137,7 @@ final class Updater implements Runnable {
             return true;
         } catch (Exception e) {
             String m = String.valueOf(e.getMessage());
-            if (m.startsWith("HTTP 404 from api.github.com")) set(R.string.upd_no_release, "");
+            if (m.startsWith("HTTP 404 from api.github.com")) set(R.string.upd_no_release, app.versionName());
             else set(R.string.upd_failed, m);
             Log.w(MainActivity.TAG, "update check", e);
             return false;

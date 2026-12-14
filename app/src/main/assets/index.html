@@ -535,7 +535,7 @@ footer a { color: var(--ink-2); }
       <section class="card" aria-labelledby="hUpdates">
         <h2 class="heading" id="hUpdates"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span data-t="updates"></span></h2>
         <div class="set"><span><span id="version"></span><br><span class="note" id="updateStatus" style="margin:0"></span></span>
-          <button class="btn small" onclick="post('/api/update').then(() => { toast(t('checking')); setTimeout(load, 8000); })"><span data-t="checkNow"></span></button></div>
+          <button class="btn small" id="checkBtn" onclick="checkUpdate()"><span data-t="checkNow"></span></button></div>
         <p class="note" data-t="updatesNote"></p>
       </section>
 
@@ -652,7 +652,7 @@ const T = {
     dark0: 'completely dark (2 min)', dark3: 'very dark', dark5: 'dim', dark7: 'quite dim', darkOld: 'as set before ({0})',
     sleep: 'Sleep at night', sleepFrom: 'Screen off from', to: 'to',
     settingsNote: "The frame uses this phone's time zone. Settings are saved as soon as you change them.",
-    updates: 'Updates', checkNow: 'Check now', checking: 'Checking GitHub...', version: 'Version {0}',
+    updates: 'Updates', checkNow: 'Check now', checking: 'Checking GitHub...', checkingShort: 'Checking...', version: 'Version {0}',
     updatesNote: "The frame checks the project's GitHub page once a day and installs new versions by itself.",
     seconds: '{0} seconds', minute: '1 minute', minutes: '{0} minutes', saved: 'Saved',
     close: 'Close', previous: 'Previous', next: 'Next', showOnFrame: 'Show on frame', rotate: 'Rotate', rotated: 'Rotated',
@@ -715,7 +715,7 @@ const T = {
     dark0: 'complètement noire (2 min)', dark3: 'très sombre', dark5: 'sombre', dark7: 'assez sombre', darkOld: 'comme avant ({0})',
     sleep: 'Veille la nuit', sleepFrom: 'Écran éteint de', to: 'à',
     settingsNote: 'Le cadre utilise le fuseau horaire de ce téléphone. Les réglages sont enregistrés dès que vous les changez.',
-    updates: 'Mises à jour', checkNow: 'Vérifier', checking: 'Vérification sur GitHub...', version: 'Version {0}',
+    updates: 'Mises à jour', checkNow: 'Vérifier', checking: 'Vérification sur GitHub...', checkingShort: 'Vérification...', version: 'Version {0}',
     updatesNote: 'Le cadre consulte la page GitHub du projet une fois par jour et installe lui-même les nouvelles versions.',
     seconds: '{0} secondes', minute: '1 minute', minutes: '{0} minutes', saved: 'Enregistré',
     close: 'Fermer', previous: 'Précédente', next: 'Suivante', showOnFrame: 'Afficher sur le cadre', rotate: 'Pivoter', rotated: 'Pivotée',
@@ -1286,6 +1286,20 @@ function storageJob(action) {
   const go = () => post('/api/storage', { action }).then(() => { toast(t(action === 'move' ? 'jobMove' : 'jobCopy')); state.storage.job = action; });
   if (action !== 'move') return go();
   ask({ title: t('moveUsb'), text: t('moveConfirm'), yes: t('moveOk') }).then(ok => ok && go());
+}
+
+// Check now: the button says "Checking..." until the frame has GitHub's answer, then shows it.
+function checkUpdate() {
+  const b = $('checkBtn'), label = b.lastChild, done = () => { b.disabled = false; label.textContent = t('checkNow'); };
+  b.disabled = true; label.textContent = t('checkingShort'); $('updateStatus').textContent = t('checking');
+  post('/api/update').then(() => {
+    let tries = 0;
+    const poll = setInterval(() => getState().then(s => {
+      if (s.update.busy && ++tries < 60) return;
+      clearInterval(poll); done();
+      state.update = s.update; $('updateStatus').textContent = s.update.status; toast(s.update.status);
+    }).catch(() => {}), 1500);
+  }).catch(done);
 }
 
 // Sleep hours only show while "Sleep at night" is on.

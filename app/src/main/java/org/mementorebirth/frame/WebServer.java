@@ -61,8 +61,9 @@ final class WebServer extends NanoHTTPD {
 
         String code = app.config.code();
         String given = q.containsKey("k") ? q.get("k") : s.getCookies().read("k");
-        if (given != null && !code.equals(given) && tooManyWrongCodes()) {
-            return text(Response.Status.FORBIDDEN, "Too many wrong codes, try again in 10 minutes");
+        if (given != null) {  // while locked, even the right code is refused
+            if (locked()) return text(Response.Status.FORBIDDEN, "Too many wrong codes, try again in 10 minutes");
+            if (!code.equals(given)) wrongCode();
         }
         if (uri.equals("/") && code.equals(q.get("k"))) {  // from the QR code: remember it and clean the URL
             Response r = newFixedLengthResponse(Response.Status.REDIRECT_SEE_OTHER, MIME_PLAINTEXT, "");
@@ -96,6 +97,17 @@ final class WebServer extends NanoHTTPD {
                 if ("1".equals(q.get("on"))) hidden.add(name); else hidden.remove(name);
                 app.config.edit().putStringSet("hidden", hidden).apply();
                 return ok();
+            case "/api/rotate":
+                if (f == null || !app.config.uploaded().contains(name)) {
+                    return text(Response.Status.FORBIDDEN, "Only photos added here can be rotated");
+                }
+                if (!name.toLowerCase(java.util.Locale.US).matches(".*\\.jpe?g$")) {
+                    return text(Response.Status.BAD_REQUEST, "Only JPEG photos can be rotated");
+                }
+                Photos.rotate(f, !"left".equals(q.get("dir")));
+                new File(thumbs, name + ".jpg").delete();
+                if (name.equals(app.current())) app.showNow(f);
+                return ok();
             case "/api/delete":
                 return delete(f);
             case "/api/settings":
@@ -104,7 +116,7 @@ final class WebServer extends NanoHTTPD {
                 app.updater.checkSoon();
                 return ok();
             case "/api/info":
-                app.showInfo();
+                if ("0".equals(q.get("on"))) app.hideInfo(); else app.showInfo();
                 return ok();
             case "/api/timezone":
                 String tz = q.get("id");
@@ -118,14 +130,15 @@ final class WebServer extends NanoHTTPD {
     private long wrongSince;
     private int wrong;
 
-    /** Counts a wrong access code; true when there were 10 in the last 10 minutes. */
-    private synchronized boolean tooManyWrongCodes() {
-        long now = System.currentTimeMillis();
-        if (now - wrongSince > 600000) {
-            wrongSince = now;
-            wrong = 0;
-        }
-        return ++wrong > 10;
+    /** True after 10 wrong access codes, until 10 minutes after the first of them. */
+    private synchronized boolean locked() {
+        if (System.currentTimeMillis() - wrongSince > 600000) wrong = 0;
+        return wrong >= 10;
+    }
+
+    private synchronized void wrongCode() {
+        if (wrong == 0) wrongSince = System.currentTimeMillis();
+        wrong++;
     }
 
     private JSONObject state() throws JSONException {
@@ -136,11 +149,13 @@ final class WebServer extends NanoHTTPD {
         for (File f : Photos.list()) {
             String n = f.getName();
             bytes += f.length();
-            photos.put(new JSONObject().put("n", n).put("own", own.contains(n)).put("hidden", hidden.contains(n)));
+            photos.put(new JSONObject().put("n", n).put("own", own.contains(n)).put("hidden", hidden.contains(n))
+                    .put("t", f.lastModified() / 1000));  // changes when the file does: fresh thumbnails
         }
         return new JSONObject()
                 .put("version", app.versionName())
                 .put("current", app.current())
+                .put("info", app.infoSeconds())
                 .put("bytes", bytes)
                 .put("update", new JSONObject().put("latest", app.updater.latest).put("status", app.updater.status))
                 .put("photos", photos)
@@ -252,7 +267,8 @@ final class WebServer extends NanoHTTPD {
         if (f == null) return text(Response.Status.NOT_FOUND, "Not found");
         File t = new File(Photos.DIR, Photos.stockThumbName(f.getName()));
         String mime = "image/png";
-        if (!t.isFile()) {
+        // Our own thumbnail for photos added here: the stock one may ignore a rotation made here.
+        if (!t.isFile() || app.config.uploaded().contains(f.getName())) {
             t = new File(thumbs, f.getName() + ".jpg");
             mime = "image/jpeg";
             synchronized (this) {  // one decode at a time: 2 GB of RAM

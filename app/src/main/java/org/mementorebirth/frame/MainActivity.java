@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
     private View dim;                // black layer: dims below the lowest backlight level
     private View splash;
     private ImageView qr;
-    private TextView connect;
+    private TextView connect, countdown;
     private String qrText;
     private long splashUntil;
     private boolean waitingForIp = true;
@@ -161,6 +161,9 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         rp.topMargin = screenH / 18;
         box.addView(row, rp);
+        countdown = text("", screenH / 40f, 0xFF8F96A8);
+        countdown.setPadding(0, screenH / 30, 0, 0);
+        box.addView(countdown);
         return box;
     }
 
@@ -218,6 +221,24 @@ public class MainActivity extends Activity {
                 ui.post(tick);
             }
         });
+    }
+
+    /** Hides the splash now (the web page's "Hide info on frame"). Any thread. */
+    void hideInfo() {
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                splashUntil = 0;
+                waitingForIp = false;
+                ui.removeCallbacks(tick);
+                ui.post(tick);
+            }
+        });
+    }
+
+    /** Seconds the splash stays up, 0 when hidden. */
+    int infoSeconds() {
+        return (int) Math.max(0, (splashUntil - SystemClock.uptimeMillis() + 999) / 1000);
     }
 
     /** Black layer over the photos, 0 (none) to 1 (black). Any thread. */
@@ -287,6 +308,8 @@ public class MainActivity extends Activity {
                     }
                     qr.setVisibility(View.VISIBLE);
                 }
+                long left = (splashUntil - SystemClock.uptimeMillis() + 999) / 1000;
+                countdown.setText(waitingForIp ? "" : "Photos in " + left + (left == 1 ? " second" : " seconds"));
             }
             splash.setVisibility(visible ? View.VISIBLE : View.GONE);
             ui.postDelayed(this, 1000);
@@ -352,7 +375,8 @@ public class MainActivity extends Activity {
 
     private void display(File f) {
         try {
-            final Bitmap b = Photos.decode(f, screenW, screenH);
+            Bitmap d = Photos.decode(f, screenW, screenH);
+            final Bitmap b = Photos.needsFill(d.getWidth(), d.getHeight()) ? Photos.fill(d, screenW, screenH) : d;
             current = f.getName();
             ui.post(new Runnable() {
                 @Override

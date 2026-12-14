@@ -4,26 +4,31 @@ Replaces the stock app's job on the frame, without touching it or `/system`.
 
 1. **Splash** at start: logo, name, version, the address to open on a phone, a 4-digit access
    code and a QR code that opens the page already signed in. It stays until Wi-Fi has an
-   address (at most 60 s), then 10 more seconds, then only photos. The web page's
-   **Show info on frame** button (or any key on a USB keyboard or IR remote) brings it back
-   for 10 seconds. The 25" frame has no buttons (doc 8).
+   address (at most 60 s), then 10 more seconds with a countdown on screen, then only photos.
+   The web page's **Show info on frame** button (or any key on a USB keyboard or IR remote)
+   brings it back for 10 seconds; the button then reads **Hide info on frame (7)** and hides
+   it at once. The 25" frame has no buttons (doc 8).
 2. **Slideshow** of `/sdcard/Photos/`, one photo every 30 s in random order by default, with a
    1 s fade. The first start copies the stock app's own settings (interval, order, brightness
    curve, dark threshold) from its encrypted `SetupData.json`, so nothing changes. The stock
-   `.thumb.png` thumbnails are never shown.
+   `.thumb.png` thumbnails are never shown. Memento's cloud turned every photo into a 3240x2160
+   (3:2) picture, vertical ones with blurred sides; those are shown as they are. Photos added
+   from a phone that are not 3:2 get the same look when shown (the file itself is not changed).
 3. **Backlight from the light sensor**, the same way as the stock app (doc 8): same curve,
    4 s average, smooth ramps, off after 2 minutes of darkness, and the slideshow pauses while
    the screen is off. Measured on the frame: at 87 lux the stock app chose 17, and so does Rebirth.
-4. **Web page** on port 8080 (port 80 too once `boot.sh` sets it up, below):
+4. **Web page** on port 8080 (port 80 too once `boot.sh` sets it up, below), with a menu at
+   the top: **Photos**, **Add**, **Save**, **Settings**.
    - gallery of every photo, a viewer you swipe through, **Show on frame**, and
      **The frame follows my swipes** to pick photos on the frame from the phone;
    - **Add photos** from the phone or computer, with progress; the first one can show at once;
    - **Download** any photo at full quality, or **every photo as one ZIP** (the frame may hold
      the last copy of someone's pictures);
-   - **Hide** a photo from the slideshow (original photos are never deleted), and **Delete**
-     for photos added through the page;
-   - settings: time per photo, order, brightness, when the screen turns off in the dark,
-     sleep hours; the frame takes the phone's time zone (the stock one was Asia/Shanghai);
+   - **Skip in slideshow**: the photo stays on the frame but is not shown (original photos are
+     never deleted); **Delete** (with a confirmation) and **Rotate** for photos added through
+     the page (rotate writes the JPEG's orientation tag);
+   - settings: time per photo (5 s to 15 min), order, brightness, when the screen turns off in
+     the dark, sleep at night (a switch, then the hours); the frame takes the phone's time zone (the stock one was Asia/Shanghai);
    - **Updates**: the frame checks GitHub once a day (below).
 
 ![Splash screen (access code and QR code hidden here)](img/rebirth-splash.jpg)

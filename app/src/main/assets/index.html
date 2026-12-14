@@ -8,14 +8,21 @@
   :root { --bg: #101420; --card: #1b2133; --gold: #d6aa5c; --text: #f3e3c3; --dim: #8f96a8; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, sans-serif; }
-  header { display: flex; align-items: center; gap: .7em; padding: .8em 1em; position: sticky; top: 0;
-           background: rgba(16,20,32,.95); z-index: 2; border-bottom: 1px solid #262d42; }
+  header { position: sticky; top: 0; background: rgba(16,20,32,.97); z-index: 2; border-bottom: 1px solid #262d42; }
+  .top { display: flex; align-items: center; gap: .7em; padding: .7em 1em .4em; max-width: 60em; margin: auto; }
+  nav { display: flex; gap: .3em; padding: 0 .7em .6em; max-width: 60em; margin: auto; overflow-x: auto; }
+  nav button { background: none; color: var(--dim); padding: .45em .9em; white-space: nowrap; }
+  nav button.on { background: var(--gold); color: var(--bg); font-weight: 600; }
+  .page { display: none; }
+  .page.on { display: block; }
   header img { width: 40px; }
-  header h1 { font: 400 1.3em Georgia, serif; margin: 0; flex: 1; }
+  header h1 { font: 400 1.25em Georgia, serif; margin: 0; flex: 1; white-space: nowrap; }
+  #infoBtn { font-size: .85em; padding: .5em .8em; }
   header small { color: var(--dim); font: .7em system-ui; display: block; }
   main { max-width: 60em; margin: auto; padding: 1em; }
   section { background: var(--card); border-radius: 14px; padding: 1em; margin-bottom: 1em; }
   h2 { font-size: 1.05em; margin: 0 0 .7em; color: var(--gold); font-weight: 600; }
+  a.button { text-decoration: none; }
   button, .button { font: inherit; border: 0; border-radius: 10px; padding: .6em 1em; cursor: pointer;
            background: #2c3550; color: var(--text); }
   .gold { background: var(--gold); color: var(--bg); font-weight: 600; }
@@ -40,45 +47,65 @@
   #viewer .pic { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: pan-y; }
   #viewer .pic img { max-width: 100%; max-height: 100%; transition: transform .2s; user-select: none; }
   #viewer .bar { padding: .7em; padding-bottom: max(.7em, env(safe-area-inset-bottom)); background: #101420; }
+  #viewer .x { position: absolute; top: max(.6em, env(safe-area-inset-top)); left: .6em; z-index: 6; width: 2.4em; height: 2.4em;
+                padding: 0; border-radius: 50%; background: rgba(0,0,0,.55); font-size: 1.1em; }
+  #viewer .arrow { font-size: 1.6em; line-height: 1; padding: .2em .7em .3em; }
+  #confirm { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 8; padding: 1em; }
+  #confirm.open { display: flex; }
+  #confirm .box { background: var(--card); border-radius: 14px; padding: 1.2em; max-width: 22em; }
+  #confirm p { margin: .4em 0 1em; }
   #viewer .name { color: var(--dim); font-size: .8em; text-align: center; margin-bottom: .5em; }
-  .switch { display: flex; align-items: center; gap: .4em; color: var(--dim); }
+  .switch { display: flex; align-items: center; gap: .5em; color: var(--dim); }
+  /* Toggle switches instead of check boxes */
+  input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 3em; height: 1.75em; border-radius: 1em;
+    background: #3a4260; position: relative; cursor: pointer; flex: none; margin: 0; transition: background .2s; }
+  input[type=checkbox]::after { content: ''; position: absolute; top: .2em; left: .2em; width: 1.35em; height: 1.35em;
+    border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  input[type=checkbox]:checked { background: var(--gold); }
+  input[type=checkbox]:checked::after { transform: translateX(1.25em); }
   #toast { position: fixed; left: 50%; bottom: 1.5em; transform: translateX(-50%); background: var(--gold); color: var(--bg);
            padding: .6em 1.2em; border-radius: 20px; font-weight: 600; opacity: 0; transition: opacity .3s; z-index: 9; pointer-events: none; }
   .note { color: var(--dim); font-size: .85em; margin: .5em 0 0; }
 </style>
 
 <header>
-  <img src="/logo.png" alt="">
-  <h1>Memento Rebirth<small id="version"></small></h1>
-  <button onclick="post('/api/info').then(() => toast('Info shown on the frame for 10 s'))">Show info on frame</button>
+  <div class="top">
+    <img src="/logo.png" alt="">
+    <h1>Memento Rebirth<small id="version"></small></h1>
+    <button id="infoBtn" onclick="toggleInfo()">Show info on frame</button>
+  </div>
+  <nav>
+    <button data-page="photos">Photos</button><button data-page="add">Add</button>
+    <button data-page="save">Save</button><button data-page="settings">Settings</button>
+  </nav>
 </header>
 
 <main>
-  <section>
+  <section class="page" data-page="photos">
     <h2>Now on the frame</h2>
     <div id="now"><img id="nowImg" alt=""><div><div id="nowName"></div>
       <button onclick="openViewer(photos.findIndex(p => p.n === state.current))">Open</button></div></div>
   </section>
 
-  <section>
+  <section class="page" data-page="add">
     <h2>Add photos</h2>
     <div class="row">
       <label class="button gold">Choose photos<input id="files" type="file" accept="image/*" multiple hidden></label>
       <label class="switch"><input type="checkbox" id="showFirst" checked> Show the first one now</label>
     </div>
     <div id="progress"><div></div></div>
-    <p class="note" id="uploadNote">Photos you add here can be deleted again. The frame's original photos can only be hidden.</p>
+    <p class="note" id="uploadNote">Photos you add here can be deleted again. The frame's original photos can only be skipped in the slideshow.</p>
   </section>
 
-  <section>
+  <section class="page" data-page="photos">
+    <h2 id="count">Photos</h2>
     <div class="row tabs">
-      <h2 style="margin:0;flex:1" id="count">Photos</h2>
-      <button data-f="all" class="on">All</button><button data-f="own">Added here</button><button data-f="hidden">Hidden</button>
+      <button data-f="all" class="on">All</button><button data-f="own">Added here</button><button data-f="hidden">Skipped</button>
     </div>
     <div id="grid"></div>
   </section>
 
-  <section>
+  <section class="page" data-page="save">
     <h2>Save the photos</h2>
     <p class="note" style="margin-top:0">Open any photo and tap Download for the original, full quality file.
       Or get every photo on the frame at once:</p>
@@ -87,20 +114,14 @@
     <p class="note">It can take a while over Wi-Fi; keep this page open until it is done.</p>
   </section>
 
-  <section>
-    <h2>Updates</h2>
-    <div class="row"><span id="updateStatus" style="flex:1"></span>
-      <button onclick="post('/api/update').then(() => { toast('Checking GitHub...'); setTimeout(load, 8000); })">Check now</button></div>
-    <p class="note">The frame checks the project's GitHub page once a day and installs new versions by itself.</p>
-  </section>
 
-  <section>
+  <section class="page" data-page="settings">
     <h2>Settings</h2>
     <label class="set">Each photo stays
       <select id="slide">
-        <option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option>
-        <option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option>
-        <option value="3600">1 hour</option><option value="86400">1 day</option>
+        <option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option>
+        <option value="20">20 seconds</option><option value="25">25 seconds</option><option value="30">30 seconds</option>
+        <option value="60">1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option>
       </select></label>
     <label class="set">Order
       <select id="shuffle"><option value="1">Random</option><option value="0">By file name</option></select></label>
@@ -111,26 +132,47 @@
         <option value="5">dim</option><option value="7">quite dim</option>
       </select></label>
     <label class="set">Sleep at night <input type="checkbox" id="sleepOn"></label>
-    <label class="set">Screen off from <span><select id="sleepFrom"></select> to <select id="sleepTo"></select></span></label>
+    <label class="set" id="sleepHours">Screen off from <span><select id="sleepFrom"></select> to <select id="sleepTo"></select></span></label>
     <p class="note">The frame uses this phone's time zone. Settings are saved as soon as you change them.</p>
+  </section>
+
+  <section class="page" data-page="settings">
+    <h2>Updates</h2>
+    <div class="row"><span id="updateStatus" style="flex:1"></span>
+      <button onclick="post('/api/update').then(() => { toast('Checking GitHub...'); setTimeout(load, 8000); })">Check now</button></div>
+    <p class="note">The frame checks the project's GitHub page once a day and installs new versions by itself.</p>
   </section>
 </main>
 
 <div id="viewer">
+  <button class="x" onclick="closeViewer()" aria-label="Close">&#10005;</button>
   <div class="pic" id="pic"><img id="big" alt=""></div>
   <div class="bar">
     <div class="name" id="bigName"></div>
     <div class="row" style="justify-content:center">
-      <button onclick="move(-1)">&#8592;</button>
+      <button class="arrow" onclick="move(-1)" aria-label="Previous">&#8249;</button>
       <button class="gold" onclick="showOnFrame()">Show on frame</button>
-      <button onclick="move(1)">&#8594;</button>
+      <button class="arrow" onclick="move(1)" aria-label="Next">&#8250;</button>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:.5em">
+      <button id="rotBtn" onclick="rotate()">Rotate</button>
       <a class="button" id="dlBtn" download>Download</a>
-      <button id="hideBtn" onclick="toggleHide()">Hide</button>
-      <button id="delBtn" class="danger" onclick="del()">Delete</button>
-      <button onclick="closeViewer()">Close</button>
+      <button id="hideBtn" onclick="toggleHide()">Skip in slideshow</button>
+      <button id="delBtn" class="danger" onclick="$('confirm').classList.add('open')">Delete</button>
     </div>
     <label class="switch" style="justify-content:center;margin-top:.6em">
       <input type="checkbox" id="follow"> The frame follows my swipes</label>
+  </div>
+</div>
+<div id="confirm">
+  <div class="box">
+    <h2>Delete this picture?</h2>
+    <p class="note" id="confirmName"></p>
+    <p>It is removed from the frame for good. Download it first if you want to keep a copy.</p>
+    <div class="row" style="justify-content:flex-end">
+      <button onclick="$('confirm').classList.remove('open')">Cancel</button>
+      <button class="danger" onclick="del()">Delete</button>
+    </div>
   </div>
 </div>
 <div id="toast"></div>
@@ -139,6 +181,33 @@
 let state = {}, photos = [], filter = 'all', view = [], at = -1;
 const $ = id => document.getElementById(id);
 const enc = encodeURIComponent;
+
+// Menu: one page at a time, remembered in the address (#photos, #add, ...).
+function showPage(name) {
+  if (!document.querySelector('nav [data-page="' + name + '"]')) name = 'photos';
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.page === name));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.dataset.page === name));
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showPage(b.dataset.page));
+showPage(location.hash.slice(1));
+
+// Info on the frame: shows for 10 s with a countdown here and on the frame; tap again to hide it.
+let infoLeft = 0;
+function paintInfo() { $('infoBtn').textContent = infoLeft > 0 ? 'Hide info on frame (' + infoLeft + ')' : 'Show info on frame'; }
+function toggleInfo() {
+  const on = infoLeft <= 0;
+  post('/api/info', { on: on ? 1 : 0 }).then(() => { infoLeft = on ? 10 : 0; paintInfo(); });
+}
+setInterval(() => { if (infoLeft > 0) { infoLeft--; paintInfo(); } }, 1000);
+
+// Photo URLs carry the file's time, so a rotated photo is fetched again.
+function src(path, p) { return path + enc(p.n) + '?t=' + (p.t || 0); }
+function rotate() {
+  const p = photos[at];
+  post('/api/rotate', { n: p.n, dir: 'right' }).then(() => { p.t = Date.now(); paint(); toast('Rotated'); });
+}
 
 function toast(msg) {
   $('toast').textContent = msg; $('toast').style.opacity = 1;
@@ -156,6 +225,7 @@ async function load() {
   if (!state.photos) { location.reload(); return; }
   photos = state.photos;
   $('version').textContent = 'version ' + state.version;
+  infoLeft = state.info; paintInfo();
   $('updateStatus').textContent = state.update.status;
   $('zipSize').textContent = 'about ' + (state.bytes / 1e9).toFixed(1) + ' GB';
   $('nowName').textContent = state.current || 'Starting...';
@@ -165,6 +235,7 @@ async function load() {
     if (!el) continue;
     if (el.type === 'checkbox') el.checked = v; else el.value = typeof v === 'boolean' ? (v ? 1 : 0) : v;
   }
+  paintSleep();
   if (![...$('slide').options].some(o => o.value == state.settings.slide))
     $('slide').add(new Option(state.settings.slide + ' seconds', state.settings.slide), 0), $('slide').value = state.settings.slide;
   if (![...$('offThreshold').options].some(o => o.value == state.settings.offThreshold))
@@ -176,11 +247,11 @@ async function load() {
 function render() {
   view = photos.filter(p => filter === 'all' || (filter === 'own' ? p.own : p.hidden));
   const own = photos.filter(p => p.own).length, hid = photos.filter(p => p.hidden).length;
-  $('count').textContent = photos.length + ' photos' + (own ? ', ' + own + ' added here' : '') + (hid ? ', ' + hid + ' hidden' : '');
+  $('count').textContent = photos.length + ' photos' + (own ? ', ' + own + ' added here' : '') + (hid ? ', ' + hid + ' skipped' : '');
   const g = $('grid'); g.innerHTML = '';
   view.forEach((p, i) => {
     const img = new Image();
-    img.loading = 'lazy'; img.alt = p.n; img.src = '/thumb/' + enc(p.n);
+    img.loading = 'lazy'; img.alt = p.n; img.src = src('/thumb/', p);
     if (p.hidden) img.className = 'hid';
     if (p.n === state.current) img.classList.add('cur');
     img.onclick = () => openViewer(photos.indexOf(p));
@@ -198,10 +269,12 @@ function openViewer(i) { if (i < 0) return; at = i; $('viewer').classList.add('o
 function closeViewer() { $('viewer').classList.remove('open'); load(); }
 function paint() {
   const p = photos[at];
-  $('big').src = '/photo/' + enc(p.n); $('bigName').textContent = p.n + (p.hidden ? ' (hidden)' : '');
+  $('big').src = src('/photo/', p); $('bigName').textContent = p.n + (p.hidden ? ' (skipped in the slideshow)' : '');
   $('dlBtn').href = '/photo/' + enc(p.n) + '?dl=1';
-  $('hideBtn').textContent = p.hidden ? 'Unhide' : 'Hide';
+  $('hideBtn').textContent = p.hidden ? 'Back in slideshow' : 'Skip in slideshow';
+  $('confirmName').textContent = p.n;
   $('delBtn').style.display = p.own ? '' : 'none';
+  $('rotBtn').style.display = p.own && /\.jpe?g$/i.test(p.n) ? '' : 'none';
   new Image().src = '/photo/' + enc(photos[(at + 1) % photos.length].n);  // preload the next one
 }
 function move(d) {
@@ -213,11 +286,11 @@ function showOnFrame(quiet) {
 }
 function toggleHide() {
   const p = photos[at];
-  post('/api/hide', { n: p.n, on: p.hidden ? 0 : 1 }).then(() => { p.hidden = !p.hidden; paint(); toast(p.hidden ? 'Hidden from the slideshow' : 'Back in the slideshow'); });
+  post('/api/hide', { n: p.n, on: p.hidden ? 0 : 1 }).then(() => { p.hidden = !p.hidden; paint(); toast(p.hidden ? 'Skipped in the slideshow (still on the frame)' : 'Back in the slideshow'); });
 }
 function del() {
   const p = photos[at];
-  if (!confirm('Delete ' + p.n + ' from the frame?')) return;
+  $('confirm').classList.remove('open');
   post('/api/delete', { n: p.n }).then(() => { photos.splice(at, 1); toast('Deleted'); if (!photos.length) return closeViewer(); at %= photos.length; paint(); });
 }
 let x0 = null;
@@ -229,6 +302,7 @@ $('pic').addEventListener('touchend', e => {
 });
 document.addEventListener('keydown', e => {
   if (!$('viewer').classList.contains('open')) return;
+  if ($('confirm').classList.contains('open')) { if (e.key === 'Escape') $('confirm').classList.remove('open'); return; }
   if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); else if (e.key === 'Escape') closeViewer();
 });
 
@@ -251,6 +325,10 @@ $('files').onchange = async () => {
   $('uploadNote').textContent = files.length + ' photo' + (files.length > 1 ? 's' : '') + ' added.';
   load();
 };
+
+// Sleep hours only show while "Sleep at night" is on.
+function paintSleep() { $('sleepHours').style.display = $('sleepOn').checked ? '' : 'none'; }
+$('sleepOn').addEventListener('change', paintSleep);
 
 // Settings: saved on every change.
 for (let h = 0; h < 24; h++) for (const s of ['sleepFrom', 'sleepTo']) $(s).add(new Option(h + ':00', h));

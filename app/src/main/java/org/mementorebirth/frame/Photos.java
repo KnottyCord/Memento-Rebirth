@@ -2,7 +2,10 @@ package org.mementorebirth.frame;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.media.ExifInterface;
 
 import java.io.File;
@@ -105,6 +108,82 @@ final class Photos {
         Bitmap out = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
         if (out != b) b.recycle();
         return out;
+    }
+
+    /** EXIF orientation after turning a quarter turn right (or left): 1, 6, 3, 8 are upright, 90, 180, 270. */
+    static int turn(int orientation, boolean right) {
+        int[] cycle = {ExifInterface.ORIENTATION_NORMAL, ExifInterface.ORIENTATION_ROTATE_90,
+                ExifInterface.ORIENTATION_ROTATE_180, ExifInterface.ORIENTATION_ROTATE_270};
+        int i = 0;
+        while (i < 4 && cycle[i] != orientation) i++;
+        if (i == 4) i = 0;  // missing or mirrored: start from upright
+        return cycle[(i + (right ? 1 : 3)) % 4];
+    }
+
+    /** Writes the new orientation tag into the JPEG itself (photos added through the page only). */
+    static void rotate(File f, boolean right) throws IOException {
+        ExifInterface e = new ExifInterface(f.getPath());
+        int o = e.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+        e.setAttribute(ExifInterface.TAG_ORIENTATION, String.valueOf(turn(o, right)));
+        e.saveAttributes();
+    }
+
+    /**
+     * True when a photo of this size does not fill a 3:2 frame, like vertical phone photos.
+     * Memento's cloud turned every photo into a 3240x2160 picture with blurred sides; the
+     * photos it sent are exactly 3:2 and are shown as they are.
+     */
+    static boolean needsFill(int w, int h) {
+        return Math.abs(w * 2 - h * 3) > h * 3 / 50;  // more than 2% away from 3:2
+    }
+
+    /**
+     * The cloud's look for photos that are not 3:2: the photo whole in the middle of a 3:2
+     * picture, the rest filled with the same photo zoomed in and blurred. Recycles {@code b}.
+     */
+    static Bitmap fill(Bitmap b, int boxW, int boxH) {
+        int h = Math.min(boxH, boxW * 2 / 3), w = h * 3 / 2;
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG);
+        // Background: zoom to cover, shrink to 1/16, blur the tiny copy, then stretch it back.
+        float cover = Math.max((float) w / b.getWidth(), (float) h / b.getHeight());
+        int cw = Math.round(w / cover), ch = Math.round(h / cover);
+        int cx = (b.getWidth() - cw) / 2, cy = (b.getHeight() - ch) / 2;
+        Bitmap tiny = Bitmap.createBitmap(Math.max(1, w / 16), Math.max(1, h / 16), Bitmap.Config.ARGB_8888);
+        new Canvas(tiny).drawBitmap(b, new Rect(cx, cy, cx + cw, cy + ch),
+                new Rect(0, 0, tiny.getWidth(), tiny.getHeight()), smooth);
+        blur(tiny, 2);
+        blur(tiny, 2);
+        c.drawBitmap(tiny, null, new Rect(0, 0, w, h), smooth);
+        tiny.recycle();
+        // The photo itself, whole and centered.
+        float fit = Math.min((float) w / b.getWidth(), (float) h / b.getHeight());
+        int fw = Math.round(b.getWidth() * fit), fh = Math.round(b.getHeight() * fit);
+        c.drawBitmap(b, null, new Rect((w - fw) / 2, (h - fh) / 2, (w + fw) / 2, (h + fh) / 2), smooth);
+        b.recycle();
+        return out;
+    }
+
+    /** Box blur of radius r, in place (only used on a tiny bitmap). */
+    private static void blur(Bitmap t, int r) {
+        int w = t.getWidth(), h = t.getHeight();
+        int[] p = new int[w * h], q = new int[w * h];
+        t.getPixels(p, 0, w, 0, 0, w, h);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int rr = 0, gg = 0, bb = 0, n = 0;
+                for (int dy = -r; dy <= r; dy++) {
+                    for (int dx = -r; dx <= r; dx++) {
+                        int xx = Math.min(w - 1, Math.max(0, x + dx)), yy = Math.min(h - 1, Math.max(0, y + dy));
+                        int c = p[yy * w + xx];
+                        rr += (c >> 16) & 255; gg += (c >> 8) & 255; bb += c & 255; n++;
+                    }
+                }
+                q[y * w + x] = 0xFF000000 | (rr / n) << 16 | (gg / n) << 8 | (bb / n);
+            }
+        }
+        t.setPixels(q, 0, w, 0, 0, w, h);
     }
 
     private static int exifRotation(File f) {

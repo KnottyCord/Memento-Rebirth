@@ -23,6 +23,30 @@ so it can do the same. Sources: the live frame over ADB, and the IL of `CadreAnd
   `adb shell am force-stop com.adrenaline.cadre` then
   `adb shell am start -n com.adrenaline.cadre/md5f0adac881557875258f9852f9a74ca85.SplashActivity`.
 
+## This frame's settings (from its `SetupData.json`)
+
+The file is encrypted: AES-256-CBC, key and IV from PBKDF2-SHA1 with password `otnemeM`,
+salt `emarftramS` and 1000 rounds, text in UTF-16LE (`Cadre.Utils.Decrypt`). Rebirth reads
+it once (`Config.java`). It also holds the Wi-Fi password, so never commit a decrypted copy.
+
+| Setting | Value here | Meaning |
+|---|---|---|
+| `DisplayTime` | 30 | seconds per photo |
+| `ShuffleOn` | true | random order |
+| `Brightness` | 170, 145, 100, 85, 65, 50, 26, -10, -110, -180, -255 | the "Brighter" curve |
+| `OffThresholdOffset` | 5 | screen off below 25 lux (after 2 s) |
+| `Width` x `Height` | 3240 x 2160 | the size every photo was sent at |
+| `AwayDay`, `AwayOffTime`, `AwayOnTime` | every day, 20 h, 17 h | **inactive**, see below |
+
+The away schedule would turn the screen off 21 hours a day, but it only runs once Memento's
+server has set the app's own clock (`IsMementoClockSet`), which can no longer happen: the
+screen stayed on at night on this frame. Rebirth does not import it; sleep hours are a
+separate setting, off by default.
+
+Every photo in `/sdcard/Photos` is 3240x2160 with no rotation tag: the cloud rendered each one
+(vertical photos centered, with a blurred, zoomed copy of the photo on the sides) before
+sending it. The stock app only stores a `SideBars` setting and sends it to the server.
+
 ## Light sensor chain
 
 ```

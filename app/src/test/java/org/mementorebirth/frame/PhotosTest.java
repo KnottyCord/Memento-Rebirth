@@ -49,4 +49,25 @@ public class PhotosTest {
         assertEquals("a-2.jpg", Photos.withSuffix("a.jpg", 2));
         assertEquals("dsc_2394.thumb.png", Photos.stockThumbName("dsc_2394.jpg"));
     }
+
+    @Test
+    public void onlyPhotosThatAreNot3by2GetBlurredSides() {
+        assertFalse(Photos.needsFill(3240, 2160));  // what Memento's cloud sent
+        assertFalse(Photos.needsFill(1620, 1080));
+        assertFalse(Photos.needsFill(6000, 4000));  // a 3:2 camera photo
+        assertTrue(Photos.needsFill(720, 1080));    // vertical
+        assertTrue(Photos.needsFill(1440, 1080));   // 4:3 phone photo
+        assertTrue(Photos.needsFill(1920, 1080));   // 16:9
+    }
+
+    @Test
+    public void rotationTagTurnsInQuarterTurns() {
+        assertEquals(6, Photos.turn(1, true));   // upright -> 90 right
+        assertEquals(3, Photos.turn(6, true));
+        assertEquals(8, Photos.turn(3, true));
+        assertEquals(1, Photos.turn(8, true));   // full circle
+        assertEquals(8, Photos.turn(1, false));  // left
+        assertEquals(6, Photos.turn(0, true));   // no tag
+        assertEquals(6, Photos.turn(2, true));   // mirrored: from upright
+    }
 }

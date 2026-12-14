@@ -59,7 +59,18 @@ final class Light implements Runnable {
         if (!app.bindService(i, conn, Context.BIND_AUTO_CREATE)) Log.w(MainActivity.TAG, "no BrightnessService");
     }
 
-    void resume() { h.removeCallbacks(this); h.post(this); }
+    void resume() {
+        h.removeCallbacks(this);
+        h.post(new Runnable() {
+            @Override
+            public void run() {  // the stock app set the backlight to its maximum while we were away
+                current = 160;
+                applied = Integer.MIN_VALUE;
+                ramping = true;
+            }
+        });
+        h.post(this);
+    }
     void pause() { h.removeCallbacks(this); }
 
     void stop() {

@@ -367,7 +367,9 @@ cd app
 .\gradlew.bat assembleDebug test
 ```
 
-The app is `app\build\outputs\apk\debug\memento-rebirth-debug.apk`.
+The app is `app\build\outputs\apk\debug\memento-rebirth-debug.apk`. It is signed with the
+project's shared key, so it installs as an update over a release and the other way around
+([Releases and the shared signing key](#releases-and-the-shared-signing-key)).
 
 #### Install and try it
 
@@ -973,8 +975,35 @@ folder and checks the SHA-256 that GitHub publishes for it (or a `.apk.sha256` a
   frame against `api.github.com` and `release-assets.githubusercontent.com`.
 - **Installing** needs root: the loop in `tools/boot.sh` installs `files/update.apk` with
   `pm install -r` and restarts the app if it was running. Android refuses an APK that is not
-  signed with the same key as the installed app, so releases need one fixed release key.
+  signed with the same key as the installed app: every build uses the shared key below.
 - If GitHub changes its certificates and the check fails, `adb install` still works.
+
+#### Releases and the shared signing key
+
+Every build of this repo, on any PC or on GitHub, is signed with one key that is **in the repo
+on purpose**: `app/memento-rebirth.keystore`, password `memento-rebirth`. So anyone's build
+installs as an update of any frame, and there is no key to keep secret, back up or lose.
+
+The key is not what protects the frames. A frame only downloads updates from this repo's GitHub
+releases and checks them against the SHA-256 published there; with the key alone, someone could
+only install an app on a frame they already control over adb. What matters is who can publish
+releases on the GitHub repo. A fork that publishes its own releases changes `Updater.LATEST` to
+its repo.
+
+To publish a release:
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle` (for example `2.2`), and merge.
+2. Push the tag: `git tag v2.2` then `git push origin v2.2`.
+
+`.github/workflows/release.yml` then builds the app and runs the checks, builds `su` for the
+frame, and publishes the release with `memento-rebirth-2.2.apk`, its `.sha256`, `su` and
+`boot.sh` (the files `tools/setup.ps1` downloads). Frames install it within a day, or at once
+with **Check now** in **Settings**.
+
+A frame running a build signed with another key (an older debug build) needs one
+`adb uninstall` first, which resets the app's settings, not the photos. To keep the settings,
+copy `/data/data/org.mementorebirth.frame/shared_prefs/rebirth.xml` aside as root before and
+back after (owner: the app's new user), with the app stopped.
 
 #### The boot hook
 

@@ -13,9 +13,13 @@ Options:
     -Files <folder>   use su, boot.sh and the APK from this folder instead of the GitHub release
     -SkipBackup       no backup (NOT recommended: only if you already have one)
     -FromAdb <ip>     the serial part is already done: continue from the Wi-Fi part
-See docs/GUIDE.md, "Automatic setup".
+    -Lang en|fr       skip the language question
+    -Check            only check this PC is ready (downloads, release checksum, adb key, USB keys,
+                      serial ports); changes nothing on any frame
+Works on the 25" and the 35" frame (same board; the backup size is read from the frame itself).
+See docs/GUIDE.md, "Automatic setup". Tested by tools/test_setup.ps1.
 #>
-param([string]$Files, [switch]$SkipBackup, [string]$FromAdb)
+param([string]$Files, [switch]$SkipBackup, [string]$FromAdb, [string]$Lang = '', [switch]$Check)
 
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -25,7 +29,6 @@ $Desktop = [Environment]::GetFolderPath('Desktop')
 New-Item -ItemType Directory -Force $Work | Out-Null
 
 # ---------------------------------------------------------------- texts (English, French)
-$Lang = 'en'
 $T = @{
   en = @{
     title = 'Memento Rebirth setup'
@@ -37,6 +40,8 @@ $T = @{
     nokey = 'No FAT32 USB key with 4 GB free found. Plug one in, then press Enter.'
     pickkey = 'USB key to use (letter)'; keyok = 'Files copied to {0}:'
     nosu = 'The file "su" is missing. Get it from the latest release, or build it (docs/GUIDE.md).'
+    badsha = 'The downloaded app is damaged (checksum mismatch). Run this again.'
+    checkok = 'This PC is ready. USB keys found: {0}. Serial ports: {1}. Nothing was changed on any frame.'
     plug = @'
 Now:
  1. Unplug the frame's power. Open the back (docs/GUIDE.md, "Open the frame").
@@ -70,6 +75,8 @@ Now:
     nokey = 'Aucune clé USB FAT32 avec 4 Go libres. Branchez-en une, puis appuyez sur Entrée.'
     pickkey = 'Clé USB à utiliser (lettre)'; keyok = 'Fichiers copiés sur {0}:'
     nosu = 'Le fichier « su » manque. Prenez-le dans la dernière version, ou compilez-le (docs/GUIDE.md).'
+    badsha = "L'appli téléchargée est abîmée (somme de contrôle différente). Relancez."
+    checkok = "Ce PC est prêt. Clés USB trouvées : {0}. Ports série : {1}. Rien n'a été changé sur aucun cadre."
     plug = @"
 Maintenant :
  1. Débranchez le cadre. Ouvrez le dos (docs/GUIDE.md, section « Open the frame »).
@@ -156,10 +163,22 @@ function Wait-Shell([int]$timeoutSec) {
   return $false
 }
 
+# The frame's own partition table says where "data" starts: everything before it is backed up
+# whole (1740 MiB on the 25" frame; read, not assumed, so other sizes work too).
+$HeadCmd = 'H=1740; for p in /sys/class/block/mmcblk0p*; do grep -q ''^PARTNAME=data$'' $p/uevent 2>/dev/null && H=$(( $(cat $p/start) / 2048 )); done; echo HEAD=$H'
+
+function Get-UsbKeys {
+  @(Get-Volume | Where-Object { $_.DriveType -eq 'Removable' -and $_.FileSystem -eq 'FAT32' -and $_.SizeRemaining -gt 4GB -and $_.DriveLetter })
+}
+
+if ($MyInvocation.InvocationName -eq '.') { return }  # dot-sourced by tools/test_setup.ps1: functions only
+
 # ================================================================= start
 Write-Host ''
-$choice = Read-Host 'Language / Langue: 1 = English, 2 = Francais'
-if ($choice -eq '2') { $Lang = 'fr' }
+if ($Lang -ne 'en' -and $Lang -ne 'fr') {
+  $choice = Read-Host 'Language / Langue: 1 = English, 2 = Francais'
+  $Lang = if ($choice -eq '2') { 'fr' } else { 'en' }
+}
 Write-Host (Tx 'title') -ForegroundColor Cyan
 
 # 1. adb from Google
@@ -182,14 +201,26 @@ if ($Files) {
 } else {
   $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ 'User-Agent' = 'memento-rebirth-setup' }
   foreach ($a in $rel.assets) {
-    if ($a.name -match '\.apk$|^su$|^boot\.sh$') { Invoke-WebRequest $a.browser_download_url -OutFile (Join-Path $Pkg $a.name) -UseBasicParsing }
+    if ($a.name -match '\.apk$|\.apk\.sha256$|^su$|^boot\.sh$') { Invoke-WebRequest $a.browser_download_url -OutFile (Join-Path $Pkg $a.name) -UseBasicParsing }
   }
 }
-$apk = Get-ChildItem $Pkg -Filter *.apk | Select-Object -First 1
+$apk = Get-ChildItem $Pkg -Filter *.apk | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not (Test-Path (Join-Path $Pkg 'su')) -or -not (Test-Path (Join-Path $Pkg 'boot.sh')) -or -not $apk) { Fail (Tx 'nosu') }
+$shaFile = "$($apk.FullName).sha256"
+if (Test-Path $shaFile) {  # published with every release (GUIDE.md, Releases and the shared signing key)
+  $want = ((Get-Content $shaFile -Raw).Trim() -split '\s+')[0]
+  if ((Get-FileHash $apk.FullName -Algorithm SHA256).Hash -ne $want.ToUpper()) { Fail (Tx 'badsha') }
+}
 Ok $apk.Name
 
 $frameKey = ConvertTo-FrameKey (Join-Path $env:USERPROFILE '.android\adbkey.pub')
+
+if ($Check) {
+  $keys = Get-UsbKeys
+  $ports = [IO.Ports.SerialPort]::GetPortNames()
+  Ok (Tx 'checkok' $(if ($keys.Count) { ($keys | ForEach-Object { "$($_.DriveLetter):" }) -join ' ' } else { '-' }) $(if ($ports) { $ports -join ' ' } else { '-' }))
+  exit 0
+}
 
 if (-not $FromAdb) {
   # 3. Wi-Fi name and password, for WifiSetup.txt (read by the stock app at the next boot)
@@ -201,7 +232,7 @@ if (-not $FromAdb) {
   # 4. USB key: FAT32 with 4 GB free (the backup takes about 3 GB)
   Step 4 's4'
   while ($true) {
-    $keys = @(Get-Volume | Where-Object { $_.DriveType -eq 'Removable' -and $_.FileSystem -eq 'FAT32' -and $_.SizeRemaining -gt 4GB -and $_.DriveLetter })
+    $keys = Get-UsbKeys
     if ($keys.Count) { break }
     Read-Host (Tx 'nokey') | Out-Null
   }
@@ -233,11 +264,13 @@ if (-not $FromAdb) {
   if (-not $SkipBackup) {
     Write-Host (Tx 'backup')
     Send-Line 'B=$U/memento_backup; mkdir -p $B' | Out-Null
-    Send-Line 'dd if=/dev/block/mmcblk0 of=$B/emmc_head_1740M.img bs=1048576 count=1740' 900 | Out-Null
+    if ((Send-Line $HeadCmd) -notmatch 'HEAD=(\d+)') { Fail 'Cannot read the partition table' }
+    $head = $Matches[1]
+    Send-Line "dd if=/dev/block/mmcblk0 of=`$B/emmc_head_${head}M.img bs=1048576 count=$head" 900 | Out-Null
     Send-Line 'dd if=/dev/block/mmcblk0boot0 of=$B/boot0.img; dd if=/dev/block/mmcblk0boot1 of=$B/boot1.img' 120 | Out-Null
     # busybox here has 32-bit file sizes: chunks under 2 GiB
     Send-Line 'dd if=/dev/block/data bs=1048576 | /system/xbin/busybox gzip -1 | /system/xbin/busybox split -b 1900m - $B/data.img.gz.part_' 3600 | Out-Null
-    Send-Line 'cd $B && /system/xbin/busybox md5sum emmc_head_1740M.img boot0.img boot1.img data.img.gz.part_* > md5.txt; cd /; sync' 1800 | Out-Null
+    Send-Line 'cd $B && /system/xbin/busybox md5sum emmc_head_*.img boot0.img boot1.img data.img.gz.part_* > md5.txt; cd /; sync' 1800 | Out-Null
     Ok 'memento_backup'
   }
 

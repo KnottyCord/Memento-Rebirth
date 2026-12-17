@@ -224,8 +224,8 @@ input[type=checkbox]:checked::after { transform: translateX(18px); }
   border-radius: var(--r-pill); background: rgba(12, 14, 17, .78); color: #ECEFF2; font: 650 11px/1 var(--font); }
 .badge .icon { width: 12px; height: 12px; }
 .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--sun); }
-.tile.cur .badge.on-frame, .tile.hid .badge.skip, .tile.live .badge.live { display: inline-flex; }
-.badge.live { top: 8px; bottom: auto; letter-spacing: .06em; font-weight: 700; }
+.tile.cur .badge.on-frame, .tile.hid .badge.skip, .tile.moves .badge.moves { display: inline-flex; }
+.badge.moves { top: 8px; bottom: auto; letter-spacing: .06em; font-weight: 700; }
 .live-mark { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1.5px dotted currentColor; position: relative; }
 .live-mark::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; border: 1.5px solid currentColor; background: radial-gradient(currentColor 30%, transparent 32%); }
 #bigVideo { position: absolute; inset: 0 72px; width: calc(100% - 144px); height: 100%; object-fit: contain; opacity: 0; transition: opacity .35s; pointer-events: none; }
@@ -353,7 +353,7 @@ footer a { color: var(--ink-2); }
   .card { padding: var(--s4); }
   .set:has(select) { flex-wrap: wrap; }
   #big, #bigVideo { inset: 0; width: 100%; }
-  .badge.live { top: 4px; }
+  .badge.moves { top: 4px; }
   .v-side { display: none; }
   .v-arrow { display: inline-grid; }
   .drop { min-height: 200px; }
@@ -983,7 +983,7 @@ function render() {
     return;
   }
   view.forEach(p => {
-    const b = el('button', 'tile' + (p.hidden ? ' hid' : '') + (p.n === state.current ? ' cur' : '') + (picked.has(p.n) ? ' sel' : '') + (p.live ? ' live' : ''));
+    const b = el('button', 'tile' + (p.hidden ? ' hid' : '') + (p.n === state.current ? ' cur' : '') + (picked.has(p.n) ? ' sel' : '') + (p.live ? ' moves' : ''));  // not "live": that class is the pulsing dot
     b.dataset.n = p.n;
     b.setAttribute('aria-label', p.hidden ? t('skippedName', p.n) : p.n);
     const img = new Image();
@@ -991,7 +991,7 @@ function render() {
     img.onload = () => img.classList.add('in');
     b.append(img);
     b.insertAdjacentHTML('beforeend', '<span class="badge on-frame"><span class="dot"></span></span><span class="badge skip">' + svg('i-skip') + '</span>'
-      + (p.live ? '<span class="badge live"><span class="live-mark"></span>LIVE</span>' : ''));
+      + (p.live ? '<span class="badge moves"><span class="live-mark"></span>LIVE</span>' : ''));
     b.querySelector('.on-frame').append(t('onFrame1'));
     b.querySelector('.skip').append(t('skippedOne'));
     holdToSelect(b, p.n);

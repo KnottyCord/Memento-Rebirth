@@ -96,6 +96,14 @@ final class Config {
     String widgetSize() { return p.getString("widgetSize", "m"); }    // s, m, l: before separate sizes
     /** The version that ran last time: a different one means the app was just updated. */
     String lastVersion() { return p.getString("lastVersion", ""); }
+    /**
+     * Width over height of the picture that shows through the mat: the size the stock app had
+     * photos sent at (3240 x 2160 on the 25" frame), 3:2 if unknown.
+     */
+    float visibleAspect() {
+        int w = p.getInt("photoW", 3240), h = p.getInt("photoH", 2160);
+        return Math.max(w, h) / (float) Math.min(w, h);
+    }
     String clockSize() { return p.getString("clockSize", widgetSize()); }
     String weatherSize() { return p.getString("weatherSize", widgetSize()); }
     String place() { return p.getString("place", ""); }
@@ -128,6 +136,8 @@ final class Config {
             e.putInt("slide", j.optInt("DisplayTime", 30));
             e.putBoolean("shuffle", j.optBoolean("ShuffleOn", true));
             e.putInt("offThreshold", Math.max(0, Math.min(10, j.optInt("OffThresholdOffset", 0))));
+            int w = j.optInt("Width", 0), h = j.optInt("Height", 0);  // the size Memento sent photos at
+            if (w > 0 && h > 0) e.putInt("photoW", w).putInt("photoH", h);
             JSONArray b = j.optJSONArray("Brightness");
             if (b != null && b.length() == 11) {
                 StringBuilder s = new StringBuilder();

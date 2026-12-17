@@ -135,12 +135,13 @@ final class Overlay extends View {
 
     /**
      * Where a block of this size goes in its corner, below (or above) what is already there.
-     * Only the middle 3:2 of the 16:9 panel shows through the frame's mat (the photos' 3240 x 2160
-     * of 3840 x 2160): corners are taken inside that, or widgets end up behind the mat.
+     * Only the middle of the 16:9 panel shows through the frame's mat (3:2 on the 25" frame: the
+     * photos' 3240 x 2160 of 3840 x 2160, Config.visibleAspect): corners are taken inside that,
+     * or widgets end up behind the mat.
      */
     private float[] place(String pos, float bw, float bh, float unit, int w, int h) {
         int i = "tl".equals(pos) ? 0 : "tr".equals(pos) ? 1 : "bl".equals(pos) ? 2 : 3;
-        float vw = Math.min(w, h * 1.5f), x0 = (w - vw) / 2, m = h * 0.045f;
+        float vw = Math.min(w, h * app.config.visibleAspect()), x0 = (w - vw) / 2, m = h * 0.045f;
         float x = i % 2 == 0 ? x0 + m : x0 + vw - m - bw;
         float y = i < 2 ? m + used[i] : h - m - used[i] - bh;
         used[i] += bh + unit * 0.5f;

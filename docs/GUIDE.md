@@ -34,18 +34,27 @@ Those servers are gone. Memento Rebirth replaces the stock app with one that nee
 
 ### What you get
 
-The **Memento Rebirth 2.0** app, as the frame's home screen:
+The **Memento Rebirth** app, as the frame's home screen:
 
 - a slideshow of the photos already on the frame (`/sdcard/Photos/`), shown as they are;
 - brightness that follows the room through the light sensor, the same way as the stock app,
   and a dark screen when the room is dark;
-- a web page on your phone or computer at **http://memento-rebirth.local**: gallery, add
-  photos, download one or all photos, settings;
+- a web page on your phone or computer at **http://memento-rebirth.local**: gallery, add,
+  rotate, skip, delete and download photos (one, several or all), settings
+  ([Quick tour](#quick-tour));
+- albums, with seasons (an Autumn album that takes over the frame every autumn);
+- live photos (Samsung, Google, iPhone) that move once, then stay still;
+- a clock, the weather and forecast, and rain or snow falling while it rains or snows outside;
 - English and French, on the web page and on the frame's own screen;
-- Wi-Fi settings from the page, and the frame's own hotspot when it finds no Wi-Fi, so a new
-  router never strands it again;
-- photos on a USB key, and copying or moving photos to a USB key;
-- self-update from the project's GitHub releases.
+- Wi-Fi settings from the page, and the frame's own hotspot when it finds no Wi-Fi: a phone
+  that joins it gets the Wi-Fi setup page by itself, so a new router never strands the frame;
+- photos on a FAT32 USB key, and copying or moving photos to it;
+- updates installed by the frame itself from the project's GitHub releases.
+
+Tested on the 25" frame (model M25A012, firmware v6.02). The 35" frame has the same board and
+Android as far as we know and should work the same; nobody has tried yet, so please report how
+it goes (an issue on GitHub). Hung in portrait, a 35" frame would need the slideshow turned:
+not done yet.
 
 ### Before you start
 
@@ -72,9 +81,16 @@ itself is gone; the rest of this guide is for that. The other stock USB commands
 
 ## What you need
 
-- A **3.3 V serial adapter**: an **ESP32-S3** running `tools/esp32s3_uart_bridge`, a
-  Raspberry Pi's GPIO UART, or a 3.3 V USB-TTL adapter. **Not** a 5 V CH340 board
-  (see [Serial adapter: 3.3 V only](#serial-adapter-33-v-only)).
+- A **3.3 V serial adapter**, used once, for about half an hour:
+  - simplest: the [Adafruit USB to TTL Serial Cable](https://www.adafruit.com/product/954)
+    (about 10 USD, 3.3 V signals): black to GND, white to the frame's TX, green to the frame's
+    RX, **red not connected**;
+  - an FTDI adapter with a voltage jumper set to **3.3 V** (for example the DSD TECH SH-U09C2);
+  - any **ESP32** board (the repo's `tools/esp32s3_uart_bridge` is written for the ESP32-S3; the
+    pins are easy to change), a 3.3 V Arduino (Nano 33, Zero, Due, MKR; no bridge sketch here
+    yet), or a Raspberry Pi's GPIO UART.
+  - **Never a 5 V board**: not the classic Arduino Uno, Nano or Mega, not the cheap "CH340"
+    adapters ([Serial adapter: 3.3 V only](#serial-adapter-33-v-only)).
 - A **FAT32 USB key of 4 GB or more** (the backup takes about 3 GB).
 - A **Windows PC** on the same Wi-Fi as the frame.
 - A **screwdriver** to open the back of the frame.
@@ -90,7 +106,15 @@ For the [manual setup](#manual-setup) you also need:
 `tools/setup.ps1` does the whole setup from a Windows PC. You open the frame and plug in the
 serial adapter **only once**; after that everything goes over Wi-Fi.
 
-In PowerShell, in the project folder:
+In PowerShell, in the project folder, check first that the PC is ready (it downloads ADB and
+the latest release, checks the app's checksum, and lists USB keys and serial ports; nothing
+changes on any frame):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\setup.ps1 -Check
+```
+
+Then run the setup:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\setup.ps1
@@ -114,7 +138,8 @@ The script:
 
    More photos of the board are in [Open the frame](#open-the-frame).
 5. Finds the adapter's COM port.
-6. Makes a **full backup** of the frame onto the USB key (about 25 minutes), then copies it to a
+6. Makes a **full backup** of the frame onto the USB key (about 25 minutes; its size is read from
+   the frame's own partition table, so other models work too), then copies it to a
    new `memento_backup_<date>` folder on the PC's Desktop and checks every file's checksum. An
    older backup folder is never overwritten.
 7. Installs root access over Wi-Fi ([Root over Wi-Fi](#root-over-wi-fi)), so the serial cable
@@ -130,6 +155,12 @@ It asks for English or French first. Options:
 | `-Files <folder>` | take `su`, `boot.sh` and the APK from this folder instead of the latest GitHub release |
 | `-FromAdb <ip>` | the serial part is already done: continue from the Wi-Fi part |
 | `-SkipBackup` | no backup (only if you already have a verified one) |
+| `-Lang en` or `-Lang fr` | skip the language question |
+| `-Check` | only check the PC is ready; changes nothing on any frame |
+
+`tools/test_setup.ps1` checks the script without a frame: the ADB key conversion (against
+`tools/make_frame_adbkey.py`), the backup size read from the partition table (25" layout,
+another layout, no names), and the whole serial conversation against a simulated frame shell.
 
 Keep the backup folder on the PC, and a second copy somewhere else. If the script stops with an
 error, every step it does is described by hand in [Manual setup](#manual-setup).
@@ -224,7 +255,8 @@ Do this before changing anything. From the serial root shell, with a FAT32 USB k
 am force-stop com.adrenaline.cadre
 U=/storage/external_storage/sda1/memento_backup
 mkdir -p $U
-dd if=/dev/block/mmcblk0 of=$U/emmc_head_1740M.img bs=1048576 count=1740
+H=1740; for p in /sys/class/block/mmcblk0p*; do grep -q '^PARTNAME=data$' $p/uevent 2>/dev/null && H=$(( $(cat $p/start) / 2048 )); done; echo HEAD=$H
+dd if=/dev/block/mmcblk0 of=$U/emmc_head_${H}M.img bs=1048576 count=$H
 dd if=/dev/block/mmcblk0boot0 of=$U/boot0.img
 dd if=/dev/block/mmcblk0boot1 of=$U/boot1.img
 dd if=/dev/block/data bs=1048576 | /system/xbin/busybox gzip -1 | /system/xbin/busybox split -b 1900m - $U/data.img.gz.part_
@@ -234,7 +266,7 @@ sync; ls -l $U
 
 | File | Contents | Size on our frame |
 |---|---|---|
-| `emmc_head_1740M.img` | everything before `data`: bootloader, reserved (device keys), cache, env, logo, recovery, misc, boot, system, param, cri_data | 1,824,522,240 bytes (~100 s) |
+| `emmc_head_1740M.img` (the number is where `data` starts, read by the `H=` line: 1740 on the 25" frame) | everything before `data`: bootloader, reserved (device keys), cache, env, logo, recovery, misc, boot, system, param, cri_data | 1,824,522,240 bytes (~100 s) |
 | `boot0.img`, `boot1.img` | eMMC boot areas | 4 MB each |
 | `data.img.gz.part_*` | the whole `data` partition (photos, settings), gzipped | 1.24 GB (~15 min); ext4 discard makes free space compress to almost nothing |
 
@@ -414,6 +446,36 @@ backups, factory reset, firmware update) and everything that needed Memento's se
 
 ## Using the frame
 
+### Quick tour
+
+Everything is done from a phone or computer on the same Wi-Fi, at
+**http://memento-rebirth.local** (or scan the code the frame shows when it starts). The menu
+has five pages: **Photos**, **Albums**, **Add**, **Save** and **Settings**.
+
+<table><tr>
+<td><img src="img/web-phone.jpg" width="200" alt="Photos page on a phone: the photo now on the frame"></td>
+<td><img src="img/web-viewer.jpg" width="200" alt="A photo opened: Show on frame, Albums, Rotate, Skip, Delete"></td>
+<td><img src="img/web-select.jpg" width="200" alt="Three photos selected, with Add to existing album, New album and Delete"></td>
+<td><img src="img/web-clock-weather.jpg" width="200" alt="Clock and weather settings"></td>
+</tr></table>
+
+| To... | Do this |
+|---|---|
+| See what the frame shows, or put a photo on it | **Photos**: the photo on top is on the frame now; tap any photo, then **Show on frame** |
+| Add photos | **Add**, **Choose photos** (several at once); **Put them in the album** files them right away |
+| Group photos | **Photos**: press and hold a photo, tap more, then **Add to existing album** or **New album** |
+| Show only some photos, or a season | **Albums**: **Show on the frame**, or **Every year, from** a date **to** a date |
+| Delete or skip photos | open a photo, **Delete** or **Skip in slideshow**; or select several, **Delete** |
+| Change how long each photo stays, or the order | **Settings**, **Slideshow** |
+| Add a clock, the weather, rain and snow | **Settings**, **Clock and weather** |
+| Turn the screen off at night | **Settings**, **Screen**, **Sleep at night** |
+| Move the frame to another Wi-Fi | **Settings**, **Wi-Fi** (no Wi-Fi at all: [the frame's own hotspot](#the-frames-own-hotspot)) |
+| Keep a copy of every photo | **Save**, **Download all photos (ZIP)**, or copy them to a USB key ([USB keys and storage](#usb-keys-and-storage)) |
+| Get the latest version | nothing: the frame updates itself; **Settings**, **Updates**, **Check now** to do it at once |
+| Have the page one tap away | add it to the phone's home screen (the card on **Photos** explains how) |
+
+The sections below explain each part in detail.
+
 ### Startup screen
 
 At start the frame shows the logo, name, version, the address **http://memento-rebirth.local**
@@ -436,8 +498,8 @@ If a device cannot open `.local` names, find the frame in your router's list of 
 (it is named `memento-rebirth`) and open `http://<frame-ip>`; without the
 [boot hook](#the-boot-hook) the address is `http://<frame-ip>:8080`.
 
-The page has a menu at the top (at the bottom on a phone): **Photos**, **Add**, **Save**,
-**Settings**. A badge next to it says whether the frame answers.
+The page has a menu at the top (at the bottom on a phone): **Photos**, **Albums**, **Add**,
+**Save**, **Settings**. A badge next to it says whether the frame answers.
 
 ![The Photos page](img/web-photos.jpg)
 
@@ -471,6 +533,9 @@ from a phone that are not 3:2 get the same look when shown (the file itself is n
 
 An album is a label: a photo can be in several albums (Autumn and Family at once), files never
 move, and deleting an album never deletes its photos. On the **Albums** page:
+
+![The Albums page: Autumn is in season, so the frame shows only it](img/web-albums.jpg)
+
 
 - **New album**, then fill it: on **Photos**, press and hold a photo (or **Select**), tap more
   photos (**All** takes every photo shown), then **Add to existing album** to switch albums on
@@ -515,7 +580,8 @@ a TextureView, and `/motion/<photo>` serves it to the page with byte ranges.
 
 ### Clock and weather
 
-Small widgets over the photos, all off until turned on in **Settings**, **Clock and weather**:
+Small widgets over the photos, all off until turned on in **Settings**, **Clock and weather**
+([its settings](img/web-clock-weather.jpg)):
 
 - **Clock**: **Digital** (fonts: Thin, Light, Regular, Bold, Condensed, Serif, Typewriter, and
   the tall and classic clock fonts of Android's own lock screens; 12 or 24 hours) or **With
@@ -698,8 +764,10 @@ Then reboot.
 ### Restore a partition from the backup
 
 Untested so far. Restore only the partition you broke, cut out of the head image by its offset
-from the [eMMC partition table](#emmc-partition-table). For example `boot` (offset 0x1fc00000 =
-508 MiB, size 32 MiB), from the serial root shell with the backup key plugged in:
+from the [eMMC partition table](#emmc-partition-table) (the 25" frame's; on another frame,
+`cat /sys/class/block/mmcblk0pN/start` gives each partition's start in 512-byte sectors). For
+example `boot` (offset 0x1fc00000 = 508 MiB, size 32 MiB), from the serial root shell with the
+backup key plugged in:
 
 ```
 U=/storage/external_storage/sda1/memento_backup

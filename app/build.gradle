@@ -10,8 +10,8 @@ android {
         applicationId 'org.mementorebirth.frame'
         minSdk 19          // the frame runs Android 4.4.2
         targetSdk 22       // no runtime permission prompts; nobody can tap "allow" on a frame
-        versionCode 13
-        versionName '2.9'
+        versionCode 14
+        versionName '3.0'
         ndk { abiFilters 'armeabi-v7a' }  // the frame's CPU; keeps Conscrypt's native library small
     }
 
